@@ -4,6 +4,8 @@ import { C, style } from './theme.js';
 import { charAdvance, glyphOf, textGlyphs, textWidth } from './font.js';
 import { rasterRect } from './view.js';
 
+const patternsByContext = new WeakMap();
+
 const TEXT_CACHE_BYTES = 1024 * 1024;
 const TEXT_MASK_PIXELS = 128 * 1024;
 const textRasters = new Map();
@@ -112,7 +114,6 @@ export class Paint {
   constructor(ctx, dpr) {
     this.ctx = ctx;
     this.dpr = dpr;
-    this.patterns = new Map();
   }
 
   bounds() {
@@ -157,8 +158,14 @@ export class Paint {
   }
 
   pattern(a, b) {
-    const key = a + b;
-    if (!this.patterns.has(key)) {
+    // The checker uses device pixels at every scale, and its colors come from the caller.
+    let patterns = patternsByContext.get(this.ctx);
+    if (!patterns) {
+      patterns = new Map();
+      patternsByContext.set(this.ctx, patterns);
+    }
+    const key = JSON.stringify([a, b]);
+    if (!patterns.has(key)) {
       const c = document.createElement('canvas');
       c.width = 2;
       c.height = 2;
@@ -169,9 +176,9 @@ export class Paint {
       g.fillStyle = b;
       g.fillRect(1, 0, 1, 1);
       g.fillRect(0, 1, 1, 1);
-      this.patterns.set(key, this.ctx.createPattern(c, 'repeat'));
+      patterns.set(key, this.ctx.createPattern(c, 'repeat'));
     }
-    return this.patterns.get(key);
+    return patterns.get(key);
   }
 
   // Text at a top-left corner uses `scale` layout pixels per font pixel. Bold widens every run by one

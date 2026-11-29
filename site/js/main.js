@@ -24,6 +24,7 @@ let ws = null;
 let pocket = null;
 let queued = false;
 let started = false;
+let canvasDpr;
 const THEME_KEY = 'milk-fumo-theme';
 
 // The layout's unit is a UI pixel: view.ui device pixels, 1, 1.5 or 2 by Shift+S. The canvas buffer is the window in
@@ -46,13 +47,16 @@ function canvasSize() {
   };
 }
 
-// The buffer in device pixels; the element's CSS size is the buffer divided by the ratio.
+// The buffer is in device pixels. Its CSS size also changes when only DPR changes.
+// The context starts with an identity transform, and Paint restores its temporary transforms.
 function fitCanvas(size, d) {
-  canvas.width = size.w;
-  canvas.height = size.h;
-  canvas.style.width = size.w / d + 'px';
-  canvas.style.height = size.h / d + 'px';
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const widthChanged = canvas.width !== size.w;
+  const heightChanged = canvas.height !== size.h;
+  if (widthChanged) canvas.width = size.w;
+  if (heightChanged) canvas.height = size.h;
+  if (widthChanged || canvasDpr !== d) canvas.style.width = size.w / d + 'px';
+  if (heightChanged || canvasDpr !== d) canvas.style.height = size.h / d + 'px';
+  canvasDpr = d;
 }
 
 // Draws a frame.
@@ -319,6 +323,15 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 window.addEventListener('resize', requestDraw);
+
+// DPR can change while the CSS viewport keeps its size. Follow the current resolution after each change.
+function watchDpr() {
+  matchMedia(`(resolution: ${dpr()}dppx)`).addEventListener?.('change', () => {
+    watchDpr();
+    requestDraw();
+  }, { once: true });
+}
+watchDpr();
 
 // The link and the server's error code are read once, at load. nginx's error page (error.html) carries its status in
 // <meta name="error">, and a plain line under #fallback for the case that this script never runs; any other page has
