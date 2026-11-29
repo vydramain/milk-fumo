@@ -126,6 +126,7 @@ function setup(t, dir) {
 function draw(shell, w, h) {
   const frame = new Frame(w, h);
   shell.render(frame, w, h);
+  shell.applyOverlays();
   return frame;
 }
 

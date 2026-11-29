@@ -63,7 +63,9 @@ function draw() {
     const L = layoutOf(size.w, size.h);
     view.ui = L.k;
     const p = new Paint(ctx, L.k);
-    pocket.render(p, L.w, L.h, p.bounds());
+    const layout = pocket.prepareFrame(L.w, L.h);
+    pocket.render(p, L.w, L.h, p.bounds(), layout);
+    pocket.applyOverlays();
     if (pocket.animated()) requestDraw();
     return;
   }
@@ -76,6 +78,7 @@ function draw() {
   const size = { w: canvas.width, h: canvas.height };
   if (small) messageScreen(new Paint(ctx, 1), size, T.tooSmallTitle, [`${T.tooSmallNeeds} ${SCREEN_MIN.w}×${SCREEN_MIN.h}`, `${T.tooSmallNow} ${screen.width}×${screen.height}`, T.tooSmallHint]);
   else ws.render(new Paint(ctx, view.ui), Math.floor(size.w / view.ui), Math.floor(size.h / view.ui));
+  ws.applyOverlays(!small);
   if (!small && ws.animated()) requestDraw();
   const cursor = ws.cursorHidden() ? 'none' : '';
   if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
@@ -134,7 +137,7 @@ canvas.addEventListener('wheel', (e) => {
   const { x, y } = pointer(e);
   if (target().wheel(x, y, e.deltaY)) {
     e.preventDefault();
-    requestDraw();
+    target().requestDraw();
   }
 }, { passive: false });
 
@@ -145,7 +148,7 @@ window.addEventListener('keydown', (e) => {
   if (codes.some((c) => !ws.held.has(c))) { codes.forEach((c) => ws.held.add(c)); requestDraw(); }
   if (ws.key(e)) {
     e.preventDefault();
-    requestDraw();
+    ws.requestDraw();
   }
 });
 
@@ -162,7 +165,7 @@ window.addEventListener('blur', () => {
   const el = document.activeElement;
   if (el && el.tagName === 'IFRAME') {
     ws.focusApp(el);
-    requestDraw();
+    ws.requestDraw();
   }
 });
 

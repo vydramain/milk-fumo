@@ -1,3 +1,5 @@
+import { linkOf } from './catalog.js';
+
 // The view's units, kept by main.js. A layout pixel is `ui` device pixels: the UI scale, 1, 1.5 or 2. `dpr` is the
 // device pixel ratio. The app panes place their frames in CSS pixels, so they need both.
 export const view = { dpr: 1, ui: 1 };
@@ -21,4 +23,12 @@ export function placeOverlay(style, { x, y, w, h }) {
   style.top = `${top / d}px`;
   style.width = `${width / d}px`;
   style.height = `${height / d}px`;
+}
+
+// Resolve the encoded link before comparing it with the browser's address.
+export function replaceAddress(path) {
+  if (path === undefined) return;
+  const want = new URL(linkOf(path), location.href);
+  const address = want.pathname + want.search;
+  if (address !== location.pathname + location.search) history.replaceState(history.state, '', address);
 }

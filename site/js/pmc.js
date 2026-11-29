@@ -28,7 +28,12 @@ const MC_KEYS = [
 ];
 
 function newPanel(dir) {
-  return Object.assign(new FolderState(dir), { cursor: 0, top: 0, vis: 1, search: '', selectedFolder: null });
+  return Object.assign(new FolderState(dir), { cursor: 0, top: 0, vis: null, search: '', selectedFolder: null });
+}
+
+function visibleTop(top, cursor, count, view) {
+  const first = Math.max(cursor - view + 1, Math.min(top, cursor));
+  return Math.max(0, Math.min(first, count - view));
 }
 
 export class PmcPane {
@@ -60,7 +65,12 @@ export class PmcPane {
   setCursor(idx, cursor) {
     const panel = this.panels[idx];
     const rows = this.items(panel);
-    panel.cursor = Math.max(0, Math.min(rows.length - 1, cursor));
+    const next = Math.max(0, Math.min(rows.length - 1, cursor));
+    if (panel.vis !== null) {
+      const top = visibleTop(panel.top, panel.cursor, rows.length, panel.vis);
+      panel.top = visibleTop(top, next, rows.length, panel.vis);
+    }
+    panel.cursor = next;
     const item = rows[panel.cursor];
     if (!item || kindOf(item) !== 'folder') {
       panel.selectedFolder = null;
@@ -196,8 +206,8 @@ export class PmcPane {
       if (k === 'Backspace') panel.search = panel.search.slice(0, -1);
       else if (k === 'ArrowUp') this.move(this.act, -1);
       else if (k === 'ArrowDown') this.move(this.act, 1);
-      else if (k === 'PageUp') this.move(this.act, -(panel.vis - 1));
-      else if (k === 'PageDown') this.move(this.act, panel.vis - 1);
+      else if (k === 'PageUp') this.move(this.act, -((panel.vis ?? 1) - 1));
+      else if (k === 'PageDown') this.move(this.act, (panel.vis ?? 1) - 1);
       else if (k === 'Home') { panel.search = ''; this.setCursor(this.act, 0); }
       else if (k === 'End') { panel.search = ''; this.setCursor(this.act, this.items(panel).length - 1); }
       else if (k === 'Enter') this.enter(this.act);
@@ -302,10 +312,9 @@ export class PmcPane {
     const items = this.items(panel);
     const n = items.length;
     const nameW = col.w - COL_SIZE - COL_DATE;
-    panel.vis = Math.max(1, Math.floor(body.h / rowH));
-    if (panel.cursor < panel.top) panel.top = panel.cursor;
-    if (panel.cursor >= panel.top + panel.vis) panel.top = panel.cursor - panel.vis + 1;
-    panel.top = Math.max(0, Math.min(panel.top, n - panel.vis));
+    // Retain the viewport size for Page Up and Page Down. The saved scroll position changes on input.
+    const vis = panel.vis = Math.max(1, Math.floor(body.h / rowH));
+    const top = visibleTop(panel.top, panel.cursor, n, vis);
 
     // The header: the three column names, with the lines between them.
     p.fill(col.x, col.y + headH, col.w, headH, C.win);
@@ -324,18 +333,21 @@ export class PmcPane {
       click: () => this.activate(idx),
     });
     p.clip(body);
-    for (let i = panel.top; i < Math.min(n, panel.top + panel.vis); i++) {
-      const row = { x: body.x, y: body.y + (i - panel.top) * rowH, w: body.w, h: rowH };
+    for (let i = top; i < Math.min(n, top + vis); i++) {
+      const row = { x: body.x, y: body.y + (i - top) * rowH, w: body.w, h: rowH };
       this.row(p, hits, idx, items[i], i, row, nameW, focused && active, active);
     }
     p.unclip();
     p.fill(body.x + nameW, body.y, 1, body.h, C.lo);
     p.fill(body.x + nameW + COL_SIZE, body.y, 1, body.h, C.lo);
     // The error stands in the row after the items, under "..".
-    if (panel.error) p.text(font, body.x + 4, body.y + (n - panel.top) * rowH + rowTop, T.folderError, C.red);
+    if (panel.error) p.text(font, body.x + 4, body.y + (n - top) * rowH + rowTop, T.folderError, C.red);
     scrollbar(p, hits, sb, {
-      top: panel.top, view: panel.vis, total: n,
-      onTop: (t) => { panel.top = t; this.ws.requestDraw(); },
+      top, view: vis, total: n,
+      onTop: (t) => {
+        panel.top = visibleTop(t, panel.cursor, this.items(panel).length, panel.vis);
+        this.ws.requestDraw();
+      },
     });
 
     const cur = items[panel.cursor];

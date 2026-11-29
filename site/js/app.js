@@ -144,7 +144,6 @@ export class AppPane {
 
   constructor(ws, dir, name) {
     this.ws = ws;
-    this.drawnAt = -1;
     this.#session = new AppSession(dir, name, () => ws.requestDraw(), () => ws.closeApp(this));
   }
 
@@ -163,6 +162,7 @@ export class AppPane {
 
   // Puts the wrapper over the well, snapped to its Canvas edges. The iframe fills the wrapper.
   place(well) {
+    if (!well) { this.hide(); return; }
     const st = this.wrap.style;
     st.display = 'block';
     placeOverlay(st, well);
@@ -182,7 +182,6 @@ export class AppPane {
 
   // The Desktop tile adds the download status and keyboard controls below the well.
   draw(p, r, hits, focused = false) {
-    this.drawnAt = this.ws.frame;
     const bar = { x: r.x, y: r.y + r.h - BAR, w: r.w, h: BAR };
     keyBar(p, hits, bar, this.cells(), this.ws.drawHeld);
     const foot = { x: r.x, y: bar.y - 4 - BAR, w: r.w, h: BAR };
@@ -190,24 +189,20 @@ export class AppPane {
     footBar(p, foot, 'index.html', state.load, focused && state.status === 'ready');
 
     const well = { x: r.x, y: r.y, w: r.w, h: Math.max(0, foot.y - 4 - r.y) };
-    this.drawWell(p, well, state, true);
+    return this.drawWell(p, well, state, true);
   }
 
   drawPocket(p, r) {
-    this.drawWell(p, r, this.#session.snapshot(), false);
+    return this.drawWell(p, r, this.#session.snapshot(), false);
   }
 
   drawWell(p, r, { status, error }, showReady) {
     const inner = wellFrame(p, r, C.cb, style.appWellBorder);
-    if (status === 'ready' && !showReady) {
-      this.place(inner);
-      return;
-    }
+    if (status === 'ready' && !showReady) return inner;
     const font = uiFont();
     const label = status === 'error' ? error || T.appNoIndex : status === 'loading' ? T.appLoading : T.appRunning;
     const text = !showReady && status === 'loading' ? label : fitText(font, label, inner.w - 12);
     p.text(font, inner.x + 6, inner.y + style.fieldTextTop, text, status === 'error' ? C.red : C.ct);
-    if (status === 'error') this.hide();
-    else this.place({ ...inner, y: inner.y + STATUS, h: inner.h - STATUS });
+    return status === 'error' ? null : { ...inner, y: inner.y + STATUS, h: inner.h - STATUS };
   }
 }

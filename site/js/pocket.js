@@ -8,20 +8,21 @@ import {
 } from './widgets.js';
 import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, MSG_H, TILE_BORDER, TITLE_LABEL_PAD } from './metrics.js';
 import { centeredY, contentRect, equalCellGap, rowCell, splitRight, tabsRect, titleRect } from './layout.js';
-import { FolderState, KIND, kindOf, setOf, formatSize, isApp, linkOf, resolveLink } from './catalog.js';
+import { FolderState, KIND, kindOf, setOf, formatSize, isApp, resolveLink } from './catalog.js';
 import { NoteBody } from './note.js';
 import { Player } from './media.js';
 import { ImageView } from './image.js';
 import { AppPane } from './app.js';
 import { HOME_NOTE, START_DIR } from './config.js';
 import { POCKET_ACTIONS, P, T, ERRORS, LINK_LINES } from './texts.js';
-import { placeOverlay } from './view.js';
+import { placeOverlay, replaceAddress } from './view.js';
 
 export const POCKET_W = 240;   // the layout width of a Pocket PC screen; the scale is the largest whole one that fits
 export const ROW = RV.lines.pocketListRow.height; // Default list row sized for touch
 export const BAR = CONTROL_ROW;
 export const SLOTS = 4;        // key-bar cells in a row; Back is always the last slot of the last row
 const KEYCOL = 64;             // the key column of the landscape layout
+const CATALOG_WELL_BORDER = 2;
 const DRAG = 4;                // layout pixels a finger moves before a tap is a drag
 
 // The layout of a screen `devW` x `devH` device pixels: a whole scale k, so font pixels stay whole, and the size in
@@ -32,6 +33,7 @@ export function layoutOf(devW, devH) {
 }
 
 const join = (dir, name) => (dir ? dir + '/' : '') + name;
+const catalogTop = (top, count, view) => Math.max(0, Math.min(top, count - view));
 const TILE_OF = { audio: 'Player', video: 'Video', image: 'Image', note: 'Note' };
 
 export class Pocket {
@@ -40,13 +42,17 @@ export class Pocket {
   // `history`: Back and the system back gesture go through the browser history (the site; one screen on the page).
   // `link`: a content path to open as the only tile; `stub`: { code, line } to show instead of any tile (main.js).
   constructor(requestDraw, { history = false, link = null, stub = null, toggleTheme = null } = {}) {
-    this.requestDraw = requestDraw;
+    this.requestDraw = () => {
+      this.syncAddress();
+      requestDraw();
+    };
     this.toggleTheme = toggleTheme;
     this.useHistory = history;
     // What the desktop bodies read from their workspace.
     this.drawHeld = NO_KEYS;
     this.fullVideo = null;
-    this.frame = 0;
+    this.appBounds = null;
+    this.videoBounds = null;
 
     // A link or a stub starts with no tiles: the loading screen or the stub is drawn until a tile opens.
     const bare = !!(link || stub);
@@ -74,7 +80,10 @@ export class Pocket {
       const state = window.history.state;
       const n = (state?.pocket || 1) + Number(!!state?.pocketFull);
       if (n > 1) window.history.go(1 - n);
-      else window.history.replaceState({ pocket: 1 }, '');
+      else {
+        window.history.replaceState({ pocket: 1 }, '');
+        this.syncAddress();
+      }
       window.addEventListener('popstate', (e) => {
         // Forward (an entry with as many tiles or more) opens nothing back; only going back closes.
         if (this.fullInHistory) {
@@ -208,6 +217,14 @@ export class Pocket {
     else fallback();
   }
 
+  // Update the active history entry after the tile or file transition.
+  syncAddress() {
+    if (!this.useHistory || this.stub || this.loading || !this.active) return;
+    const a = this.active;
+    replaceAddress(a === 'pmc' ? this.pmc.dir : a === 'Note' ? this.note?.address : a === 'Image' ? this.image?.address
+      : a === 'App' ? this.app?.address : this.players[a === 'Player' ? 'audio' : 'video']?.address);
+  }
+
   // ---- pmc: one panel ----
 
   // Resets the viewport and puts the named row in view once the current listing arrives.
@@ -227,9 +244,11 @@ export class Pocket {
 
   moveCursor(d) {
     const pm = this.pmc;
-    pm.cursor = Math.max(0, Math.min(this.rows().length - 1, pm.cursor + d));
-    if (pm.cursor < pm.top) pm.top = pm.cursor;
-    else if (pm.cursor >= pm.top + pm.view) pm.top = pm.cursor - pm.view + 1;
+    const count = this.rows().length;
+    const top = catalogTop(pm.top, count, pm.view);
+    pm.cursor = Math.max(0, Math.min(count - 1, pm.cursor + d));
+    if (pm.cursor < top) pm.top = pm.cursor;
+    else if (pm.cursor >= top + pm.view) pm.top = pm.cursor - pm.view + 1;
   }
 
   // Opens the row: a folder in pmc, a file in the tile of its type (one tile per type, as on the desktop).
@@ -293,34 +312,18 @@ export class Pocket {
     this.requestDraw();
   }
 
+  // Refresh the number of rows available to catalog navigation.
+  prepareFrame(W, H) {
+    if (this.full) return;
+    const layout = this.frameLayout(W, H);
+    if (!layout.start && this.active === 'pmc') this.pmc.view = this.catalogPageSize(layout.body);
+    return layout;
+  }
+
   // ---- drawing ----
 
-  // The outer frame may reach past the last whole layout pixel.
-  render(p, W, H, screen = { x: 0, y: 0, w: W, h: H }) {
-    this.frame++;
-    const hits = this.hits = new Hits();
-    const video = this.active === 'Video' && this.players.video;
-    const game = this.active === 'App' && this.app;
-    // Full: a video or a game covers the whole screen. The video's tap leaves it; the game's iframe lies over the
-    // canvas and takes the touches, so Back or the system back leaves it.
-    if (this.full && (video || game)) {
-      p.fill(screen.x, screen.y, screen.w, screen.h, C.crust);
-      if (video) {
-        if (this.app) this.app.hide();
-        this.placeVideo(screen);
-        hits.add(screen, { click: () => this.fullscreen(false) });
-      } else {
-        this.placeVideo(null);
-        this.app.place(screen);
-      }
-      return;
-    }
-    if (!video) this.placeVideo(null);
-
-    // The one tile: a raised frame over the whole screen, as a maximized tile.
-    box(p, screen, true, C.win, TILE_BORDER);
+  frameLayout(W, H) {
     const tile = { x: 0, y: 0, w: W, h: H };
-    this.titleBar(p, titleRect(tile));
 
     const start = this.stub || this.loading;   // no tile yet: the stub, or the screen of a link that loads
     const keys = start ? [] : this.keysOf(this.active);
@@ -351,18 +354,41 @@ export class Pocket {
       });
     }
 
+    return { tile, start, tabs, msg, cells, body };
+  }
+
+  // The outer frame may reach past the last whole layout pixel.
+  render(p, W, H, screen = { x: 0, y: 0, w: W, h: H }, layout) {
+    this.appBounds = this.videoBounds = null;
+    const hits = this.hits = new Hits();
+    const video = this.active === 'Video' && this.players.video;
+    const game = this.active === 'App' && this.app;
+    // Full covers the screen. A tap leaves video Full; Back or the system gesture leaves an app.
+    if (this.full && (video || game)) {
+      p.fill(screen.x, screen.y, screen.w, screen.h, C.crust);
+      if (video) {
+        this.videoBounds = screen;
+        hits.add(screen, { click: () => this.fullscreen(false) });
+      } else this.appBounds = screen;
+      return;
+    }
+
+    // The one tile: a raised frame over the whole screen, as a maximized tile.
+    box(p, screen, true, C.win, TILE_BORDER);
+    const { tile, start, tabs, msg, cells, body } = layout ?? this.frameLayout(W, H);
+    this.titleBar(p, titleRect(tile));
+
     p.clip(body);
     hits.clip(body);
     if (start) this.drawStart(p, body);
     else if (this.active === 'Note') this.note.drawPocket(p, body, hits);
     else if (this.active === 'pmc') this.drawPmc(p, hits, body);
     else if (this.active === 'Player') this.drawMedia(p, hits, body, this.players.audio);
-    else if (video) this.drawMedia(p, hits, body, video);
+    else if (video) this.videoBounds = this.drawMedia(p, hits, body, video);
     else if (this.active === 'Image') this.image.drawPocket(p, body);
-    else if (this.active === 'App') this.app.drawPocket(p, body);
+    else if (game) this.appBounds = game.drawPocket(p, body);
     hits.unclip();
     p.unclip();
-    if (this.app && this.active !== 'App') this.app.hide();
 
     for (const [cell, r] of cells) keyBar(p, hits, r, [cell], NO_KEYS);
     const font = uiFont();
@@ -384,18 +410,11 @@ export class Pocket {
     if (shape) shape.sunk(p);
     else if (held?.on.drawPressed) held.on.drawPressed(p);
     else if (held) p.bevel(held.r, 2, false);
+  }
 
-    // The address follows the current tile (the stub and the loading screen leave it). The wanted address is resolved
-    // first, so the browser's own encoding of it does not count as a change.
-    if (this.useHistory && !start) {
-      const a = this.active;
-      const path = a === 'pmc' ? this.pmc.dir : a === 'Note' ? this.note.address : a === 'Image' ? this.image?.address
-        : a === 'App' ? this.app?.address : this.players[a === 'Player' ? 'audio' : 'video']?.address;
-      const want = path === undefined ? null : new URL(linkOf(path), location.href);
-      if (want && want.pathname + want.search !== location.pathname + location.search) {
-        history.replaceState(history.state, '', want.pathname + want.search);
-      }
-    }
+  applyOverlays() {
+    this.app?.place(this.appBounds);
+    this.placeVideo(this.videoBounds);
   }
 
   // The body of the stub (a well with the code and its line) or, while a link loads, an empty well.
@@ -564,6 +583,11 @@ export class Pocket {
     return [null, null, null, BACK];
   }
 
+  catalogPageSize(r) {
+    const { pocketListRow, pocketListHeader } = uiFont().lines;
+    return Math.max(1, Math.floor((r.h - 2 * (BAR + CATALOG_WELL_BORDER) - pocketListHeader.height) / pocketListRow.height));
+  }
+
   // pmc: the path, the list well with its columns, the status line with the folder's load bar.
   drawPmc(p, hits, r) {
     const pm = this.pmc;
@@ -575,17 +599,17 @@ export class Pocket {
     p.text(font, field.x + 4, centeredY(field, font.rows),
       fitText(font, '/' + (pm.dir ? pm.dir + '/' : ''), field.w - 8), C.sel);
 
-    const well = wellFrame(p, { ...r, y: r.y + BAR, h: r.h - 2 * BAR }, C.inset);
+    const well = wellFrame(p, { ...r, y: r.y + BAR, h: r.h - 2 * BAR }, C.inset, CATALOG_WELL_BORDER);
     const sizeX = well.x + well.w - 6 * 7 - 4;
     p.fill(well.x, well.y, well.w, fillHeight, C.win);
     const hy = well.y + headTop;
     p.text(font, well.x + 4, hy, 'Name', C.bright);
     p.text(font, sizeX, hy, 'Size', C.bright);
     const all = this.rows();
-    const view = pm.view = Math.max(1, Math.floor((well.h - headH) / rowH));
-    pm.top = Math.max(0, Math.min(pm.top, all.length - view));
-    for (let i = 0; i < view && pm.top + i < all.length; i++) {
-      const n = pm.top + i, e = all[n], kd = KIND[kindOf(e)];
+    const view = this.catalogPageSize(r);
+    const top = catalogTop(pm.top, all.length, view);
+    for (let i = 0; i < view && top + i < all.length; i++) {
+      const n = top + i, e = all[n], kd = KIND[kindOf(e)];
       const row = { x: well.x, y: well.y + headH + i * rowH, w: well.w, h: rowH };
       const cur = n === pm.cursor;
       const ink = cur ? style.catalog.selectionInk : null;
@@ -602,14 +626,18 @@ export class Pocket {
       } });
     }
     // Under the rows drawn: under `..` while a folder loads or fails.
-    const listY = well.y + headH + (all.length - pm.top) * rowH;
+    const listY = well.y + headH + (all.length - top) * rowH;
     if (pm.error) p.text(font, well.x + 4, listY + rowTop, T.folderError, C.red);
     else if (!pm.entries) p.text(font, well.x + 4, listY + rowTop, T.loading, C.dim);
     // A drag comes in steps of a few pixels: they add up until they make a whole row.
     hits.add(well, { scroll: (dy) => {
       pm.drag = (pm.drag || 0) + dy;
       const n = Math.trunc(pm.drag / rowH);
-      pm.top -= n;
+      if (!n) return;
+      const count = this.rows().length;
+      const current = catalogTop(pm.top, count, view);
+      const next = catalogTop(current - n, count, view);
+      if (next !== current) pm.top = next;
       pm.drag -= n * rowH;
     } });
 
@@ -634,7 +662,7 @@ export class Pocket {
     const rest = { x: r.x, y, w: r.w, h: Math.max(0, r.y + r.h - y) };
     if (pl.kind === 'audio') { pl.playlist(p, hits, rest); return; }
     const frame = wellFrame(p, rest, C.crust, style.media.wellBorder);
-    this.placeVideo(frame.h > 0 ? frame : null);
+    return frame.h > 0 ? frame : null;
   }
 
   // ---- input: a tap clicks, a drag scrolls, a press (the Position slider) follows the finger ----

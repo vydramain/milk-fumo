@@ -9,9 +9,9 @@ import { C, style, theme } from './theme.js';
 import { RV, uiFont, textWidth, fitText } from './font.js';
 import { Hits, box, button, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel, tileTab, tabWidth } from './widgets.js';
 import { ENV_CELLS, T, TUTORIAL_ACTIONS, ERRORS, LINK_LINES } from './texts.js';
-import { view } from './view.js';
+import { replaceAddress, view } from './view.js';
 import { HOME_NOTE } from './config.js';
-import { setOf, list, kindOf, linkOf, resolveLink } from './catalog.js';
+import { setOf, list, kindOf, resolveLink } from './catalog.js';
 import { PmcPane } from './pmc.js';
 import { NoteBody } from './note.js';
 import { Player } from './media.js';
@@ -58,7 +58,10 @@ export class Workspace {
   // `link`: the content path of a link, which opens exactly one tile. `stub`: { code, line }, the error screen in place
   // of every tile. `history`: the focused tile's file is written into the address (the site; not the design system).
   constructor(requestDraw, { link = null, stub = null, history = false, toggleTheme = null } = {}) {
-    this.requestDraw = requestDraw;
+    this.requestDraw = () => {
+      this.syncBrowser();
+      requestDraw();
+    };
     this.toggleTheme = toggleTheme;
     this.link = link;
     this.stub = stub;
@@ -79,12 +82,13 @@ export class Workspace {
     this.hits = new Hits();
     this.tiles = [];           // { id, r }: the whole rectangle of every tile drawn in the last frame
     this.area = { x: PAD, y: PAD, w: 0, h: 0 };
-    this.frame = 0;
+    this.appBounds = new Map();
     this.fullVideo = null;     // the video Player shown alone in the browser's fullscreen
     this.panelUntil = 0;       // Date.now() before which the fullscreen panel shows
     this.point = null;         // the pointer's last position, for the panel
     this.screen = { w: 0, h: 0 };
     this.setup();
+    this.syncBrowser();
   }
 
   // Start: the readme note on the left and pmc on the right, focused, 1:1. A link starts with its one tile, an error
@@ -139,6 +143,14 @@ export class Workspace {
   focusByUser(id) {
     if (id !== this.focus) this.progress.add('focus');
     this.setFocus(id);
+  }
+
+  // Commands and asynchronous component updates publish the focused tile before requesting a frame.
+  syncBrowser() {
+    if (!this.history || this.stub) return;
+    const title = this.titleOf(this.focus);
+    if (document.title !== title) document.title = title;
+    replaceAddress(this.panes.get(this.focus)?.body?.address);
   }
 
   // The state of a tutorial action: done, next (the first one not done), or none.
@@ -687,7 +699,7 @@ export class Workspace {
   render(p, W, H) {
     this.hits = new Hits();
     this.tiles = [];
-    this.frame++;
+    if (this.stub || this.fullVideo) this.appBounds.clear();
     this.screen = { w: W, h: H };
     if (this.stub) {
       errorScreen(p, this.hits, this.screen, this.stub, this.held, () => location.assign('/'));
@@ -703,22 +715,11 @@ export class Workspace {
       held.on.drawPressed(p);
       p.unclip();
     } else if (held) p.bevel(held.r, 2, false);
-    // An app whose tile was not drawn this frame is hidden: its iframe lies over the canvas.
-    for (const app of this.apps()) if (app.drawnAt !== this.frame) app.hide();
-    // The stub leaves the browser tab's title and the address as they are.
-    if (this.stub) return;
-    // The browser tab shows the focused tile's title; it follows focus changes and closing.
-    const t = this.titleOf(this.focus);
-    if (document.title !== t) document.title = t;
-    // The address shows the focused tile's file (pmc: its active panel's folder); a body without an address leaves it
-    // as it is. The wanted address is resolved first, so the browser's own encoding of it does not count as a change.
-    const address = this.history ? this.panes.get(this.focus)?.body.address : undefined;
-    if (address !== undefined) {
-      const want = new URL(linkOf(address), location.href);
-      if (want.pathname + want.search !== location.pathname + location.search) {
-        history.replaceState(history.state, '', want.pathname + want.search);
-      }
-    }
+  }
+
+  // An app whose tile has no rectangle in the current frame is hidden.
+  applyOverlays(visible = true) {
+    for (const app of this.apps()) app.place(visible ? this.appBounds.get(app) : null);
   }
 
   // Only the video frame, fitted, on black; while the panel shows, the position and the key bar over its bottom.
@@ -739,6 +740,7 @@ export class Workspace {
   }
 
   renderTiles(p, W, H) {
+    this.appBounds.clear();
     const bounds = p.bounds();
     p.fill(bounds.x, bounds.y, bounds.w, bounds.h, C.dark);
     this.resize(W, H);
@@ -780,7 +782,8 @@ export class Workspace {
     p.clip(content);
     this.hits.clip(content);
     this.drawHeld = id === this.focus ? this.held : NO_KEYS;
-    tile.body.draw(p, content, this.hits, id === this.focus);
+    const overlay = tile.body.draw(p, content, this.hits, id === this.focus);
+    if (tile.body instanceof AppPane && overlay) this.appBounds.set(tile.body, overlay);
     this.hits.unclip();
     p.unclip();
   }

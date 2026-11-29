@@ -113,6 +113,7 @@ async function measureFontLoad(outcome) {
     Object.assign(view, { ui: scale, dpr });
     const frame = new Frame(w, h, scale);
     shell.render(frame, w, h);
+    shell.applyOverlays();
     return {
       labels: frame.labels,
       baselines: frame.baselines,

@@ -64,13 +64,13 @@ class Stage {
     c.height = Math.round(this.h * s);
     c.style.width = c.width / d + 'px';
     c.style.height = c.height / d + 'px';
-    // The app frames are placed by view.ui; the workspace sets the browser tab's title, which is the page's here.
-    const ui = view.ui, title = document.title;
+    // The app frames are placed by view.ui.
+    const ui = view.ui;
     view.ui = s;
     view.dpr = d;
     this.scene.render(new Paint(c.getContext('2d'), s), this.w, this.h, this);
+    this.scene.applyOverlays?.();
     view.ui = ui;
-    document.title = title;
     adopt(this, this.scene.apps?.() || []);
     c.style.cursor = this.scene.cursorHidden?.() ? 'none' : '';
     if (this.scene.animated?.()) this.draw();
@@ -158,7 +158,7 @@ function drawing(draw, animated) {
 // tiles is the workspace's, so here it does nothing (the Environment stage has the whole workspace).
 function workspaceFor(st, extra = {}) {
   return {
-    requestDraw: () => st.draw(), drawHeld: NO_KEYS, frame: 0, fullVideo: null, progressOf: () => 'none',
+    requestDraw: () => st.draw(), drawHeld: NO_KEYS, fullVideo: null, progressOf: () => 'none',
     closeApp() {}, openFile() {}, openApp() {}, ...extra,
   };
 }
@@ -171,6 +171,7 @@ function tileBody(make, { focused = true, margin = 4, ws: extra } = {}) {
     const ws = workspaceFor(st, extra);
     const r = new Router();
     let body = new LoadingBody(ws);
+    let overlay;
     Promise.resolve().then(() => make(ws)).then(
       (b) => { body = b; adopt(st, b instanceof AppPane ? [b] : []); st.draw(); },
       (err) => { console.error(`stage "${st.el.dataset.demo}":`, err); body = new MessageBody(T.folderError); st.draw(); },
@@ -180,15 +181,15 @@ function tileBody(make, { focused = true, margin = 4, ws: extra } = {}) {
         p.fill(0, 0, W, H, C.win);
         const rect = { x: margin, y: margin, w: W - 2 * margin, h: H - 2 * margin };
         r.hits = new Hits();
-        ws.frame++;
         ws.drawHeld = st.focused ? st.held : NO_KEYS;
         p.clip(rect);
         r.hits.clip(rect);
-        body.draw(p, rect, r.hits, focused);
+        overlay = body.draw(p, rect, r.hits, focused);
         r.hits.unclip();
         p.unclip();
         sink(p, r.hits, r.pressed);
       },
+      applyOverlays() { if (body instanceof AppPane) body.place(overlay); },
       key: (e) => body.key?.(e),
       down: (x, y) => r.down(x, y), move: (x, y) => r.move(x, y), up: (x, y) => r.up(x, y),
       wheel: (x, y, dy) => r.wheel(x, y, dy),
@@ -236,11 +237,10 @@ function workspace(build, { real = false, tilesOnly = false, bars = false, fixed
         if (!tilesOnly) { ws.render(p, W, H); return; }
         ws.hits = new Hits();
         ws.tiles = [];
-        ws.frame++;
         ws.renderTiles(p, W, H + BARS);
         sink(p, ws.hits, ws.pressed);
-        for (const app of ws.apps()) if (app.drawnAt !== ws.frame) app.hide();
       },
+      applyOverlays: () => ws.applyOverlays(!bars),
       ...(fixed ? {} : {
         down: (x, y) => ws.pointerDown(x, y), move: (x, y) => ws.pointerMove(x, y), up: (x, y) => ws.pointerUp(x, y),
         wheel: (x, y, dy) => ws.wheel(x, y, dy), dbl: (x, y) => ws.doubleClick(x, y), key: (e) => ws.key(e),
