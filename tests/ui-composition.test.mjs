@@ -34,10 +34,11 @@ class Frame extends Paint {
   labels = [];
   boxes = [];
   fills = [];
+  dithers = [];
 
   constructor(w, h) { super({ canvas: { width: w, height: h } }, 1); }
   fill(x, y, w, h) { this.fills.push({ x, y, w, h }); }
-  dither() {}
+  dither(rect) { this.dithers.push(rect); }
   clip() {}
   unclip() {}
   bevel(r) { this.boxes.push(r); }
@@ -278,6 +279,69 @@ test('Desktop title keeps X and M aligned and reserves a gutter on both edges of
   }
 });
 
+test('Win-55 vertical divider follows the pointer as the message row clears', (t) => {
+  t.after(() => setTheme('default'));
+  setTheme('win-55');
+  const workspace = desktop();
+  workspace.L = newLayout(split('v', leaf(['left']), leaf(['right'])));
+  workspace.setFocus('left');
+  drawDesktop(workspace);
+  workspace.key({ code: 'ArrowUp', shiftKey: true });
+  drawDesktop(workspace).label('No tile in that direction.');
+
+  const dividerY = () => bottom(workspace.tiles[0].r);
+  const x = 480;
+  const y = dividerY();
+  workspace.pointerDown(x, y);
+  drawDesktop(workspace);
+  const pressed = dividerY();
+
+  workspace.pointerMove(x, y + 11);
+  drawDesktop(workspace);
+  const moved = dividerY();
+
+  workspace.pointerMove(x, 530);
+  drawDesktop(workspace).label(/^Minimum height of "Files"/);
+  const clamped = dividerY();
+  workspace.pointerMove(x, 539);
+  drawDesktop(workspace);
+  const pushed = dividerY();
+
+  workspace.pointerMove(x, y + 11);
+  drawDesktop(workspace);
+  const resumed = dividerY();
+  workspace.pointerUp(x, y + 11);
+
+  assert.deepEqual({ pressed, moved, pushed, resumed },
+    { pressed: y, moved: y + 11, pushed: clamped, resumed: y + 11 },
+    'The divider stays under the pointer as messages clear or appear and holds at the tile minimum');
+});
+
+test('Win-55 title drag leaves the message row outside the drop area', (t) => {
+  t.after(() => setTheme('default'));
+  setTheme('win-55');
+  const workspace = desktop();
+  workspace.L = newLayout(split('v', leaf(['left']), leaf(['right'])));
+  const title = drawDesktop(workspace).label('Note');
+  const x = 480;
+  const y = 510;
+  assert.ok(y < bottom(workspace.tiles[1].r), 'The drop point starts inside the lower tile');
+
+  workspace.pointerDown(title.x, title.y);
+  workspace.pointerMove(x, y);
+  const frame = drawDesktop(workspace);
+  frame.label(/\bedge\b/i);
+  assert.ok(y >= bottom(workspace.tiles[1].r), 'The drag hint leaves the pointer below the lower tile');
+  const previewsAtPointer = frame.dithers.filter((rect) =>
+    x >= rect.x && x < right(rect) && y >= rect.y && y < bottom(rect)).length;
+  workspace.pointerUp(x, y);
+  drawDesktop(workspace);
+
+  assert.deepEqual({ previewsAtPointer, tileOrder: workspace.tiles.map(({ id }) => id) },
+    { previewsAtPointer: 0, tileOrder: ['left', 'right'] },
+    'The message row shows no drop preview and releasing there leaves both tiles in place');
+});
+
 test('Desktop theme button and bottom commands share the tile rails after resize', (t) => {
   t.after(() => setTheme('default'));
   for (const theme of themes) {
@@ -288,13 +352,16 @@ test('Desktop theme button and bottom commands share the tile rails after resize
       workspace.render(frame, w, 540);
       const themeText = frame.label(/^Theme:/);
       const themeButton = workspace.hits.find(themeText.x, themeText.y, 'click').r;
-      const cells = workspace.hits.list.map(({ r }) => r).filter((r) => r.y >= bottom(themeButton));
+      const scale = workspace.hits.list.find(({ on }) => on.accessible?.label === 'Scale').r;
+      const cells = workspace.hits.list.map(({ r }) => r).filter(({ y }) => y === scale.y).sort((a, b) => a.x - b.x);
       const lastTile = workspace.tiles.at(-1).r;
       assert.ok(cells.length > 1, theme + ' bottom command controls are visible');
-      assert.equal(right(themeButton), right(lastTile), theme + ' theme button follows the right tile edge');
       assert.equal(cells[0].x, workspace.tiles[0].r.x, theme + ' bottom controls start on the left tile edge');
       assert.equal(right(cells.at(-1)), right(lastTile), theme + ' bottom controls end on the right tile edge at width ' + w);
-      assert.equal(themeButton.y - bottom(lastTile), cells[0].y - bottom(themeButton), theme + ' the two separators have equal spacing');
+      if (theme === 'default') {
+        assert.equal(right(themeButton), right(lastTile), 'Default theme button follows the right tile edge');
+        assert.equal(themeButton.y - bottom(lastTile), cells[0].y - bottom(themeButton), 'Default separators have equal spacing');
+      }
     }
   }
 });

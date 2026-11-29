@@ -200,7 +200,16 @@ function tileBody(make, { focused = true, margin = 4, ws: extra } = {}) {
 }
 
 // A workspace without the start screen: a stage builds its own layout.
-class DemoWorkspace extends Workspace { setup() {} }
+class DemoWorkspace extends Workspace {
+  setup() {}
+
+  desktopLayout(showMessage) {
+    if (!this.tilesOnly) return super.desktopLayout(showMessage);
+    const { w, h } = this.screen;
+    const inset = 2 * M.PAD;
+    return { tiles: { x: M.PAD, y: M.PAD, w: w - inset, h: h - inset } };
+  }
+}
 
 let tiles = 0;
 function addTile(ws, body, label, type = label) {
@@ -215,14 +224,12 @@ class Blank {
   draw(p, r) { p.fill(r.x, r.y, r.w, r.h, C.inset); p.text(RV, r.x + 6, r.y + 6, this.text, C.dim); }
 }
 
-// The message line and the environment bar take this much under the tiles (two margins of 4 px, then the bars).
-const BARS = 2 * 4 + M.MSG_H + M.ENV_H;
-
 // A real workspace on a stage. `build(ws)` makes its layout; `real` keeps the site's start screen. `tilesOnly` draws the
 // tiles without the bars, `bars` the bars alone; `fixed` makes the stage a picture that takes no pointer.
-function workspace(build, { real = false, tilesOnly = false, bars = false, fixed = false, before } = {}) {
+function workspace(build, { real = false, tilesOnly = false, bars = false, fixed = false } = {}) {
   return (st) => {
     const ws = real ? new Workspace(() => st.draw()) : new DemoWorkspace(() => st.draw());
+    ws.tilesOnly = tilesOnly;
     const openApp = ws.openApp.bind(ws);
     ws.openApp = (...args) => { openApp(...args); adopt(st, ws.apps()); };
     if (build) build(ws, st);
@@ -231,13 +238,14 @@ function workspace(build, { real = false, tilesOnly = false, bars = false, fixed
     return {
       held: fixed ? undefined : ws.held,
       render(p, W, H) {
-        if (before) before(ws, W, H);
         if (fixed) ws.held = new Set([...preset, ...st.held]);
-        if (bars) { p.fill(0, 0, W, H, C.dark); ws.drawBars(p, W, H); return; }
-        if (!tilesOnly) { ws.render(p, W, H); return; }
+        if (!bars && !tilesOnly) { ws.render(p, W, H); return; }
+        ws.screen = { w: W, h: H };
+        const rects = ws.desktopLayout();
+        if (bars) { p.fill(0, 0, W, H, C.dark); ws.drawBars(p, rects); return; }
         ws.hits = new Hits();
         ws.tiles = [];
-        ws.renderTiles(p, W, H + BARS);
+        ws.renderTiles(p, rects.tiles);
         sink(p, ws.hits, ws.pressed);
       },
       applyOverlays: () => ws.applyOverlays(!bars),
@@ -628,16 +636,12 @@ function dropAt(fx, fy) {
     const b = addTile(ws, new Blank(''), 'pmc');
     ws.L = L.newLayout(L.split('h', L.leaf([a]), L.leaf([b])));
     ws.setFocus(a);
-    ws.drag = {};
-    ws.msg = T.dragHint;
-  }, {
-    tilesOnly: true, fixed: true,
-    before: (ws, W, H) => {
-      const leaves = L.place(ws.L.root, { x: 4, y: 4, w: W - 8, h: H - 8 }, (id) => ws.minOf(id)).leaves;
+    ws.drag = { dropAt: (leaves) => {
       const r = leaves[1].rect;
-      ws.dropAt = L.dropTarget(leaves, r.x + r.w * fx, r.y + r.h * fy);
-    },
-  });
+      return L.dropTarget(leaves, r.x + r.w * fx, r.y + r.h * fy);
+    } };
+    ws.msg = T.dragHint;
+  }, { tilesOnly: true, fixed: true });
 }
 
 // ---- the page ------------------------------------------------------------------------------------------------------

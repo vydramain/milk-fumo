@@ -22,6 +22,7 @@ import { AppPane } from './app.js';
 export const SCALES = [1, 1.5, 2];
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 const KEYS_MENU = { Enter: 'open-pmc', KeyR: 'resize', KeyF: 'maximize', KeyQ: 'close', KeyS: 'scale', F2: 'theme' };
+const ENV_CELLS_WITH_THEME = [...ENV_CELLS.slice(0, -1), { command: 'theme' }, ENV_CELLS.at(-1)];
 const TILE_MIN = PANE_MIN.generic;
 const PANEL_INSET = 6;
 const PANEL_H = PANEL_INSET + 30 + PAD + CONTROL_H + PAD; // position, gap, first command row and bottom padding
@@ -75,7 +76,6 @@ export class Workspace {
     this.mode = null;          // 'resize' | 'move' | null
     this.drag = null;          // { move(x, y), up(x, y) } while a press is held
     this.pressed = null;       // the rectangle of the click that is held: drawn sunken until the pointer is up
-    this.dropAt = null;        // where a dragged tile would land
     this.held = new Set();     // KeyboardEvent.code of the keys that are down: key-bar cells are drawn sunken
     this.drawHeld = NO_KEYS;   // the held keys of the tile being drawn: only the focused tile gets `held`
     this.progress = new Set();
@@ -159,8 +159,8 @@ export class Workspace {
   }
 
   // The layout placed for the current area, computed now; used by commands between draws.
-  placed() {
-    return L.place(this.L.root, this.area, (id) => this.minOf(id));
+  placed(area = this.area) {
+    return L.place(this.L.root, area, (id) => this.minOf(id));
   }
 
   leafRectOf(id) {
@@ -474,11 +474,6 @@ export class Workspace {
     if (tile) this.focusByUser(tile.id);
   }
 
-  // The window is resized: the area of the layout follows.
-  resize(w, h) {
-    this.area = L.desktopRects(w, h).tiles;
-  }
-
   // Shift+S: the UI scale goes 1x, 1.5x, 2x and back. A scale the window cannot hold is skipped, with its size in the
   // message; the cycle goes on to the next one (1x always fits).
   cycleScale() {
@@ -527,7 +522,7 @@ export class Workspace {
     }
     // While a title bar is held, the only key is Escape, which cancels the drag; other keys wait for the drop.
     if (this.drag) {
-      if (k === 'Escape') { this.drag = null; this.dropAt = null; this.msg = ''; }
+      if (k === 'Escape') { this.drag = null; this.msg = ''; }
       return true;
     }
     if (this.fullVideo) return this.fullKey(e);
@@ -626,7 +621,6 @@ export class Workspace {
   pointerUp(x, y) {
     if (this.drag && this.drag.up) this.drag.up(x, y);
     this.drag = null;
-    this.dropAt = null;
     this.pressed = null;
     this.requestDraw();
   }
@@ -641,17 +635,20 @@ export class Workspace {
   // A title bar: a click focuses, a drag past DRAG_START moves the tile to where it is dropped.
   tileDrag(id, x0, y0) {
     let moved = false;
+    const dropAt = (leaves, point) => {
+      if (!moved || this.L.max) return null;
+      return L.dropTarget(leaves.filter(({ node }) => node.id !== id), point.x, point.y);
+    };
     return {
+      dropAt,
       move: (x, y) => {
         if (!moved && Math.hypot(x - x0, y - y0) > DRAG_START) { moved = true; this.msg = T.dragHint; }
-        if (moved) this.dropAt = L.dropTarget((this.lastLeaves || []).filter(({ node }) => node.id !== id), x, y);
       },
-      up: () => {
+      up: (x, y) => {
         if (!moved) { this.focusByUser(id); return; }
-        const drop = this.dropAt;
-        this.dropAt = null;
+        const drop = dropAt(this.placed(this.desktopLayout().tiles).leaves, { x, y });
         this.msg = '';
-        if (drop && L.leavesOf(this.L.root).includes(drop.leaf) && L.movePane(this.L, id, drop.leaf, drop.side)) {
+        if (drop && L.movePane(this.L, id, drop.leaf, drop.side)) {
           this.progress.add('move');
           this.setFocus(id);
         }
@@ -660,17 +657,34 @@ export class Workspace {
   }
 
   // A border: dragged, it moves the split's ratio; it stops at the minimum of either side.
-  borderDrag(info) {
-    const horizontal = info.node.axis === 'h';
-    const origin = horizontal ? info.rect.x : info.rect.y;
+  borderDrag(info, y0) {
+    const { node } = info;
+    const horizontal = node.axis === 'h';
+    const axis = horizontal ? 'x' : 'y';
+    const dynamic = !horizontal && style.desktop.themeInCommands;
+    const offset = dynamic ? y0 - info.rect.y - info.size : 0;
+    const splitFor = (showMessage) => dynamic
+      ? this.placed(this.desktopLayout(showMessage).tiles).splits.find((split) => split.node === node)
+      : info;
+    const resize = (pos, reportMinimum) => {
+      let split = splitFor(false);
+      if (!split) return;
+      const want = pos - split.rect[axis] - offset;
+      const belowMinimum = want < split.minA;
+      // Test against the space without a message, then clamp to the space the next frame will draw.
+      if (reportMinimum && (belowMinimum || want > split.avail - split.minB)) {
+        this.minimumMessage(belowMinimum, node, split, horizontal);
+        split = splitFor(true);
+      } else {
+        this.msg = '';
+      }
+      const size = Math.min(Math.max(pos - split.rect[axis] - offset, split.minA), split.avail - split.minB);
+      node.ratio = size / split.avail;
+    };
+    if (dynamic && this.area.h !== this.desktopLayout(false).tiles.h) resize(y0, false);
     return {
       move: (x, y) => {
-        const pos = (horizontal ? x : y) - origin;
-        const want = pos;
-        const size = Math.min(Math.max(want, info.minA), info.avail - info.minB);
-        if (size !== want) this.minimumMessage(want < info.minA, info.node, info, horizontal);
-        else this.msg = '';
-        info.node.ratio = size / info.avail;
+        resize(horizontal ? x : y, true);
         this.progress.add('resize');
         this.requestDraw();
       },
@@ -679,6 +693,11 @@ export class Workspace {
 
   // ---- drawing -----------------------------------------------------------------------------
 
+  desktopLayout(showMessage = Boolean(this.msg)) {
+    const { w, h } = this.screen;
+    return L.desktopRects(w, h, !style.desktop.themeInCommands || showMessage);
+  }
+
   render(p, W, H) {
     this.hits = new Hits();
     this.tiles = [];
@@ -686,10 +705,12 @@ export class Workspace {
     this.screen = { w: W, h: H };
     if (this.stub) {
       errorScreen(p, this.hits, this.screen, this.stub, this.held, () => location.assign('/'));
+    } else if (this.fullVideo && this.tileOf(this.fullVideo)) {
+      this.renderFullVideo(p);
     } else {
-      if (this.fullVideo && this.tileOf(this.fullVideo)) this.renderFullVideo(p);
-      else this.renderTiles(p, W, H);
-      if (!this.fullVideo) this.drawBars(p, W, H);
+      const rects = this.desktopLayout();
+      this.renderTiles(p, rects.tiles);
+      if (!this.fullVideo) this.drawBars(p, rects);
     }
     // Repaint the held control with its pressed appearance.
     const held = this.pressed && this.hits.list.find((h) => h.on.click && sameRect(h.r, this.pressed));
@@ -723,25 +744,25 @@ export class Workspace {
     v.keys(p, this.hits, { ...rail, y: commandsY, h: r.y + r.h - PAD - commandsY });
   }
 
-  renderTiles(p, W, H) {
+  renderTiles(p, area) {
     this.appBounds.clear();
     const bounds = p.bounds();
     p.fill(bounds.x, bounds.y, bounds.w, bounds.h, C.dark);
-    this.resize(W, H);
-    const placed = L.place(this.L.root, this.area, (id) => this.minOf(id));
+    this.area = area;
+    const placed = this.placed();
     this.layoutSplits = placed.splits;
     const maxed = this.L.max && this.panes.has(this.L.max) ? this.L.max : null;
     const leaves = maxed ? placed.leaves.filter((l) => l.node.id === maxed).map((l) => ({ ...l, rect: this.area })) : placed.leaves;
-    this.lastLeaves = leaves;
     for (const l of leaves) this.drawLeaf(p, l.node, l.rect);
     if (!maxed) {
       for (const s of placed.splitters) {
         const info = placed.splits.find((i) => i.node === s.node);
-        this.hits.add(s.rect, { press: () => this.borderDrag(info) });
+        this.hits.add(s.rect, { press: (_, y) => this.borderDrag(info, y) });
       }
     }
-    if (this.dropAt && this.drag) {
-      const r = L.dropPreview(this.dropAt);
+    const drop = this.drag?.dropAt?.(leaves, this.point);
+    if (drop) {
+      const r = L.dropPreview(drop);
       p.dither({ x: r.x, y: r.y, w: r.w, h: r.h }, C.win, C.sel);
     }
   }
@@ -812,28 +833,34 @@ export class Workspace {
   }
 
   // The message line and the environment bar at the bottom of the window.
-  drawBars(p, W, H) {
-    const { message, commands } = L.desktopRects(W, H);
-    let msg = message;
-    if (this.toggleTheme) {
+  drawBars(p, { message, commands }) {
+    const { themeInCommands } = style.desktop;
+    const drawTheme = (r) => {
       const label = T.themeWithShortcut(T.theme[theme]);
-      const w = textWidth(RV, T.themeWithShortcut(T.theme.default)) + 2 * FIELD_TEXT_INSET;
-      const [leading, control] = L.splitRight(message, w);
-      msg = leading;
-      button(p, this.hits, control, label, {
+      button(p, this.hits, r, label, {
         id: 'theme', pressed: style.themeTogglePressed, accessibleLabel: T.theme['win-55'], click: () => this.command('theme'),
       });
+    };
+    let msg = message;
+    if (msg && this.toggleTheme && !themeInCommands) {
+      const w = textWidth(RV, T.themeWithShortcut(T.theme.default)) + 2 * FIELD_TEXT_INSET;
+      const [leading, control] = L.splitRight(msg, w);
+      msg = leading;
+      drawTheme(control);
     }
     const font = uiFont();
-    box(p, msg, false, C.inset, style.fieldBorder);
-    if (this.msg) {
-      const label = fitText(font, this.msg, msg.w - 2 * FIELD_TEXT_INSET);
-      p.text(font, msg.x + FIELD_TEXT_INSET, L.centeredY(msg, font.rows), label, C.bright);
+    if (msg) {
+      box(p, msg, false, C.inset, style.fieldBorder);
+      if (this.msg) {
+        const label = fitText(font, this.msg, msg.w - 2 * FIELD_TEXT_INSET);
+        p.text(font, msg.x + FIELD_TEXT_INSET, L.centeredY(msg, font.rows), label, C.bright);
+      }
     }
-    const cells = ENV_CELLS;
+    const cells = themeInCommands && this.toggleTheme ? ENV_CELLS_WITH_THEME : ENV_CELLS;
     const has = (...codes) => codes.some((c) => this.held.has(c));
     cells.forEach((c, i) => {
       const r = L.rowCell(commands, cells.length, i);
+      if (c.command === 'theme') { drawTheme(r); return; }
       const { w } = r;
       const pressed = c.command === 'resize' || c.command === 'move' ? this.mode === c.command : undefined;
       const down = pressed || (has('ShiftLeft', 'ShiftRight') && has(...c.codes) && has('ControlLeft', 'ControlRight') === !!c.ctrl);

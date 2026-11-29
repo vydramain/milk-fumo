@@ -69,6 +69,7 @@ export const WIN55 = {
 const DEFAULT_STYLE = {
   themeTogglePressed: false,
   font: 'bitmap',
+  desktop: { themeInCommands: false },
   bevel: { shadow: DEFAULT.lo },
   title: {
     gradient: null, clockBorder: 0,
@@ -106,6 +107,7 @@ const DEFAULT_STYLE = {
 const WIN55_STYLE = {
   themeTogglePressed: true,
   font: 'proportional',
+  desktop: { themeInCommands: true },
   bevel: { shadow: WIN55.blue, inner: { raised: WIN55.lo, sunken: WIN55.text } },
   title: {
     gradient: { start: '#5555ff', end: WIN55.blue }, clockBorder: 1,

@@ -2,7 +2,7 @@
 // axis 'h' puts a left of b, axis 'v' puts a above b. A leaf holds one pane id.
 // Tiles never overlap. The minimum sizes come from the panes through minOf(paneId) -> {w, h}.
 import {
-  CHROME, CONTROL_GAP, DESKTOP_BARS_H, EDGE_SHARE, ENV_H, MSG_H, PAD,
+  CHROME, CONTROL_GAP, EDGE_SHARE, ENV_H, MSG_H, PAD,
   SPLITTER, TABS_H, TILE_INSET, TILE_TOP, TITLE_H,
 } from './metrics.js';
 
@@ -148,11 +148,11 @@ export function centeredY(r, height) {
   return r.y + Math.floor((r.h - height) / 2);
 }
 
-export function desktopRects(w, h) {
+export function desktopRects(w, h, showMessage) {
   const rail = { x: PAD, w: w - 2 * PAD };
-  const tiles = { ...rail, y: PAD, h: h - 2 * PAD - DESKTOP_BARS_H };
-  const message = { ...rail, y: tiles.y + tiles.h + PAD, h: MSG_H };
-  const commands = { ...rail, y: message.y + message.h + PAD, h: ENV_H };
+  const commands = { ...rail, y: h - PAD - ENV_H, h: ENV_H };
+  const message = showMessage ? { ...rail, y: commands.y - PAD - MSG_H, h: MSG_H } : null;
+  const tiles = { ...rail, y: PAD, h: (message ?? commands).y - 2 * PAD };
   return { tiles, message, commands };
 }
 
