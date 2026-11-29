@@ -38,20 +38,11 @@ Three things run from this repository: the design system, the dev build and the 
 
 | What | Needs |
 |---|---|
-| Design system | any static HTTP server; the example uses Python 3 |
-| Dev and prod builds | Docker with the Compose plugin |
+| Local app at `http://127.0.0.1:8080/` | Docker with the Compose plugin |
+| Desktop and Pocket design stands on port 8000 | Python 3 or another static HTTP server |
+| Production app | Docker with the Compose plugin |
 
-### Opening the design system
-
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-Open <http://localhost:8000/docs/design-system/>. The server must serve the repository root, because the page loads the site's modules from `../../site/js/`; a page opened as a file does not work, since browsers do not load ES modules from `file://`. The content is the fixtures in [`docs/design-system/content/`](docs/design-system/content/); Docker and nginx are not needed. The scale and the network are set by the controls on the page, or in the address: `?ui=2&net=slow` (`net` is `fast`, `slow`, `stalled` or `offline`). The pocket version's design system is <http://localhost:8000/docs/pocket-design-system/>, from the same server. `Ctrl+C` stops the server.
-
-Both design systems use Default on the initial visit. Add `?theme=win-55` or combine it with settings such as `?theme=win-55&net=slow`. For screenshots and tested configurations, see the [Pocket audio and visual audit](docs/audit/README.md).
-
-### Dev build
+### Run the app locally
 
 ```sh
 docker compose --env-file .env.dev up
@@ -68,6 +59,17 @@ CONTENT_DIR=./docs/design-system/content docker compose --env-file .env.dev up
 **Editing.** `site/` and the content are mounted, so a changed file is served on the next reload of the page, without a restart. A change to [`nginx/nginx.conf`](nginx/nginx.conf) needs `docker compose --env-file .env.dev restart`.
 
 **Stopping.** `Ctrl+C`, then `docker compose --env-file .env.dev down`. Every compose command needs the env file, because [`compose.yml`](compose.yml) requires `HOST_PORT` and `CONTENT_DIR`.
+
+### Open the design stands
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+- Desktop stand at <http://127.0.0.1:8000/docs/design-system/>
+- Pocket stand at <http://127.0.0.1:8000/docs/pocket-design-system/>
+
+The Python server serves the repository root so the stands can load `site/js/`. Opening <http://127.0.0.1:8000/> shows the repository directory listing. Both stands use the fixtures in [`docs/design-system/content/`](docs/design-system/content/). Set the scale and network in the stand controls or with `?ui=2&net=slow`. The network settings are `fast`, `slow`, `stalled` and `offline`. Add `theme=win-55` to the query string to open Win-55. `Ctrl+C` stops the server.
 
 ### Prod build
 
