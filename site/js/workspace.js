@@ -5,7 +5,7 @@ import {
   FRAME, PAD, PANE_MIN, TABS_LEFT, TILE_BORDER, TITLE_ICON, TITLE_LABEL_PAD, VIEWPORT_MIN,
 } from './metrics.js';
 import * as L from './layout.js';
-import { C, theme } from './theme.js';
+import { C, style, theme } from './theme.js';
 import { RV, uiFont, textWidth, fitText } from './font.js';
 import { Hits, box, button, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel, tileTab, tabWidth } from './widgets.js';
 import { ENV_CELLS, T, TUTORIAL_ACTIONS, ERRORS, LINK_LINES } from './texts.js';
@@ -33,7 +33,7 @@ const TYPE_OF = { audio: 'Player', video: 'Video', image: 'Image', note: 'Note' 
 export class LoadingBody {
   constructor(ws) { this.ws = ws; this.minimum = TILE_MIN; }
   draw(p, r) {
-    if (theme === 'win-55') box(p, r, false, C.inset, 2);
+    if (style.message.bodyBorder) box(p, r, false, C.inset, style.message.bodyBorder);
     p.text(uiFont(), r.x + 4, r.y + 4, T.loading, C.cov);
   }
   key() { return false; }
@@ -785,12 +785,12 @@ export class Workspace {
     p.unclip();
   }
 
-  // The brass frame around the focused tile, in the gap around it.
+  // The focus ring fits in the gap around the tile.
   focusRing(p, r) {
-    p.fill(r.x - 2, r.y - 2, r.w + 4, 2, C.sel);
-    p.fill(r.x - 2, r.y + r.h, r.w + 4, 2, C.sel);
-    p.fill(r.x - 2, r.y, 2, r.h, C.sel);
-    p.fill(r.x + r.w, r.y, 2, r.h, C.sel);
+    p.fill(r.x - 2, r.y - 2, r.w + 4, 2, style.focus);
+    p.fill(r.x - 2, r.y + r.h, r.w + 4, 2, style.focus);
+    p.fill(r.x - 2, r.y, 2, r.h, style.focus);
+    p.fill(r.x + r.w, r.y, 2, r.h, style.focus);
   }
 
   // The title bar: the drag area first, then the buttons on top of it: X and M.
@@ -807,27 +807,25 @@ export class Workspace {
   }
 
   iconBox(p, r, label, pressed) {
-    const win55 = theme === 'win-55';
-    box(p, r, !pressed, pressed && !win55 ? C.inset : C.win, win55 ? 2 : 1);
+    box(p, r, !pressed, pressed ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
     p.text(RV, r.x + 3, r.y + 3, label, pressed ? C.sel : C.bright);
   }
 
   // The tab strip is always drawn, even for one tab.
   tabStrip(p, node, rect) {
     const strip = L.tabsRect(rect);
-    const win55 = theme === 'win-55';
     let x = strip.x + TABS_LEFT;
     const labels = node.tabs.map((id) => this.tabLabel(id));
     const font = uiFont();
     const widths = labels.map((label) => tabWidth(font, label));
     const available = strip.w - TABS_LEFT;
-    const packed = win55 && widths.reduce((sum, w) => sum + w + 4, 0) > available;
+    const packed = style.tab.compact && widths.reduce((sum, w) => sum + w + 4, 0) > available;
     node.tabs.forEach((id, i) => {
       const label = labels[i];
       const w = packed ? Math.floor(available / labels.length) - 4 : widths[i];
       const active = i === node.active;
       tileTab(p, { x, y: strip.y, w, h: strip.h }, label, active);
-      this.hits.add({ x, y: strip.y, w: win55 ? w + 4 : w + 6, h: strip.h }, { press: (px, py) => {
+      this.hits.add({ x, y: strip.y, w: w + style.tab.hitOverhang, h: strip.h }, { press: (px, py) => {
         this.focusByUser(id);
         return this.tileDrag(id, px, py);
       } });
@@ -851,9 +849,8 @@ export class Workspace {
       msg = leading;
       button(p, this.hits, control, label, { click: () => this.command('theme') });
     }
-    const win55 = theme === 'win-55';
     const font = uiFont();
-    box(p, msg, false, C.inset, win55 ? 2 : 1);
+    box(p, msg, false, C.inset, style.fieldBorder);
     if (this.msg) {
       const label = fitText(font, this.msg, msg.w - 2 * FIELD_TEXT_INSET);
       p.text(font, msg.x + FIELD_TEXT_INSET, L.centeredY(msg, font.rows), label, C.bright);
@@ -865,7 +862,7 @@ export class Workspace {
       const { w } = r;
       const down = has('ShiftLeft', 'ShiftRight') && has(...c.codes) && has('ControlLeft', 'ControlRight') === !!c.ctrl;
       const on = down || (c.command === 'resize' && this.mode === 'resize') || (c.command === 'move' && this.mode === 'move');
-      box(p, r, !on, on && !win55 ? C.inset : C.win, win55 ? 2 : 1);
+      box(p, r, !on, on ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
       // The key and the label are cut to the cell, so a narrow window (or UI scale 2x) never runs one into the next.
       const key = fitText(font, c.key, w - 8);
       const kw = textWidth(font, key);

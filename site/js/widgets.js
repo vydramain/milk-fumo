@@ -1,9 +1,9 @@
 // Widgets of the immediate-mode UI. A widget draws itself and, in the same call, registers its rectangle
 // with the frame's hit list. A click is checked against the list from the top down.
-import { C, theme } from './theme.js';
+import { C, style } from './theme.js';
 import { RV, VGA, uiFont, charAdvance, textWidth, fitText } from './font.js';
 import { T, ERRORS } from './texts.js';
-import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, TITLE_H, TITLE_LABEL_PAD } from './metrics.js';
+import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, TITLE_H } from './metrics.js';
 import { centeredY, rowCell, splitRight } from './layout.js';
 import { intersectRects, rasterRect, view } from './view.js';
 
@@ -66,40 +66,42 @@ const TITLE_BAYER = [
 ];
 
 export function titleBackdrop(p, r) {
-  if (theme !== 'win-55') {
+  const { gradient } = style.title;
+  if (!gradient) {
     p.dither(r, C.win, C.lo);
     return;
   }
   const cols = Math.ceil(r.w / 2);
   const span = Math.max(1, Math.floor(r.w / 2) + Math.floor(r.h / 2) - 6);
   const height = Math.max(0, r.h - 2);
-  p.fill(r.x, r.y, r.w, height, '#5555ff');
+  p.fill(r.x, r.y, r.w, height, gradient.start);
   for (let y = 0; 2 * y < height; y++) {
     for (let x = 0; x < cols; x++) {
       if ((x + y) / span > (TITLE_BAYER[y % 8][x % 8] + 0.5) / 64) {
-        p.fill(r.x + 2 * x, r.y + 2 * y, Math.min(2, r.w - 2 * x), Math.min(2, height - 2 * y), C.blue);
+        p.fill(r.x + 2 * x, r.y + 2 * y, Math.min(2, r.w - 2 * x), Math.min(2, height - 2 * y), gradient.end);
       }
     }
   }
   p.fill(r.x, r.y + height, r.w, r.h - height, C.lo);
 }
 
-// The title keeps a 6 px inset on its default plate. Win-55 draws white type with a black shadow.
+// The title label can have a plate and a text shadow.
 export function titleLabel(p, r, title, left, width) {
   const font = uiFont();
   const label = fitText(font, title, width);
   const x = r.x + left;
   const y = centeredY(r, font.rows);
-  if (theme === 'win-55') {
-    if (!label) return;
-    p.clip(r);
-    p.text(font, x + 1, y + 1, label, C.text, 1, true);
-    p.text(font, x, y, label, C.hi, 1, true);
-    p.unclip();
-  } else {
-    p.fill(x - TITLE_LABEL_PAD, r.y, textWidth(font, label) + 2 * TITLE_LABEL_PAD, r.h, C.win);
-    p.text(font, x, y, label, C.bright);
+  const { ink, plate, shadow, bold, clip } = style.title.label;
+  if (clip) p.clip(r);
+  if (plate) {
+    const { fill, padding } = plate;
+    p.fill(x - padding, r.y, textWidth(font, label) + 2 * padding, r.h, fill);
   }
+  if (label) {
+    if (shadow) p.text(font, x + 1, y + 1, label, shadow, 1, bold);
+    p.text(font, x, y, label, ink, 1, bold);
+  }
+  if (clip) p.unclip();
 }
 
 export function tabWidth(font, label) {
@@ -108,10 +110,12 @@ export function tabWidth(font, label) {
 
 // A tab's visible shape. Slanted tabs return the left edge of each row for callers that need the contour.
 export function tileTab(p, r, title, active, pressed = false) {
-  if (theme === 'win-55') {
+  const { shape, border } = style.tab;
+  if (shape === 'rectangular') {
     const tab = { ...r, w: r.w + 2 };
     if (tab.w < 2) return;
-    box(p, tab, !pressed, active ? C.sel : C.btn, 2);
+    p.fill(tab.x, tab.y, tab.w, tab.h, active ? C.sel : C.btn);
+    if (border) p.bevel(tab, border, !pressed);
     const font = uiFont();
     const label = fitText(font, title, tab.w - 8);
     const offset = pressed ? 1 : 0;
@@ -141,9 +145,10 @@ export function tileTab(p, r, title, active, pressed = false) {
 // The panel frame: a 1 px dark line on the top and left, a light line inside it, and a light
 // shadow outside on the right and bottom. Returns the inside, which is 1 px border and 4 px padding in.
 export function panelFrame(p, r) {
-  if (theme === 'win-55') {
+  const { cornerShadow } = style.panel;
+  if (cornerShadow) {
     p.fill(r.x, r.y, r.w, r.h, C.win);
-    p.edge(r, 1, C.win, C.blue);
+    p.edge(r, 1, C.win, cornerShadow);
     p.edge({ x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 }, 1, C.hi, C.lo);
   } else {
     p.fill(r.x, r.y, r.w, 1, C.lo);
@@ -173,14 +178,14 @@ export function centerText(font, r, s, scale = 1) {
 
 // A button: a raised box with a label. `on` makes it pressed.
 export function button(p, hits, r, label, { on = false, color = C.text, click } = {}) {
-  const win55 = theme === 'win-55';
-  box(p, r, !on, on && !win55 ? C.inset : C.btn, 2);
+  const { pressedFill, pressOffset, trimLabel, redrawPressed } = style.button;
+  box(p, r, !on, on ? pressedFill ?? C.btn : C.btn, 2);
   const font = uiFont();
-  if (win55) label = fitText(font, label, r.w - 6);
+  if (trimLabel) label = fitText(font, label, r.w - 6);
   const at = centerText(font, r, label);
-  const offset = on && win55 ? 1 : 0;
+  const offset = on ? pressOffset : 0;
   p.text(font, at.x + offset, at.y + offset, label, on ? C.bright : color);
-  if (click) hits.add(r, { click, drawPressed: win55 ? (q) => button(q, hits, r, label, { on: true, color }) : undefined });
+  if (click) hits.add(r, { click, drawPressed: redrawPressed ? (q) => button(q, hits, r, label, { on: true, color }) : undefined });
 }
 
 // A scroll bar at the right of a rectangle: arrows at both ends, a dithered track, a thumb.
@@ -188,11 +193,11 @@ export function button(p, hits, r, label, { on = false, color = C.text, click } 
 export function scrollbar(p, hits, r, { top, view, total, onTop }) {
   const w = 14;
   const x = r.x + r.w - w;
-  const win55 = theme === 'win-55';
+  const { track: trackFill, recessed } = style.scrollbar;
   const track = { x, y: r.y + 14, w, h: r.h - 28 };
-  if (!win55) p.dither({ x, y: r.y, w, h: r.h }, C.inset, C.lo);
-  else if (track.h > 0) {
-    p.fill(x, track.y, w, track.h, C.track);
+  if (trackFill) p.fill(x, track.y, w, track.h, trackFill);
+  else p.dither(track, C.inset, C.lo);
+  if (recessed && track.h > 0) {
     p.edge(track, 1, C.blue, C.dark);
     if (track.h > 2) {
       p.edge({ x: x + 1, y: track.y + 1, w: w - 2, h: track.h - 2 }, 1, C.text, null);
@@ -201,29 +206,29 @@ export function scrollbar(p, hits, r, { top, view, total, onTop }) {
     }
   }
   const up = { x, y: r.y, w, h: 14 }, dn = { x, y: r.y + r.h - 14, w, h: 14 };
-  if (!win55) {
+  if (!recessed) {
     box(p, up, true);
     box(p, dn, true);
   }
   arrow(p, up, true);
   arrow(p, dn, false);
-  if (total > view && track.h > (win55 ? 2 : 0)) {
+  if (total > view && track.h > (recessed ? 2 : 0)) {
     const idealHeight = Math.max(8, Math.floor(track.h * view / total));
-    const th = win55 ? Math.min(track.h, idealHeight) : idealHeight;
+    const th = recessed ? Math.min(track.h, idealHeight) : idealHeight;
     const max = total - view;
     const ty = track.y + Math.floor((track.h - th) * top / max);
-    if (win55) {
+    if (recessed) {
       panelFrame(p, { x: x + 2, y: ty + 1, w: w - 3, h: th - 2 });
       p.fill(x + w - 2, ty + 1, 1, 1, C.win);
     } else box(p, { x, y: ty, w, h: th }, true);
   }
   hits.add(up, {
     click: () => onTop(Math.max(0, top - 1)),
-    drawPressed: win55 ? (paint) => arrow(paint, up, true, true) : undefined,
+    drawPressed: recessed ? (paint) => arrow(paint, up, true, true) : undefined,
   });
   hits.add(dn, {
     click: () => onTop(Math.min(Math.max(0, total - view), top + 1)),
-    drawPressed: win55 ? (paint) => arrow(paint, dn, false, true) : undefined,
+    drawPressed: recessed ? (paint) => arrow(paint, dn, false, true) : undefined,
   });
   hits.add(track, {
     press: (px, py) => {
@@ -237,8 +242,8 @@ export function scrollbar(p, hits, r, { top, view, total, onTop }) {
 
 // A 7-pixel triangle in a 14-pixel button: the apex is up or down.
 function arrow(p, r, upward, pressed = false) {
-  const win55 = theme === 'win-55';
-  if (win55) {
+  const { recessed, arrowLeft, upTop } = style.scrollbar;
+  if (recessed) {
     box(p, r, !pressed, C.btn, 2);
     if (pressed) {
       p.fill(r.x + r.w - 2, r.y + 1, 1, 1, C.lo);
@@ -250,8 +255,8 @@ function arrow(p, r, upward, pressed = false) {
       p.fill(r.x, r.y + r.h - 1, 1, 1, C.lo);
     }
   }
-  const x = r.x + (win55 ? -1 : 0) + Number(pressed);
-  const y = r.y + (win55 && upward ? 4 : 5) + Number(pressed);
+  const x = r.x + arrowLeft + Number(pressed);
+  const y = r.y + (upward ? upTop : 5) + Number(pressed);
   for (let i = 0; i < 4; i++) {
     if (upward) p.fill(x + 7 - i, y + i, 1 + 2 * i, 1, C.bright);
     else p.fill(x + 4 + i, y + i, 7 - 2 * i, 1, C.bright);
@@ -279,15 +284,16 @@ export function loadBar(p, x, y, load) {
   p.bevel(well, 1, false);
   const fill = load.state === 'done' ? 35 : load.state === 'errr' ? 0 : Math.floor(Math.min(1, Math.max(0, load.share)) * 35);
   const inner = { x: x + 1, y: y + 1, w: fill, h: 9 };
-  const win55 = theme === 'win-55';
+  const { loadingFill, doneFill, dither, fillInk, errorInk } = style.load;
+  const color = load.state === 'done' ? doneFill : loadingFill;
   if (fill > 0) {
-    if (win55) p.fill(inner.x, inner.y, inner.w, inner.h, C.sel);
-    else p.dither(inner, C.sel, C.inset);
+    if (dither) p.dither(inner, color, C.inset);
+    else p.fill(inner.x, inner.y, inner.w, inner.h, color);
   }
-  p.text(RV, x + 7, y + 2, load.state, win55 && load.state === 'errr' ? C.red : C.bright);
+  p.text(RV, x + 7, y + 2, load.state, load.state === 'errr' ? errorInk : C.bright);
   if (fill > 0) {
     p.clip(inner);
-    p.text(RV, x + 7, y + 2, load.state, win55 ? C.hi : C.dark);
+    p.text(RV, x + 7, y + 2, load.state, fillInk);
     p.unclip();
   }
 }
@@ -302,7 +308,7 @@ export const NO_KEYS = Object.freeze(new Set());
 export function keyRows(cells, w) {
   const n = cells.length;
   const font = uiFont();
-  const padding = theme === 'win-55' ? 12 : 10;
+  const { padding } = style.keyBar;
   const need = Math.max(...cells.map((k) =>
     textWidth(font, k.key) + Math.max(textWidth(font, k.label), textWidth(font, k.wide || k.label)) + padding));
   for (let rows = 1; rows < n; rows++) {
@@ -327,18 +333,18 @@ export function keyBar(p, hits, r, cells, held, whole = false) {
     const cell = rowCell(row, cols, i % cols);
     const { w } = cell;
     const down = shift === k.key.startsWith('Shift+') && k.codes.some((c) => held.has(c) && (c.startsWith('Ctrl+') || !ctrl));
-    const win55 = theme === 'win-55';
+    const { clip, labelEndInset } = style.keyBar;
     const font = uiFont();
     const y = centeredY(cell, font.rows);
-    box(p, cell, !down, down && !win55 ? C.inset : C.btn, win55 ? 2 : 1);
-    if (win55) p.clip(cell);
+    box(p, cell, !down, down ? style.button.pressedFill ?? C.btn : C.btn, style.controlBorder);
+    if (clip) p.clip(cell);
     if (whole) {
       const key = fitText(font, k.key, w - 12);
       const kw = textWidth(font, key);
       p.fill(cell.x + 3, cell.y + 2, kw + 4, 10, C.dark);
       p.text(font, cell.x + 5, y, key, C.bright);
       const nx = cell.x + 3 + kw + 4 + 3;
-      p.text(font, nx, y, fitText(font, k.label, cell.x + w - nx - (win55 ? 2 : 0)), C.text);
+      p.text(font, nx, y, fitText(font, k.label, cell.x + w - nx - labelEndInset), C.text);
     } else {
       // A name that does not fit whole is cut to its first two letters, and the key gives way to them, down to one letter.
       let key = fitText(font, k.key, w - 14);
@@ -353,7 +359,7 @@ export function keyBar(p, hits, r, cells, held, whole = false) {
       const nx = cell.x + 4 + keyW + 6 + 4;
       p.text(font, nx, y, fitText(font, label, cell.x + w - nx - 2), C.text);
     }
-    if (win55) p.unclip();
+    if (clip) p.unclip();
     if (k.click) hits.add(cell, { click: k.click });
   });
 }
@@ -364,21 +370,20 @@ export function messageScreen(p, size, title, lines) {
   p.fill(0, 0, size.w, size.h, C.dark);
   const lineList = Array.isArray(lines) ? lines : [lines];
   const head = title ? TITLE_H + 6 : 0;
-  const win55 = theme === 'win-55';
+  const { fitWidth, bodyBorder, titleEndInset } = style.message;
   const font = uiFont();
-  const w = win55 ? Math.min(size.w, 360) : 360;
+  const w = fitWidth ? Math.min(size.w, 360) : 360;
   const h = 7 + head + 8 + lineList.length * 12 + 8 + 7;
   const frame = { x: Math.round((size.w - w) / 2), y: Math.round((size.h - h) / 2), w, h };
   box(p, frame, true, C.win, 2);
   if (title) {
     const tr = { x: frame.x + 7, y: frame.y + 7, w: frame.w - 14, h: TITLE_H };
     titleBackdrop(p, tr);
-    titleLabel(p, tr, title, 20, win55 ? tr.w - 26 : Infinity);
+    titleLabel(p, tr, title, 20, titleEndInset === null ? Infinity : tr.w - titleEndInset);
   }
   const body = { x: frame.x + 7, y: frame.y + 7 + head, w: frame.w - 14, h: h - 14 - head };
-  if (win55) box(p, body, false, C.inset, 2);
-  else p.fill(body.x, body.y, body.w, body.h, C.inset);
-  lineList.forEach((s, i) => p.text(font, body.x + 8, body.y + 8 + i * 12, win55 ? fitText(font, s, body.w - 16) : s, C.text));
+  wellFrame(p, body, C.inset, bodyBorder);
+  lineList.forEach((s, i) => p.text(font, body.x + 8, body.y + 8 + i * 12, style.trimWellText ? fitText(font, s, body.w - 16) : s, C.text));
 }
 
 // The desktop error stub, centered on the darkest surface: a 360 px box with the code's name on its title plate, the code
@@ -391,15 +396,14 @@ export function errorScreen(p, hits, size, { code, line }, held, click) {
   const w = 360, h = 7 + 20 + bodyH + 2 + 14 + 7;
   const frame = { x: Math.round((size.w - w) / 2), y: Math.round((size.h - h) / 2), w, h };
   box(p, frame, true, C.win, 2);
-  const win55 = theme === 'win-55';
+  const { bodyBorder, titleEndInset } = style.message;
   const font = uiFont();
   const name = ERRORS[code].name;
   const tr = { x: frame.x + 7, y: frame.y + 7, w: frame.w - 14, h: TITLE_H };
   titleBackdrop(p, tr);
-  titleLabel(p, tr, name, 20, win55 ? tr.w - 26 : Infinity);
+  titleLabel(p, tr, name, 20, titleEndInset === null ? Infinity : tr.w - titleEndInset);
   const body = { x: frame.x + 7, y: frame.y + 27, w: frame.w - 14, h: bodyH };
-  if (win55) box(p, body, false, C.inset, 2);
-  else p.fill(body.x, body.y, body.w, body.h, C.inset);
+  wellFrame(p, body, C.inset, bodyBorder);
   p.text(VGA, body.x + 10, body.y + 8, String(code), C.sel, 2);
   const lx = body.x + 10 + 54 + 12;
   p.text(font, lx, body.y + 20, fitText(font, line, body.x + body.w - 8 - lx), C.text);
@@ -415,7 +419,7 @@ export function statusContents(p, r, text, load) {
     width -= LOAD_W + CONTROL_GAP;
     loadBar(p, r.x + r.w - CONTROL_GAP - LOAD_W, centeredY(r, LOAD_H), load);
   }
-  p.text(font, r.x + FIELD_TEXT_INSET, centeredY(r, font.rows), fitText(font, text, width), C.text);
+  p.text(font, r.x + FIELD_TEXT_INSET, centeredY(r, font.rows), fitText(font, text, width), style.catalog.statusInk);
 }
 
 // The address gives way to the progress and Keyboard fields when the foot panel narrows.
@@ -438,6 +442,6 @@ export function footBar(p, r, text, load, appKeys) {
   if (keyboard.w > 0) {
     box(p, keyboard, false, C.inset);
     const label = fitText(font, appKeys ? T.keyboardApp : T.keyboardNone, keyboard.w - 2 * FIELD_TEXT_INSET);
-    p.text(font, keyboard.x + FIELD_TEXT_INSET, centeredY(keyboard, font.rows), label, appKeys ? C.sel : C.cov);
+    p.text(font, keyboard.x + FIELD_TEXT_INSET, centeredY(keyboard, font.rows), label, appKeys ? style.keyboard.appInk : style.keyboard.ink);
   }
 }

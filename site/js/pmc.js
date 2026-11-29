@@ -3,7 +3,7 @@
 import { START_DIR } from './config.js';
 import { FIELD_TEXT_INSET, PANE_MIN } from './metrics.js';
 import { centeredY, splitRight } from './layout.js';
-import { C, theme } from './theme.js';
+import { C, style } from './theme.js';
 import { uiFont, textWidth, fitText } from './font.js';
 import { FolderState, KIND, kindOf, known, setOf, formatSize, formatBytes, isApp } from './catalog.js';
 import { Player } from './media.js';
@@ -253,15 +253,14 @@ export class PmcPane {
 
   toolbar(p, hits, bar) {
     const panel = this.panels[this.act];
-    const win55 = theme === 'win-55';
     const font = uiFont();
     const quick = !!this.quick;
     const view = { x: bar.x + bar.w - 36, y: bar.y + 1, w: 36, h: 14 };
     const field = { x: bar.x, y: bar.y + 1, w: view.x - bar.x - 4, h: 14 };
     box(p, field, false, C.inset, 2);
     const path = '/' + panel.dir + (panel.dir ? '/' : '');
-    p.text(font, field.x + 4, field.y + (win55 ? 1 : 3), fitText(font, path, field.w - 8), C.bright);
-    if (win55) button(p, hits, view, 'View', { on: quick, click: () => this.f3() });
+    p.text(font, field.x + 4, field.y + style.fieldTextTop, fitText(font, path, field.w - 8), C.bright);
+    if (style.catalog.viewButton === 'standard') button(p, hits, view, 'View', { on: quick, click: () => this.f3() });
     else {
       box(p, view, !quick, quick ? C.inset : C.btn, 2);
       p.text(font, view.x + 6, view.y + 3, 'View', quick ? C.bright : C.text);
@@ -271,7 +270,6 @@ export class PmcPane {
 
   panel(p, hits, idx, r, focused) {
     const panel = this.panels[idx];
-    const win55 = theme === 'win-55';
     const font = uiFont();
     const active = idx === this.act;
     const quick = !!this.quick && idx === this.quickIdx;
@@ -288,7 +286,7 @@ export class PmcPane {
     const label = quick ? 'View: ' + this.quick.path.split('/').pop() : '/' + panel.dir + (panel.dir ? '/' : '');
     const shown = fitText(font, label, pathBar.w - 8);
     p.text(font, pathBar.x + Math.floor((pathBar.w - textWidth(font, shown)) / 2), pathBar.y + headTop,
-      shown, active ? (win55 ? C.hi : C.dark) : C.text);
+      shown, active ? style.catalog.selectionInk : C.text);
     hits.add(pathBar, { click: () => this.activate(idx) });
     const body = { x: col.x, y: col.y + 2 * headH, w: col.w, h: col.h - 2 * headH };
 
@@ -346,16 +344,15 @@ export class PmcPane {
     this.statLine(p, stat, info, cur && !cur.up ? cur.date : '', panel);
   }
 
-  // One row: the kind code and the name, the size right-aligned in its column, and the date. The cursor is brass
-  // in the focused active panel, dark-grey in the other active one, and not shown in the inactive panel, which dims it.
+  // One row: the kind code and name, the size right-aligned in its column, and the date.
+  // The active panel shows its cursor, using the selection color when the tile has focus.
   row(p, hits, idx, item, i, r, nameW, focused, active) {
-    const win55 = theme === 'win-55';
     const font = uiFont();
     const y = r.y + font.lines.listRow.top;
     const cursor = i === this.panels[idx].cursor;
-    const dark = cursor && focused;
-    const ink = dark ? (win55 ? C.hi : C.dark) : win55 && cursor && active ? C.text : null;
-    if (cursor && active) p.fill(r.x, r.y, r.w, r.h, focused ? C.sel : (win55 ? C.cur : C.lo));
+    const selected = cursor && focused;
+    const ink = selected ? style.catalog.selectionInk : cursor && active ? style.catalog.idleCursorInk : null;
+    if (cursor && active) p.fill(r.x, r.y, r.w, r.h, focused ? C.sel : style.catalog.idleCursor);
     const kind = item.up ? 'up' : kindOf(item);
     const dim = cursor && !active;
     const name = item.dir && !item.up && kind !== 'app' ? item.name + '/' : item.name;
@@ -364,7 +361,7 @@ export class PmcPane {
     p.text(font, r.x + 22, y, fitText(font, name, nameW - 26), ink || (dim ? C.dim : item.dir ? C.bright : C.text));
     p.text(font, r.x + nameW + COL_SIZE - 4 - textWidth(font, size), y, size, ink || (item.dir ? C.dim : C.text));
     const date = item.date || '';
-    p.text(font, r.x + nameW + COL_SIZE + 4, y, win55 ? fitText(font, date, COL_DATE - 8) : date, ink || C.dim);
+    p.text(font, r.x + nameW + COL_SIZE + 4, y, style.catalog.trimColumn ? fitText(font, date, COL_DATE - 8) : date, ink || C.dim);
     hits.add(r, { click: () => this.click(idx, i) });
   }
 
@@ -406,18 +403,18 @@ export class PmcPane {
   // The status line under a panel: what the cursor is on and the load bar at the end of that box, and the date in a
   // sunken box on the right.
   statLine(p, r, text, date, load) {
-    const win55 = theme === 'win-55';
     const font = uiFont();
     const [status, modified] = splitRight(r, textWidth(font, date) + 2 * FIELD_TEXT_INSET);
+    const { statusFill, statusBorder, statusInk } = style.catalog;
     if (status.w > 0) {
-      if (win55) box(p, status, false, C.inset, 2);
-      else p.bevel(status, 1, false);
+      if (statusFill) box(p, status, false, statusFill, statusBorder);
+      else p.bevel(status, statusBorder, false);
       statusContents(p, status, text, load);
     }
-    if (win55) box(p, modified, false, C.inset, 2);
-    else p.bevel(modified, 1, false);
+    if (statusFill) box(p, modified, false, statusFill, statusBorder);
+    else p.bevel(modified, statusBorder, false);
     const label = fitText(font, date, modified.w - 2 * FIELD_TEXT_INSET);
-    p.text(font, modified.x + FIELD_TEXT_INSET, centeredY(modified, font.rows), label, C.text);
+    p.text(font, modified.x + FIELD_TEXT_INSET, centeredY(modified, font.rows), label, statusInk);
   }
 
   // The key bar. Letters only says how the search works; its click makes the panel active, like its keys would.
@@ -464,7 +461,7 @@ class FolderInfo {
     rows.forEach(([k, v], i) => {
       const y = r.y + 8 + i * lineH;
       p.text(font, r.x + 8, y, k, C.dim);
-      p.text(font, r.x + 70, y, theme === 'win-55' ? fitText(font, v || '', r.w - 78) : v, C.bright);
+      p.text(font, r.x + 70, y, style.trimWellText ? fitText(font, v || '', r.w - 78) : v, C.bright);
     });
   }
 

@@ -3,7 +3,7 @@
 // fenced code, **bold**, *italic*, [key] keycaps, [text](address) links, and the {{actions}} line: the tutorial's table.
 import { CODE_LINE } from './metrics.js';
 import { VGA, uiFont, textWidth } from './font.js';
-import { C, theme } from './theme.js';
+import { C, style } from './theme.js';
 import { TUTORIAL_ACTIONS } from './texts.js';
 
 export function parse(text) {
@@ -110,7 +110,6 @@ function wrapWords(font, text, width, scale = 1) {
 
 function emitLine(L, line, x, y, color) {
   const font = uiFont();
-  const win55 = theme === 'win-55';
   const { height: lineH, top: lineTop } = font.lines.body;
   const textY = y + lineTop;
   let cx = x;
@@ -127,9 +126,9 @@ function emitLine(L, line, x, y, color) {
     }
     const link = !!t.href;
     const bold = t.style === 'b', italic = t.style === 'i';
-    L.ops.push({ op: 'text', x: cx, y: textY, font, scale: 1, color: link && win55 ? C.blue : link || bold ? C.bright : color, s: t.text, bold, italic });
+    L.ops.push({ op: 'text', x: cx, y: textY, font, scale: 1, color: link ? style.markdown.link : bold ? C.bright : color, s: t.text, bold, italic });
     if (link) {
-      for (let i = 0; i < w; i += 2) L.ops.push({ op: 'rect', x: cx + i, y: y + (win55 ? lineH - 1 : 9), w: 1, h: 1, color: C.sel });
+      for (let i = 0; i < w; i += 2) L.ops.push({ op: 'rect', x: cx + i, y: y + (style.markdown.underlineTop ?? lineH - 1), w: 1, h: 1, color: C.sel });
       L.hits.push({ x: cx, y, w, h: lineH, href: t.href });
     }
     cx += w;
@@ -145,7 +144,6 @@ const ICON_ARROW = [0b10000, 0b11000, 0b11100, 0b11000, 0b10000];
 export function layout(blocks, width, progress = () => 'none', actions = TUTORIAL_ACTIONS) {
   const L = { ops: [], hits: [] };
   const font = uiFont();
-  const win55 = theme === 'win-55';
   const { height: lineH, top: lineTop } = font.lines.body;
   const { height: headingLine, top: headingTop } = font.lines.heading;
   const headingRule = headingLine + 3;
@@ -164,7 +162,7 @@ export function layout(blocks, width, progress = () => 'none', actions = TUTORIA
       lines.forEach((s, i) => L.ops.push({ op: 'text', x: 0, y: y + lineTop + i * lineH, font, scale: 1, color: C.bright, s }));
       y += (lines.length - 1) * lineH;
       const x = textWidth(font, lines.at(-1)) + 6;
-      if (win55) L.ops.push({ op: 'rect', x, y: y + 6, w: Math.max(0, width - x), h: 1, color: C.lo });
+      if (style.markdown.headingRule === 'line') L.ops.push({ op: 'rect', x, y: y + 6, w: Math.max(0, width - x), h: 1, color: C.lo });
       else L.ops.push({ op: 'dither', x, y: y + 4, w: Math.max(0, width - x), h: 4, a: C.lo, b: C.inset });
       y += lineH + 2;
     } else if (b.type === 'h3') {
@@ -198,7 +196,7 @@ export function layout(blocks, width, progress = () => 'none', actions = TUTORIA
       y += 10;
     } else if (b.type === 'code') {
       const h = b.lines.length * CODE_LINE + 8;
-      L.ops.push({ op: 'rect', x: 0, y, w: width, h, color: win55 ? C.win : C.cb });
+      L.ops.push({ op: 'rect', x: 0, y, w: width, h, color: style.markdown.code });
       b.lines.forEach((s, i) => L.ops.push({ op: 'text', x: 6, y: y + 4 + i * CODE_LINE, font: VGA, scale: 1, color: C.ct, s }));
       y += h + 8;
     } else if (b.type === 'actions') {
@@ -239,7 +237,7 @@ function layoutActions(L, width, y0, progress) {
     ];
     const h = Math.max(...cols.map((c) => c.length)) * lineH + 6;
     const color = state === 'next' ? C.bright : C.text;
-    if (state === 'next') L.ops.push({ op: 'rect', x: 0, y, w: width, h, color: theme === 'win-55' ? C.cur : C.inset });
+    if (state === 'next') L.ops.push({ op: 'rect', x: 0, y, w: width, h, color: style.markdown.nextAction });
     if (state === 'done') L.ops.push({ op: 'icon', x: 3, y: y + 3, rows: ICON_CHECK, color: C.sel });
     if (state === 'next') L.ops.push({ op: 'icon', x: 3, y: y + 3, rows: ICON_ARROW, color: C.sel });
     cols[0].forEach((line, i) => emitLine(L, line, at.todo + 3, y + 3 + i * lineH, color));
@@ -263,7 +261,7 @@ function layoutActionsStacked(L, width, y0, progress, actions = TUTORIAL_ACTIONS
     const ways = waysOf(action).flatMap((w) => fill(tokens(w), width - mark - indent - 6));
     const color = state === 'next' ? C.bright : C.text;
     const h = (todo.length + ways.length) * lineH + 6;
-    if (state === 'next') L.ops.push({ op: 'rect', x: 0, y, w: width, h, color: theme === 'win-55' ? C.cur : C.inset });
+    if (state === 'next') L.ops.push({ op: 'rect', x: 0, y, w: width, h, color: style.markdown.nextAction });
     if (state === 'done') L.ops.push({ op: 'icon', x: 3, y: y + 3, rows: ICON_CHECK, color: C.sel });
     if (state === 'next') L.ops.push({ op: 'icon', x: 3, y: y + 3, rows: ICON_ARROW, color: C.sel });
     todo.forEach((line, i) => emitLine(L, line, mark + 3, y + 3 + i * lineH, color));

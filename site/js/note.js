@@ -3,7 +3,7 @@
 import { parse, layout } from './markdown.js';
 import { urlOf, formatSize } from './catalog.js';
 import { uiFont, fitText } from './font.js';
-import { C, theme } from './theme.js';
+import { C, style } from './theme.js';
 import { bitmap, scrollbar, footBar, keyBar, wellFrame } from './widgets.js';
 import { Download } from './download.js';
 import { NOTE_KEYS as K, T } from './texts.js';
@@ -78,7 +78,7 @@ export class NoteBody {
     if (this.error) {
       const font = uiFont();
       const error = T.loadError + this.path;
-      p.text(font, well.x + PAD_X, well.y + PAD_Y, theme === 'win-55' ? fitText(font, error, well.w - 2 * PAD_X) : error, C.red);
+      p.text(font, well.x + PAD_X, well.y + PAD_Y, style.trimWellText ? fitText(font, error, well.w - 2 * PAD_X) : error, C.red);
       return;
     }
     if (!this.blocks) return;

@@ -3,7 +3,7 @@
 // It is fetched byte-counted; the field stays empty until the download is done.
 import { formatSize } from './catalog.js';
 import { uiFont, fitText } from './font.js';
-import { C, theme } from './theme.js';
+import { C, style } from './theme.js';
 import { keyBar, footBar, wellFrame } from './widgets.js';
 import { Downloads } from './download.js';
 import { IMAGE_KEYS as K, T } from './texts.js';
@@ -76,7 +76,7 @@ export class ImageView {
     const path = this.path(this.index);
     const d = this.downloads.peek(path);
     const frame = { x: r.x, y: r.y, w: r.w, h: Math.max(0, foot.y - 4 - r.y) };
-    const area = wellFrame(p, frame, C.cb, theme === 'win-55' ? 2 : 0);
+    const area = wellFrame(p, frame, C.cb, style.imageWellBorder);
     const img = this.img;
     const ready = d.state === 'done' && this.shown === path && img.complete && img.naturalWidth;
     if (ready) {
@@ -86,7 +86,7 @@ export class ImageView {
     } else if (d.state === 'errr' || (this.shown === path && img.complete)) {
       const font = uiFont();
       const error = T.loadError + this.entry.name;
-      p.text(font, area.x + 6, area.y + 6, theme === 'win-55' ? fitText(font, error, area.w - 12) : error, C.red);
+      p.text(font, area.x + 6, area.y + 6, style.trimWellText ? fitText(font, error, area.w - 12) : error, C.red);
     }
     const type = this.entry.name.includes('.') ? this.entry.name.split('.').pop().toUpperCase() : '';
     const size = d.blob ? d.blob.size : this.entry.size;

@@ -1,6 +1,6 @@
 // Drawing on the canvas. Coordinates are layout pixels. Rectangles snap to whole device pixels.
 // Text uses the bitmap tables or the browser font from font.js.
-import { C, theme } from './theme.js';
+import { C, style } from './theme.js';
 import { charAdvance, glyphOf, textGlyphs, textWidth } from './font.js';
 import { rasterRect } from './view.js';
 
@@ -25,17 +25,12 @@ export class Paint {
 
   // A bevel `width` px wide: light on the top and left, dark on the bottom and right; sunken swaps them.
   bevel(r, width, raised) {
-    if (theme === 'win-55') {
-      this.edge(r, 1, raised ? C.hi : C.blue, raised ? C.blue : C.hi);
-      if (width > 1) {
-        const inner = { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 };
-        this.edge(inner, width - 1, raised ? null : C.text, raised ? C.lo : null);
-      }
-      return;
+    const { shadow, inner } = style.bevel;
+    this.edge(r, inner ? 1 : width, raised ? C.hi : shadow, raised ? shadow : C.hi);
+    if (inner && width > 1) {
+      const inset = { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 };
+      this.edge(inset, width - 1, raised ? null : inner.sunken, raised ? inner.raised : null);
     }
-    const hi = raised ? C.hi : C.lo;
-    const lo = raised ? C.lo : C.hi;
-    this.edge(r, width, hi, lo);
   }
 
   edge(r, width, topLeft, bottomRight) {

@@ -1,7 +1,7 @@
 // Bitmap fonts for the default theme and a proportional browser font for win-55.
 import { RV_FONT, VGA_9X16 } from './font_data.js';
 import { ROW } from './metrics.js';
-import { theme } from './theme.js';
+import { style } from './theme.js';
 
 // rv_font: 8x8 cell, 5x7 ink, advance 6. Row bit 7 is the leftmost column.
 export const RV = {
@@ -120,7 +120,7 @@ async function loadWin55Font() {
 export const win55FontReady = loadWin55Font();
 
 export function uiFont() {
-  return theme === 'win-55' ? win55 : RV;
+  return style.font === 'proportional' ? win55 : RV;
 }
 
 // Box and rule characters that rv_font lacks, drawn as rows of its 8x8 cell: a middle dot, a vertical bar, and

@@ -4,7 +4,7 @@
 // The app talks to the site by postMessage: APP_READY and ERROR, from its own address only. An app that
 // sends nothing is running once its page has loaded.
 import { PANE_MIN } from './metrics.js';
-import { C, theme } from './theme.js';
+import { C, style } from './theme.js';
 import { uiFont, fitText } from './font.js';
 import { urlOf } from './catalog.js';
 import { APP_KEYS as K, T } from './texts.js';
@@ -198,8 +198,7 @@ export class AppPane {
   }
 
   drawWell(p, r, { status, error }, showReady) {
-    const win55 = theme === 'win-55';
-    const inner = wellFrame(p, r, C.cb, win55 ? 2 : 1);
+    const inner = wellFrame(p, r, C.cb, style.appWellBorder);
     if (status === 'ready' && !showReady) {
       this.place(inner);
       return;
@@ -207,7 +206,7 @@ export class AppPane {
     const font = uiFont();
     const label = status === 'error' ? error || T.appNoIndex : status === 'loading' ? T.appLoading : T.appRunning;
     const text = !showReady && status === 'loading' ? label : fitText(font, label, inner.w - 12);
-    p.text(font, inner.x + 6, inner.y + (win55 ? 1 : 3), text, status === 'error' ? C.red : C.ct);
+    p.text(font, inner.x + 6, inner.y + style.fieldTextTop, text, status === 'error' ? C.red : C.ct);
     if (status === 'error') this.hide();
     else this.place({ ...inner, y: inner.y + STATUS, h: inner.h - STATUS });
   }

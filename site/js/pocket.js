@@ -3,7 +3,7 @@
 // The tiles' bodies are the desktop's (note.js, media.js, image.js, app.js). Their draw() lays out keyboard key bars
 // and foot panels, so this module draws their pocket layout from their parts, and its own chrome: the title bar,
 // a key bar of touch cells, the message line and the tab strip with ppmc.
-import { C, theme } from './theme.js';
+import { C, style, theme } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText, wrapText } from './font.js';
 import {
   Hits, box, button, wellFrame, keyBar, loadBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab, tabWidth,
@@ -368,13 +368,12 @@ export class Pocket {
     if (this.app && this.active !== 'App') this.app.hide();
 
     for (const [cell, r] of cells) keyBar(p, hits, r, [cell], NO_KEYS);
-    const win55 = theme === 'win-55';
     const font = uiFont();
-    box(p, msg, false, C.inset, win55 ? 2 : 1);
+    box(p, msg, false, C.inset, style.fieldBorder);
     if (this.stub) {
-      if (win55) p.clip(msg);
+      if (style.message.clipHint) p.clip(msg);
       this.drawHint(p, msg);
-      if (win55) p.unclip();
+      if (style.message.clipHint) p.unclip();
     } else {
       const label = fitText(font, this.msg.replace(/[[\]]/g, ''), msg.w - 8);
       p.text(font, msg.x + 4, msg.y + Math.floor((msg.h - font.rows) / 2), label, C.bright);
@@ -454,7 +453,6 @@ export class Pocket {
 
   // The title bar: the tile's title on a plate over the dither, the theme button and clock on the right.
   titleBar(p, r) {
-    const win55 = theme === 'win-55';
     const font = uiFont();
     titleBackdrop(p, r);
     const now = new Date();
@@ -468,15 +466,13 @@ export class Pocket {
     }
     const inset = TITLE_LABEL_PAD + CONTROL_GAP;
     titleLabel(p, r, this.title(), inset, title.w - inset - TITLE_LABEL_PAD);
-    if (win55) box(p, clock, false, C.win);
-    else p.fill(clock.x, clock.y, clock.w, clock.h, C.win);
+    wellFrame(p, clock, C.win, style.title.clockBorder);
     p.text(font, clock.x + 4, centeredY(clock, font.rows), time, C.text);
   }
 
   // The tab strip and the ppmc cell at the right. ppmc opens pmc; while
   // pmc is the current tile the cell is sunken and takes no tap.
   tabStrip(p, hits, r) {
-    const win55 = theme === 'win-55';
     const cell = { x: r.x + r.w - 44, y: r.y, w: 44, h: r.h };
     const cellHit = { x: cell.x - 2, y: cell.y - 4, w: cell.w + 4, h: cell.h + 6 };
     // The sunken look of each tappable thing, found by its hit rectangle: a pressed tab or the ppmc cell is drawn
@@ -513,7 +509,8 @@ export class Pocket {
       x = nextX;
     }
     const here = this.active === 'pmc';
-    if (win55) button(p, hits, cell, P.ppmc, { on: here });
+    const launcherButton = style.catalog.launcher === 'button';
+    if (launcherButton) button(p, hits, cell, P.ppmc, { on: here });
     else {
       box(p, cell, !here, here ? C.inset : C.btn, 1);
       p.fill(cell.x + 3, cell.y + 2, textWidth(RV, P.ppmc) + 6, 10, C.dark);
@@ -528,7 +525,7 @@ export class Pocket {
         this.msg = P.pmcHint;
       } });
       this.shapes.push({ r: cellHit, sunk: (q) => {
-        if (win55) button(q, hits, cell, P.ppmc, { on: true });
+        if (launcherButton) button(q, hits, cell, P.ppmc, { on: true });
         else q.bevel(cell, 2, false);
       } });
     }
@@ -597,12 +594,11 @@ export class Pocket {
   // pmc: the path, the list well with its columns, the status line with the folder's load bar.
   drawPmc(p, hits, r) {
     const pm = this.pmc;
-    const win55 = theme === 'win-55';
     const font = uiFont();
     const { height: rowH, top: rowTop } = font.lines.pocketListRow;
     const { height: headH, top: headTop, fillHeight } = font.lines.pocketListHeader;
     const field = { ...r, h: CONTROL_H };
-    box(p, field, false, C.inset, win55 ? 2 : 1);
+    box(p, field, false, C.inset, style.fieldBorder);
     p.text(font, field.x + 4, centeredY(field, font.rows),
       fitText(font, '/' + (pm.dir ? pm.dir + '/' : ''), field.w - 8), C.sel);
 
@@ -619,13 +615,13 @@ export class Pocket {
       const n = pm.top + i, e = all[n], kd = KIND[kindOf(e)];
       const row = { x: well.x, y: well.y + headH + i * rowH, w: well.w, h: rowH };
       const cur = n === pm.cursor;
-      const ink = cur ? (win55 ? C.hi : C.dark) : null;
+      const ink = cur ? style.catalog.selectionInk : null;
       const y = row.y + rowTop;
       if (cur) p.fill(row.x, row.y, row.w, row.h, C.sel);
       p.text(font, row.x + 4, y, kd.code, ink || C[kd.color]);
       p.text(font, row.x + 20, y, fitText(font, e.name + (e.dir && !e.up && !isApp(e.name) ? '/' : ''), sizeX - row.x - 24), ink || C.text);
       const size = e.up ? 'UP--DIR' : e.dir ? 'SUB-DIR' : formatSize(e.size);
-      p.text(font, sizeX, y, win55 ? fitText(font, size, 6 * 7) : size, ink || (e.dir || e.up ? C.dim : C.text));
+      p.text(font, sizeX, y, style.catalog.trimColumn ? fitText(font, size, 6 * 7) : size, ink || (e.dir || e.up ? C.dim : C.text));
       // A tap on a row puts the cursor there; a tap on the cursor opens it.
       hits.add(row, { click: () => {
         if (cur) this.openRow(e);
@@ -645,7 +641,7 @@ export class Pocket {
     } });
 
     const status = { ...r, y: r.y + r.h - CONTROL_H, h: CONTROL_H };
-    box(p, status, false, C.inset, win55 ? 2 : 1);
+    box(p, status, false, C.inset, style.fieldBorder);
     const e = all[pm.cursor];
     const files = (pm.entries || []).filter((x) => !x.dir).length;
     const info = e ? e.name + (e.dir || e.up ? '' : ' · ' + formatSize(e.size)) : '';
@@ -654,18 +650,17 @@ export class Pocket {
 
   // The phone's now-playing well and Position slider sit above the playlist or fitted video frame.
   drawMedia(p, hits, r, pl) {
-    const win55 = theme === 'win-55';
     const font = uiFont();
     const { listHeader, listRow } = font.lines;
     // Reserve 46 px for the Position slider and its margins, then the playlist header, two rows, frame and separator.
     const playlistH = listHeader.height + 2 * listRow.height + 5;
-    const maxHeight = win55 && pl.kind === 'audio' ? r.h - 46 - playlistH : Infinity;
+    const maxHeight = style.media.fitPocketAudio && pl.kind === 'audio' ? r.h - 46 - playlistH : Infinity;
     const h = pl.nowPlaying(p, r, { phone: true, maxHeight });
     const below = pl.seekBar(p, hits, { x: r.x + 2, y: r.y + h + 6, w: r.w - 4 }, true);
     const y = below + 6;
     const rest = { x: r.x, y, w: r.w, h: Math.max(0, r.y + r.h - y) };
     if (pl.kind === 'audio') { pl.playlist(p, hits, rest); return; }
-    const frame = wellFrame(p, rest, C.crust, win55 ? 2 : 0);
+    const frame = wellFrame(p, rest, C.crust, style.media.wellBorder);
     this.placeVideo(frame.h > 0 ? frame : null);
   }
 
@@ -673,7 +668,7 @@ export class Pocket {
   // ponytail: the lines of ImageView.draw without its key bar and foot panel.
   drawImage(p, r) {
     const im = this.image;
-    r = wellFrame(p, r, C.cb, theme === 'win-55' ? 2 : 0);
+    r = wellFrame(p, r, C.cb, style.imageWellBorder);
     const path = im.path(im.index);
     const d = im.downloads.peek(path);
     const img = im.img;

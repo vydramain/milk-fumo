@@ -4,7 +4,7 @@
 // (video), and the key bar at the bottom; the key bar wraps into rows (widgets.js keyRows).
 // Files are downloaded with a byte counter (download.js): the current one and the next; every started download runs to
 // its end. The element streams the file meanwhile, or plays the Blob once it is done.
-import { C, theme } from './theme.js';
+import { C, style } from './theme.js';
 import { CONTROL_GAP, CONTROL_ROW, PAD, PANE_MIN } from './metrics.js';
 import { uiFont, textWidth, fitText, wrapText } from './font.js';
 import { urlOf } from './catalog.js';
@@ -327,15 +327,14 @@ export class Player {
     const end = this.seekBar(p, hits, { x: r.x + 2, y: r.y + h + 6, w: r.w - 4 });
 
     const vol = { x: r.x + PAD, y: end + 6, w: r.w - 2 * PAD - 66, h: VOLUME_H };
-    const win55 = theme === 'win-55';
-    if (win55) box(p, vol, false, C.track, 2);
-    else {
+    const { track, trackBorder, volumeDither } = style.media;
+    if (volumeDither) {
       p.dither(vol, C.inset, C.lo);
-      p.bevel(vol, 1, false);
-    }
+      p.bevel(vol, trackBorder, false);
+    } else box(p, vol, false, track, trackBorder);
     const level = Math.round((vol.w - 4) * (muted ? 0 : volume));
     p.fill(vol.x + 2, vol.y + 4, level, 6, C.sel);
-    p.text(uiFont(), vol.x + vol.w + 6, vol.y + (win55 ? 1 : 3), `Vol. ${Math.round(volume * 100)}%`, C.text);
+    p.text(uiFont(), vol.x + vol.w + 6, vol.y + style.fieldTextTop, `Vol. ${Math.round(volume * 100)}%`, C.text);
     hits.add(vol, { press: (x) => { this.#playback.setVolume((x - vol.x) / vol.w); return (qx) => this.#playback.setVolume((qx - vol.x) / vol.w); } });
     return vol.y + vol.h;
   }
@@ -348,8 +347,7 @@ export class Player {
     const th = big ? 14 : 10;
     const seek = { x: r.x, y: r.y, w: r.w, h: th };
     const frac = duration ? position / duration : 0;
-    const win55 = theme === 'win-55';
-    const track = wellFrame(p, seek, win55 ? C.track : C.inset, win55 ? 2 : 1);
+    const track = wellFrame(p, seek, style.media.track, style.media.trackBorder);
     p.fill(track.x, track.y, Math.round(track.w * frac), track.h, C.sel);
     const kx = seek.x + Math.round((seek.w - 2) * frac);
     box(p, big ? { x: kx - 3, y: seek.y - 2, w: 6, h: 18 } : { x: kx - 2, y: seek.y - 2, w: 4, h: 14 }, true, C.btn);
@@ -385,9 +383,9 @@ export class Player {
 
   // A row: its number, `Artist — Title` once its download is under way, its load bar, its length.
   playlist(p, hits, r) {
-    const win55 = theme === 'win-55';
+    const { wellBorder, currentRow, currentInk, fullWidthHighlight } = style.media;
     const font = uiFont();
-    r = wellFrame(p, r, C.cb, win55 ? 2 : 0);
+    r = wellFrame(p, r, C.cb, wellBorder);
     const lenX = r.x + r.w - 40;
     const barX = lenX - 6 - LOAD_W;
     const { height: rowH, top: rowTop } = font.lines.listRow;
@@ -402,14 +400,14 @@ export class Player {
       if (row.y + row.h > r.y + r.h) break;
       const { entry, tags, load, duration } = this.#playback.track(i);
       const current = i === index;
-      const selected = current && win55;
-      if (current) p.fill(row.x, row.y, selected ? r.w : row.w, row.h, selected ? C.sel : C.cur);
+      const ink = current ? currentInk : null;
+      if (current) p.fill(row.x, row.y, fullWidthHighlight ? r.w : row.w, row.h, currentRow);
       const y = row.y + rowTop;
-      p.text(font, r.x + 3, y, current ? '>' : String(i + 1), selected ? C.hi : current ? C.green : C.cov);
+      p.text(font, r.x + 3, y, current ? '>' : String(i + 1), ink ?? (current ? C.green : C.cov));
       const name = load && load.state !== 'errr' ? rowOf(entry.name, tags) : entry.name;
-      p.text(font, r.x + 14, y, fitText(font, name, barX - 4 - (r.x + 14)), selected ? C.hi : C.ct);
+      p.text(font, r.x + 14, y, fitText(font, name, barX - 4 - (r.x + 14)), ink ?? C.ct);
       loadBar(p, barX, centeredY(row, LOAD_H), load);
-      p.text(font, lenX, y, timeText(duration), selected ? C.hi : C.cs);
+      p.text(font, lenX, y, timeText(duration), ink ?? C.cs);
       hits.add(row, { click: () => this.#playback.select(i) });
     }
   }
@@ -420,7 +418,7 @@ export class Player {
     const end = this.transport(p, hits, r);
     const frame = { x: r.x + PAD, y: end + 6, w: r.w - 2 * PAD, h: Math.max(0, bottom - (end + 6)) };
     this.frameRect = frame;     // a double click on it toggles the fullscreen (Workspace.doubleClick)
-    this.drawFrame(p, wellFrame(p, frame, C.crust, theme === 'win-55' ? 2 : 0));
+    this.drawFrame(p, wellFrame(p, frame, C.crust, style.media.wellBorder));
   }
 
   // The frame is drawn from the element, always fitted into the frame.
@@ -431,7 +429,7 @@ export class Player {
       const font = uiFont();
       const t = 'video frame';
       p.text(font, frame.x + Math.floor((frame.w - textWidth(font, t)) / 2),
-        frame.y + Math.floor((frame.h - font.rows) / 2), t, theme === 'win-55' ? C.text : C.cov);
+        frame.y + Math.floor((frame.h - font.rows) / 2), t, style.media.videoLabel);
       return;
     }
     const sx = frame.w / v.videoWidth, sy = frame.h / v.videoHeight;
@@ -491,7 +489,7 @@ function nowWell(p, kind, state, { entry, tags, load }, r, { phone = false, bar 
     if (showMeta) p.text(font, tx, y + lineH, metaLines(kind, state, entry.name, font, tw, false, true)[0], C.cs);
     return compactHeight;
   }
-  wellFrame(p, { ...r, h }, C.cb, theme === 'win-55' ? 2 : 0);
+  wellFrame(p, { ...r, h }, C.cb, style.media.wellBorder);
   title.forEach((s, i) => p.text(font, tx, r.y + 10 + titleTop + i * titleLine, s, C.ct, 2));
   art.forEach((s, i) => p.text(font, tx, r.y + artY + lineTop + i * lineH, s, phone ? C.cs : C.ct));
   meta.forEach((s, i) => p.text(font, tx, r.y + metaY + lineTop + i * lineH, s, C.cs));
