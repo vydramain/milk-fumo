@@ -22,7 +22,7 @@ export async function until(read, reason) {
   throw new Error(reason);
 }
 
-export async function openBrowser(t, chromium) {
+export async function openBrowser(t, chromium, env = process.env) {
   const server = createServer(async (req, res) => {
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -76,7 +76,7 @@ export async function openBrowser(t, chromium) {
     '--headless', '--disable-dev-shm-usage', '--remote-debugging-port=0',
     '--no-first-run', '--no-proxy-server', '--disable-extensions', '--autoplay-policy=no-user-gesture-required',
     `--user-data-dir=${profile}`, 'about:blank',
-  ], { stdio: ['ignore', 'ignore', 'ignore'] });
+  ], { env, stdio: ['ignore', 'ignore', 'ignore'] });
   const exited = once(process, 'exit');
   t.after(async () => {
     process.kill();

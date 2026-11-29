@@ -4,6 +4,110 @@ import { C, style } from './theme.js';
 import { charAdvance, glyphOf, textGlyphs, textWidth } from './font.js';
 import { rasterRect } from './view.js';
 
+const TEXT_CACHE_BYTES = 1024 * 1024;
+const TEXT_MASK_PIXELS = 128 * 1024;
+const textRasters = new Map();
+let textRasterBytes = 0;
+let textMask;
+
+function createTextMask() {
+  return document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+}
+
+function drawSolidText(ctx, text, x, y, ascent, width, scale) {
+  // The loaded face is part of ctx.font. Before it is available, Paint.text uses bitmap glyphs.
+  // The origin is snapped to device pixels, so scale and ascent fix the baseline's fractional phase.
+  const key = JSON.stringify([ctx.font, ctx.direction, ascent, width, scale, text]);
+  let raster = textRasters.get(key);
+  if (raster) {
+    textRasters.delete(key);
+    textRasters.set(key, raster);
+  } else {
+    const ink = ctx.measureText(text);
+    // Allow for overhangs and for hinting at device-pixel scale.
+    let left = Math.floor(-ink.actualBoundingBoxLeft * scale) - 1;
+    let top = Math.floor((ascent - ink.actualBoundingBoxAscent) * scale) - 1;
+    let right = Math.ceil(ink.actualBoundingBoxRight * scale) + 1;
+    let bottom = Math.ceil((ascent + ink.actualBoundingBoxDescent) * scale) + 1;
+    // fillText can squeeze ink toward its origin when the measured advance exceeds maxWidth.
+    if (ink.width > width) {
+      left = Math.min(left, -1);
+      right = Math.max(right, 1);
+      top = Math.min(top, Math.floor(ascent * scale) - 1);
+      bottom = Math.max(bottom, Math.ceil(ascent * scale) + 1);
+    }
+    const cacheable = (right - left) * (bottom - top) <= TEXT_MASK_PIXELS;
+    if (!cacheable) {
+      // Bound readback for very long runs. Their visible subset depends on the destination.
+      left = Math.max(left, -x);
+      top = Math.max(top, -y);
+      right = Math.min(right, ctx.canvas.width - x);
+      bottom = Math.min(bottom, ctx.canvas.height - y);
+    }
+    const w = right - left, h = bottom - top;
+    if (w <= 0 || h <= 0) return;
+    const mask = cacheable ? (textMask ??= createTextMask()) : createTextMask();
+    const spans = rasterText(mask, ctx, text, ascent, width, scale, { left, top, w, h });
+    if (cacheable) {
+      const bytes = spans.byteLength + key.length * 2 + 128;
+      if (bytes <= TEXT_CACHE_BYTES) {
+        while (textRasterBytes + bytes > TEXT_CACHE_BYTES) {
+          const [oldKey, oldRaster] = textRasters.entries().next().value;
+          textRasters.delete(oldKey);
+          textRasterBytes -= oldRaster.bytes;
+        }
+        raster = { spans, bytes };
+        textRasters.set(key, raster);
+        textRasterBytes += bytes;
+      }
+    }
+    raster ??= { spans };
+  }
+
+  const { spans } = raster;
+  // The destination supplies the current color and clip.
+  for (let i = 0; i < spans.length; i += 3) {
+    ctx.fillRect(x + spans[i], y + spans[i + 1], spans[i + 2], 1);
+  }
+}
+
+function rasterText(mask, ctx, text, ascent, width, scale, { left, top, w, h }) {
+  const buffer = mask.canvas;
+  if (Math.max(w, buffer.width) * Math.max(h, buffer.height) > TEXT_MASK_PIXELS) {
+    buffer.width = w;
+    buffer.height = h;
+  } else {
+    if (buffer.width < w) buffer.width = w;
+    if (buffer.height < h) buffer.height = h;
+  }
+  mask.clearRect(0, 0, w, h);
+  mask.save();
+  mask.translate(-left, -top);
+  mask.scale(scale, scale);
+  mask.font = ctx.font;
+  mask.fontKerning = ctx.fontKerning;
+  mask.textAlign = ctx.textAlign;
+  mask.textBaseline = ctx.textBaseline;
+  mask.direction = ctx.direction;
+  mask.fillText(text, 0, ascent, width);
+  mask.restore();
+
+  // Snap coverage to whole pixels and store contiguous ink as horizontal spans.
+  const { data } = mask.getImageData(0, 0, w, h);
+  const spans = [];
+  for (let row = 0; row < h; row++) {
+    const alpha = row * w * 4 + 3;
+    let col = 0;
+    while (col < w) {
+      if (data[alpha + col * 4] < 128) { col++; continue; }
+      const start = col++;
+      while (col < w && data[alpha + col * 4] >= 128) col++;
+      spans.push(left + start, top + row, col - start);
+    }
+  }
+  return Int32Array.from(spans);
+}
+
 export class Paint {
   constructor(ctx, dpr) {
     this.ctx = ctx;
@@ -77,16 +181,22 @@ export class Paint {
       const width = textWidth(font, s);
       if (!width) return x;
       const d = this.dpr;
-      this.ctx.save();
-      this.ctx.translate(Math.round(x * d), Math.round(y * d));
-      this.ctx.scale(scale * d, scale * d);
-      this.ctx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${font.rows}px ${font.family}`;
-      this.ctx.fontKerning = 'none';
-      this.ctx.textAlign = 'left';
-      this.ctx.textBaseline = 'alphabetic';
-      this.ctx.fillStyle = color;
-      this.ctx.fillText(s.normalize('NFC'), 0, font.ascent, width);
-      this.ctx.restore();
+      const left = Math.round(x * d), top = Math.round(y * d), zoom = scale * d;
+      const text = s.normalize('NFC');
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${font.rows}px ${font.family}`;
+      ctx.fontKerning = 'none';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = color;
+      if (d === 1.5) drawSolidText(ctx, text, left, top, font.ascent, width, zoom);
+      else {
+        ctx.translate(left, top);
+        ctx.scale(zoom, zoom);
+        ctx.fillText(text, 0, font.ascent, width);
+      }
+      ctx.restore();
       return x + width * scale;
     }
     const bitmap = font.bitmap ?? font;
