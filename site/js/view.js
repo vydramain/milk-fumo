@@ -8,6 +8,12 @@ export function rasterRect(x, y, w, h, scale) {
   return [left, top, Math.round((x + w) * scale) - left, Math.round((y + h) * scale) - top];
 }
 
+export function intersectRects(a, b) {
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+  const right = Math.min(a.x + a.w, b.x + b.w), bottom = Math.min(a.y + a.h, b.y + b.h);
+  return { x, y, w: Math.max(0, right - x), h: Math.max(0, bottom - y) };
+}
+
 export function placeOverlay(style, { x, y, w, h }) {
   const [left, top, width, height] = rasterRect(x, y, w, h, view.ui);
   const d = view.dpr;

@@ -4,45 +4,46 @@ import { C, theme } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText } from './font.js';
 import { T, ERRORS } from './texts.js';
 import { TITLE_H } from './metrics.js';
+import { intersectRects, rasterRect, view } from './view.js';
 
 // The hits of one frame. A later hit is on top of an earlier one, so a widget is added after its container.
 export class Hits {
   constructor() { this.list = []; this.clips = []; }
 
-  // A tile's body is drawn inside its content rectangle, and its hits are kept inside it too: a button that
-  // reaches past the edge of its tile is not drawn, so it must not take a click that belongs to the next tile.
-  clip(r) { this.clips.push(r); }
+  // Like the canvas clip stack, each clip is restricted by all clips already in effect.
+  clip(r) {
+    const parent = this.clips.at(-1);
+    this.clips.push(parent ? intersectRects(parent, r) : r);
+  }
   unclip() { this.clips.pop(); }
 
   // on: { click(x, y), drawPressed(p), wheel(dy), press(x, y) -> { move, up } | move | undefined }
-  add(r, on) {
+  add(r, on, contains) {
     const c = this.clips.at(-1);
     if (c) {
-      const x0 = Math.max(r.x, c.x), y0 = Math.max(r.y, c.y);
-      const x1 = Math.min(r.x + r.w, c.x + c.w), y1 = Math.min(r.y + r.h, c.y + c.h);
-      if (x1 <= x0 || y1 <= y0) return;
-      r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      const { x, y, w, h } = intersectRects(r, c);
+      // Match the canvas clip's device edges while keeping the hit in layout units.
+      const scale = view.ui;
+      const [left, top, width, height] = rasterRect(x, y, w, h, scale);
+      const snappedX = left / scale, snappedY = top / scale;
+      r = { x: snappedX, y: snappedY, w: (left + width) / scale - snappedX, h: (top + height) / scale - snappedY };
     }
-    this.list.push({ r, on });
+    if (r.w <= 0 || r.h <= 0) return;
+    this.list.push({ r, on, contains });
   }
 
-  // The topmost hit under a point that has the handler `key`, or null.
+  // The topmost hit under a point, optionally requiring the handler `key`.
   find(x, y, key) {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const h = this.list[i];
-      if (h.on[key] && x >= h.r.x && y >= h.r.y && x < h.r.x + h.r.w && y < h.r.y + h.r.h) return h;
+      if (key !== undefined && !h.on[key]) continue;
+      const { x: left, y: top, w, h: height } = h.r;
+      if (x >= left && y >= top && x < left + w && y < top + height && (!h.contains || h.contains(x, y))) return h;
     }
     return null;
   }
 
-  // The topmost hit under a point, whatever its handlers are.
-  at(x, y) {
-    for (let i = this.list.length - 1; i >= 0; i--) {
-      const h = this.list[i];
-      if (x >= h.r.x && y >= h.r.y && x < h.r.x + h.r.w && y < h.r.y + h.r.h) return h;
-    }
-    return null;
-  }
+  at(x, y) { return this.find(x, y); }
 }
 
 // A raised or sunken box with a bevel `width` px wide: 1 px for small boxes, 2 px for buttons and fields.
@@ -100,7 +101,7 @@ export function titleLabel(p, r, title, left, width) {
   }
 }
 
-// A tab's visible shape. Callers keep their own hit rectangles.
+// A tab's visible shape. Slanted tabs return the left edge of each row for callers that need the contour.
 export function tileTab(p, r, title, active, pressed = false) {
   if (theme === 'win-55') {
     const tab = { ...r, w: r.w + 2 };
@@ -129,6 +130,7 @@ export function tileTab(p, r, title, active, pressed = false) {
   }
   const label = fitText(RV, title, w - 18);
   p.text(RV, x + (pressed ? 10 : 9), y + (pressed ? 4 : 3), label, active ? C.dark : C.text);
+  return rows;
 }
 
 // The panel frame: a 1 px dark line on the top and left, a light line inside it, and a light

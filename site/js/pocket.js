@@ -467,6 +467,7 @@ export class Pocket {
   tabStrip(p, hits, r) {
     const win55 = theme === 'win-55';
     const cell = { x: r.x + r.w - 44, y: r.y, w: 44, h: r.h };
+    const cellHit = { x: cell.x - 2, y: cell.y - 4, w: cell.w + 4, h: cell.h + 6 };
     // The sunken look of each tappable thing, found by its hit rectangle: a pressed tab or the ppmc cell is drawn
     // sunken by its own shape, not by its (larger) hit rectangle.
     this.shapes = [];
@@ -479,15 +480,24 @@ export class Pocket {
       const w = full ? textWidth(RV, names[i]) + 18 : fit;
       const active = id === this.active;
       const tab = { x, y: r.y, w, h: r.h };
-      tileTab(p, tab, names[i], active);
-      const hit = { x, y: r.y - 2, w: w + 6, h: r.h + 4 };
+      const rows = tileTab(p, tab, names[i], active);
+      const nextX = x + w + 4;
+      const last = i + 1 === names.length;
+      const right = last ? Math.min(nextX + 2, cellHit.x) : nextX + (rows ? rows[0] - x : 0);
+      const hit = { x, y: r.y - 2, w: right - x, h: r.h + 4 };
+      // A seam follows the next tab's painted leading edge. Extend the first and last rows into the touch padding.
+      const contains = rows && ((px, py) => {
+        const row = Math.max(0, Math.min(rows.length - 1, Math.floor(py - tab.y)));
+        const offset = rows[row] - tab.x;
+        return (i === 0 || px >= rows[row]) && (last || px < nextX + offset);
+      });
       hits.add(hit, { click: () => {
         if (id !== this.active) this.progress.add('switch');
         this.activate(id);
         this.msg = '';
-      } });
+      } }, contains);
       this.shapes.push({ r: hit, sunk: (q) => tileTab(q, tab, names[i], active, true) });
-      x += w + 4;
+      x = nextX;
     }
     const here = this.active === 'pmc';
     if (win55) button(p, hits, cell, P.ppmc, { on: here });
@@ -497,15 +507,14 @@ export class Pocket {
       p.text(RV, cell.x + 6, cell.y + 3, P.ppmc, here ? C.dim : this.progress.has('open') ? C.bright : C.sel);
     }
     if (!here) {
-      const hit = { x: cell.x - 2, y: cell.y - 4, w: cell.w + 4, h: cell.h + 6 };
-      hits.add(hit, { click: () => {
+      hits.add(cellHit, { click: () => {
         // From the stub: it goes, pmc opens at the root as the only tile.
         if (this.stub) { this.stub = null; this.changeDir(START_DIR); }
         this.open('pmc');
         this.progress.add('open');
         this.msg = P.pmcHint;
       } });
-      this.shapes.push({ r: hit, sunk: (q) => {
+      this.shapes.push({ r: cellHit, sunk: (q) => {
         if (win55) button(q, hits, cell, P.ppmc, { on: true });
         else q.bevel(cell, 2, false);
       } });

@@ -23,7 +23,8 @@ globalThis.document = {
 const { Pocket } = await import('../site/js/pocket.js');
 const { Player } = await import('../site/js/media.js');
 const { Paint } = await import('../site/js/paint.js');
-const { C } = await import('../site/js/theme.js');
+const themeModule = await import('../site/js/theme.js');
+const { C, setTheme } = themeModule;
 
 // Record drawing at the canvas boundary, keeping Pocket's actual hit regions.
 class Frame extends Paint {
@@ -38,6 +39,70 @@ class Frame extends Paint {
   clip() {}
   unclip() {}
 }
+
+for (const theme of ['default', 'win-55']) {
+  test(`Pocket ${theme} tab seam gives one tap target in either registration order`, (t) => {
+    setTheme(theme);
+    t.after(() => setTheme('default'));
+    const strip = { x: 4, y: 288, w: 232, h: 14 };
+    const targets = (reverse) => {
+      const pocket = new Pocket(() => {}, { stub: {} });
+      pocket.stub = null;
+      pocket.open('Note');
+      pocket.open('Image');
+      pocket.open('Player');
+      pocket.open('Video');
+      pocket.activate('Image');
+      const activate = t.mock.method(pocket, 'activate');
+      const frame = new Frame({}, 1);
+      const registrations = [];
+      const add = t.mock.method(pocket.hits, 'add', (...args) => registrations.push(args));
+      pocket.tabStrip(frame, pocket.hits, strip);
+      add.mock.restore();
+      if (reverse) registrations.reverse();
+      for (const args of registrations) pocket.hits.add(...args);
+
+      const tap = (x, y) => {
+        activate.mock.resetCalls();
+        pocket.pointerDown(x, y);
+        pocket.pointerUp(x, y);
+        return activate.mock.calls.map(({ arguments: [id] }) => id);
+      };
+      const tab = frame.fills.find(({ y, h, color }) => y + h === strip.y + strip.h && color === themeModule.C.sel);
+      assert.ok(tab, 'the second tab has a visible leading edge');
+      const y = strip.y + strip.h - 1;
+      assert.deepEqual(tap(tab.x - 1, y), ['Note']);
+      const seam = tap(tab.x, y);
+      assert.equal(seam.length, 1, 'one tab activates on the seam');
+      assert.ok(['Note', 'Image'].includes(seam[0]), 'a neighboring tab owns the seam');
+      assert.deepEqual(tap(tab.x + 2, y), ['Image']);
+
+      assert.ok(frame.labels.some(({ label }) => label === 'ppmc'), 'the ppmc cell is visible');
+      const ppmc = frame.bevels.at(-1);
+      assert.deepEqual(tap(ppmc.x - 1, strip.y - 1), ['pmc'], 'the ppmc touch area extends beyond its painted cell');
+      return seam;
+    };
+    assert.deepEqual(targets(true), targets(false), 'the same tab activates in either registration order');
+  });
+}
+
+test('Pocket Default taps the visible tab under a slanted seam', (t) => {
+  const pocket = new Pocket(() => {}, { stub: {} });
+  pocket.stub = null;
+  pocket.note = { path: 'note.md', error: true };
+  for (const id of ['Note', 'Image', 'Player', 'Video', 'File', 'App']) pocket.open(id);
+  pocket.activate('Note');
+  const activate = t.mock.method(pocket, 'activate');
+  const frame = new Frame({}, 1);
+  pocket.render(frame, 240, 320);
+
+  const [x, y] = [36, 304];
+  const visible = frame.fills.findLast((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+  assert.equal(visible?.color, C.sel, 'the active Note tab is painted under the pointer');
+  pocket.pointerDown(x, y);
+  pocket.pointerUp(x, y);
+  assert.deepEqual(activate.mock.calls.map(({ arguments: [id] }) => id), ['Note'], 'the visible tab receives the tap');
+});
 
 function openPlayer(t, kind, w, h) {
   t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 404 }));

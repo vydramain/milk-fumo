@@ -6,6 +6,9 @@ globalThis.document = { createElement: () => ({ getContext: () => ({}) }) };
 const { Paint } = await import('../site/js/paint.js');
 const { AppPane } = await import('../site/js/app.js');
 const { view } = await import('../site/js/view.js');
+const { Hits } = await import('../site/js/widgets.js');
+const { Workspace } = await import('../site/js/workspace.js');
+const { leaf, newLayout, split } = await import('../site/js/layout.js');
 
 const rect = { x: 1, y: 3, w: 1, h: 3 };
 
@@ -22,6 +25,104 @@ test('image and clip use the same raster edges as fill at 1.5×', () => {
   paint.clip(rect);
 
   assert.deepEqual(bounds, [[2, 5, 1, 4], [2, 5, 1, 4], [2, 5, 1, 4]]);
+});
+
+test('partially clipped hits accept input only inside every ancestor', () => {
+  const hits = new Hits();
+  const control = { x: 8, y: 6, w: 8, h: 5 };
+  const handlers = { click() {}, press() {}, scroll() {} };
+  hits.clip({ x: 3, y: 4, w: 10, h: 10 });
+  hits.clip({ x: 1, y: 8, w: 20, h: 6 });
+  hits.clip({ x: 0, y: 0, w: 20, h: 20 });
+  hits.add(control, handlers);
+
+  for (const key of Object.keys(handlers)) {
+    assert.equal(hits.find(8, 8, key)?.on, handlers, `${key} reaches the visible portion`);
+    assert.equal(hits.find(13, 9, key), null, `${key} stops at the outer right edge`);
+    assert.equal(hits.find(9, 7, key), null, `${key} stops at the middle top edge`);
+  }
+  assert.equal(hits.at(12, 10)?.on, handlers);
+  assert.equal(hits.at(13, 9), null);
+
+  hits.unclip();
+  hits.unclip();
+  const sibling = { click() {} };
+  hits.add(control, sibling);
+  assert.equal(hits.find(9, 7, 'click')?.on, sibling, 'popping clips restores the outer area');
+  assert.equal(hits.find(13, 9, 'click'), null, 'the restored outer clip still applies');
+});
+
+test('fully clipped hits ignore controls touching an ancestor edge', () => {
+  const hits = new Hits();
+  hits.clip({ x: 0, y: 0, w: 10, h: 10 });
+  hits.clip({ x: 5, y: 0, w: 10, h: 10 });
+  hits.add({ x: 10, y: 2, w: 4, h: 4 }, { click() {} });
+
+  assert.equal(hits.find(10, 3, 'click'), null, 'an edge-only intersection cannot take a click');
+  assert.equal(hits.at(11, 3), null);
+});
+
+test('disjoint parent clips suppress descendant hits until the empty clip is popped', () => {
+  const hits = new Hits();
+  hits.clip({ x: 0, y: 0, w: 10, h: 10 });
+  hits.clip({ x: 11, y: 0, w: 8, h: 10 });
+  hits.clip({ x: 0, y: 0, w: 20, h: 10 });
+  hits.add({ x: 1, y: 1, w: 3, h: 3 }, { click() {} });
+  hits.add({ x: 12, y: 1, w: 3, h: 3 }, { click() {} });
+
+  assert.equal(hits.find(2, 2, 'click'), null, 'a child cannot bring back an empty ancestor clip');
+  assert.equal(hits.find(13, 2, 'click'), null);
+
+  hits.unclip();
+  hits.unclip();
+  const sibling = { click() {} };
+  hits.add({ x: 1, y: 1, w: 3, h: 3 }, sibling);
+  assert.equal(hits.find(2, 2, 'click')?.on, sibling);
+  assert.equal(hits.find(13, 2, 'click'), null);
+});
+
+test('a fractional Desktop pointer respects the rasterized tile clip at 1.5×', (t) => {
+  const saved = { ...view };
+  Object.assign(view, { ui: 1.5, dpr: 2 });
+  t.after(() => Object.assign(view, saved));
+
+  const clips = [];
+  const ctx = {
+    canvas: { width: 963, height: 540 },
+    rect(...bounds) { clips.push(bounds); },
+    save() {}, beginPath() {}, clip() {}, restore() {}, fillRect() {},
+  };
+  const paint = new Paint(ctx, view.ui);
+  t.mock.method(paint, 'dither', () => {});
+  const workspace = new Workspace(() => {}, { stub: {} });
+  workspace.stub = null;
+  workspace.L = newLayout(split('h', leaf(['left']), leaf(['right'])));
+  const click = t.mock.fn();
+  workspace.panes.set('left', { label: 'Left', body: { draw() {} } });
+  workspace.panes.set('right', {
+    label: 'Right',
+    body: {
+      draw(p, r, hits) {
+        const control = { ...r, x: r.x - 2, w: r.w + 2 };
+        p.fill(control.x, control.y, control.w, control.h, '#fff');
+        hits.add(control, { click });
+      },
+    },
+  });
+  workspace.render(paint, 642, 360);
+
+  const [left, top] = clips.at(-1);
+  assert.equal(left, 491, 'the right tile clip starts at physical x=491');
+  const tap = (deviceX) => {
+    const x = deviceX / view.ui;
+    const y = (top + 1) / view.ui;
+    workspace.pointerDown(x, y);
+    workspace.pointerUp(x, y);
+  };
+  tap(left + 0.5);
+  assert.equal(click.mock.callCount(), 1, 'the visible control is tappable');
+  tap(left - 0.5);
+  assert.equal(click.mock.callCount(), 1, 'the clipped sliver before the physical edge ignores a tap');
 });
 
 test('app iframe well shares the Canvas edges at 1.5× and DPR 2', () => {
