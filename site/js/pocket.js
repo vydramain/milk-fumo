@@ -13,7 +13,7 @@ import { centeredY, contentRect, equalCellGap, rowCell, splitRight, tabsRect, ti
 import { KIND, kindOf, list, setOf, formatSize, isApp, linkOf, resolveLink } from './catalog.js';
 import { layout } from './markdown.js';
 import { NoteBody } from './note.js';
-import { Player, nowWell } from './media.js';
+import { Player } from './media.js';
 import { ImageView } from './image.js';
 import { AppPane } from './app.js';
 import { HOME_NOTE, START_DIR } from './config.js';
@@ -152,7 +152,7 @@ export class Pocket {
     if (this.tiles.length === 1) { this.msg = P.lastTile; return; }
     const id = this.active;
     const kind = id === 'Player' ? 'audio' : id === 'Video' ? 'video' : null;
-    if (kind && this.players[kind]) { this.players[kind].element.remove(); this.players[kind].dispose(); this.players[kind] = null; }
+    if (kind && this.players[kind]) { this.players[kind].dispose(); this.players[kind] = null; }
     if (id === 'Image' && this.image) { this.image.dispose(); this.image = null; }
     if (id === 'App' && this.app) { this.app.dispose(); this.app = null; }
     if (id === 'Note') this.note?.dispose();
@@ -274,7 +274,6 @@ export class Pocket {
         if (pl) { pl.open(pm.dir, set, index); if (!autoplay) pl.pause(); }
         else {
           const made = this.players[kind] = new Player(this, kind, pm.dir, set, index);
-          if (kind === 'video') made.element.addEventListener('loadeddata', () => this.requestDraw());   // the first frame
           if (autoplay) made.play();
         }
       }
@@ -361,7 +360,7 @@ export class Pocket {
     else if (this.active === 'Player') this.drawMedia(p, hits, body, this.players.audio);
     else if (video) this.drawMedia(p, hits, body, video);
     else if (this.active === 'Image') this.drawImage(p, body);
-    else if (this.active === 'App') this.drawApp(p, body);
+    else if (this.active === 'App') this.app.drawPocket(p, body);
     hits.unclip();
     p.unclip();
     if (this.app && this.active !== 'App') this.app.hide();
@@ -544,13 +543,14 @@ export class Pocket {
     }
     if ((id === 'Player' || id === 'Video') && this.players[id === 'Player' ? 'audio' : 'video']) {
       const pl = this.players[id === 'Player' ? 'audio' : 'video'];
-      const mute = c('M', pl.element.muted ? 'Unmute' : 'Mute', () => pl.toggleMute());
+      const { muted, playing } = pl.snapshot();
+      const mute = c('M', muted ? 'Unmute' : 'Mute', () => pl.toggleMute());
       const full = id === 'Video' ? c('F', 'Full', () => this.fullscreen(true)) : null;
       return [
-        c('|<', 'Prev', () => pl.load(pl.index - 1, pl.playing)),
-        c(pl.playing ? '|' : '>', pl.playing ? 'Pause' : 'Play', () => pl.toggle()),
+        c('|<', 'Prev', () => pl.step(-1)),
+        c(playing ? '|' : '>', playing ? 'Pause' : 'Play', () => pl.toggle()),
         c('[]', 'Stop', () => pl.stop()),
-        c('>|', 'Next', () => pl.load(pl.index + 1, pl.playing)),
+        c('>|', 'Next', () => pl.step(1)),
         mute, full, null, BACK,
       ];
     }
@@ -658,7 +658,7 @@ export class Pocket {
     // Reserve 46 px for the Position slider and its margins, then the playlist header, two rows, frame and separator.
     const playlistH = (font.lineHeight ?? 13) + 2 * lineH + 5;
     const maxHeight = win55 && pl.kind === 'audio' ? r.h - 46 - playlistH : Infinity;
-    const h = nowWell(p, pl, r, { phone: true, maxHeight });
+    const h = pl.nowPlaying(p, r, { phone: true, maxHeight });
     const below = pl.seekBar(p, hits, { x: r.x + 2, y: r.y + h + 6, w: r.w - 4 }, true);
     const y = below + 6;
     const rest = { x: r.x, y, w: r.w, h: Math.max(0, r.y + r.h - y) };
@@ -685,22 +685,6 @@ export class Pocket {
     } else {
       loadBar(p, r.x + 6, r.y + 6, d);
     }
-  }
-
-  // The app: a navy well with a status line, the app's frame over the rest (app.js places it).
-  drawApp(p, r) {
-    const app = this.app;
-    const win55 = theme === 'win-55';
-    const inner = wellFrame(p, r, C.cb, win55 ? 2 : 1);
-    const font = uiFont();
-    const y = inner.y + (win55 ? 1 : 3);
-    if (app.status === 'error') {
-      p.text(font, inner.x + 6, y, fitText(font, app.error || T.appNoIndex, inner.w - 12), C.red);
-      app.hide();
-      return;
-    }
-    if (app.status === 'loading') p.text(font, inner.x + 6, y, T.appLoading, C.ct);
-    app.place(app.status === 'loading' ? { x: inner.x, y: inner.y + 14, w: inner.w, h: inner.h - 14 } : inner);
   }
 
   // ---- input: a tap clicks, a drag scrolls, a press (the Position slider) follows the finger ----

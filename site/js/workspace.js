@@ -478,7 +478,7 @@ export class Workspace {
 
   // Focuses the tile of an app, when its frame is clicked (the click goes into the frame, not the canvas).
   focusApp(frame) {
-    const tile = [...this.panes.values()].find((t) => t.body instanceof AppPane && t.body.frame === frame);
+    const tile = [...this.panes.values()].find((t) => t.body instanceof AppPane && t.body.ownsFrame(frame));
     if (tile) this.focusByUser(tile.id);
   }
 
