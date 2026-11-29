@@ -88,42 +88,71 @@ const openPocket = (entry) => {
   return pocket;
 };
 
-test('catalog date and done status stay in adjacent fields with shared Desktop and Pocket insets', async (t) => {
-  const entry = { name: 'example.txt', size: 120, date: '2020-01-01' };
-  t.mock.method(globalThis, 'fetch', async () => Response.json([
-    { name: entry.name, type: 'file', size: entry.size, mtime: entry.date },
-  ]));
-  t.after(() => setTheme('default'));
+const catalogEntry = { name: 'example.txt', size: 120, date: '2020-01-01' };
 
+for (const theme of themes) {
+  for (const state of ['load', 'done', 'errr']) {
+    test(`${theme} Desktop catalog has three separate full-height status fields in ${state}`, async (t) => {
+      t.after(() => setTheme('default'));
+      setTheme(theme);
+      let respond;
+      const pending = new Promise((resolve) => { respond = resolve; });
+      t.mock.method(globalThis, 'fetch', async (url) => {
+        if (url !== '/content/') return pending;
+        const { name, size, date } = catalogEntry;
+        return Response.json([{ name, type: 'file', size, mtime: date }]);
+      });
+      const workspace = desktop();
+      const catalog = new PmcPane(workspace, '');
+      await Promise.all(catalog.panels.map((_, i) => catalog.reload(i)));
+      workspace.L.max = 'right';
+      workspace.panes.get('right').body = catalog;
+      const frame = new Frame(960, 540);
+
+      const request = state === 'done' ? null : catalog.reload(1, 'catalog-status-' + theme + '-' + state);
+      if (state === 'load') workspace.render(frame, 960, 540);
+      if (request) {
+        respond(new Response(null, { status: 503 }));
+        await request;
+      }
+      if (state !== 'load') workspace.render(frame, 960, 540);
+
+      const label = frame.label(state === 'done' ? /^example\.txt .* \| total / : /^\.\. \| up one level \| total /);
+      const progressLabel = frame.label(state);
+      const status = frame.field(label);
+      const progress = frame.field(progressLabel);
+      const date = state === 'done' ? frame.field(frame.label(catalogEntry.date))
+        : frame.boxes.find((r) => r.x >= right(progress) && r.y === status.y);
+      assert.ok(date, 'the row reserves a framed date field while no item date is available');
+      inside(status, label, 'the status text fits inside its field');
+      inside(progress, progressLabel, 'the progress label fits inside its frame');
+      if (state === 'done') inside(date, frame.label(catalogEntry.date), 'the date fits inside its own field');
+
+      assert.deepEqual({
+        ordered: right(status) <= progress.x && right(progress) <= date.x,
+        tops: [progress.y, date.y],
+        bottoms: [bottom(progress), bottom(date)],
+      }, {
+        ordered: true,
+        tops: [status.y, status.y],
+        bottoms: [bottom(status), bottom(status)],
+      }, 'status, progress and date have separate left-to-right frames with the same top and bottom edges');
+    });
+  }
+}
+
+test('Pocket catalog draws its progress indicator inside the status field', (t) => {
+  t.after(() => setTheme('default'));
   for (const theme of themes) {
     setTheme(theme);
-    const workspace = desktop();
-    const catalog = new PmcPane(workspace, '');
-    await Promise.all(catalog.panels.map((_, i) => catalog.reload(i)));
-    workspace.L.max = 'right';
-    workspace.panes.get('right').body = catalog;
-    const frame = new Frame(960, 540);
-    workspace.render(frame, 960, 540);
-
-    const desktopDone = frame.label('done');
-    const desktopLoad = frame.field(desktopDone);
-    const date = frame.label(entry.date);
-    const dateField = frame.field(date);
-    const status = frame.field(desktopDone, (r) => r.w > desktopLoad.w);
-    inside(status, desktopLoad, theme + ' Desktop nests the progress bar in the status field');
-    inside(dateField, date, theme + ' Desktop date fits inside its own field');
-    assert.ok(dateField.x > right(status), theme + ' Desktop leaves a gap between status and date');
-
-    const pocket = openPocket(entry);
+    const pocket = openPocket(catalogEntry);
     for (const [w, h] of [[240, 320], [320, 240]]) {
-      const rotated = new Frame(w, h);
-      pocket.render(rotated, w, h);
-      const pocketDone = rotated.label('done');
-      const pocketLoad = rotated.field(pocketDone);
-      const pocketStatus = rotated.field(pocketDone, (r) => r.w > pocketLoad.w);
-      inside(pocketStatus, pocketLoad, theme + ' Pocket nests the progress bar in the status field');
-      assert.equal(right(pocketStatus) - right(pocketLoad), right(status) - right(desktopLoad),
-        theme + ' Pocket and Desktop give the progress bar the same trailing inset');
+      const frame = new Frame(w, h);
+      pocket.render(frame, w, h);
+      const label = frame.label('done');
+      const progress = frame.field(label);
+      const status = frame.field(label, (r) => r.w > progress.w);
+      inside(status, progress, theme + ' Pocket nests the progress bar in the status field');
     }
   }
 });

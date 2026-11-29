@@ -10,7 +10,7 @@ import { Player } from './media.js';
 import { ImageView } from './image.js';
 import { NoteBody } from './note.js';
 import { T, PMC_KEYS } from './texts.js';
-import { box, button, scrollbar, panelFrame, wellFrame, keyBar, statusContents, NO_KEYS } from './widgets.js';
+import { box, button, scrollbar, panelFrame, wellFrame, keyBar, statusContents, loadBar, LOAD_W, NO_KEYS } from './widgets.js';
 
 const COL_SIZE = 56;
 const COL_DATE = 70;
@@ -429,21 +429,20 @@ export class PmcPane {
     return `${item.name} | ${formatBytes(item.size)} bytes`;
   }
 
-  // The status line under a panel: what the cursor is on and the load bar at the end of that box, and the date in a
-  // sunken box on the right.
+  // The status line under a panel has separate fields for the cursor, progress and date.
   statLine(p, r, text, date, load) {
     const font = uiFont();
-    const [status, modified] = splitRight(r, textWidth(font, date) + 2 * FIELD_TEXT_INSET);
-    const { statusFill, statusBorder, statusInk } = style.catalog;
-    if (status.w > 0) {
-      if (statusFill) box(p, status, false, statusFill, statusBorder);
-      else p.bevel(status, statusBorder, false);
-      statusContents(p, status, text, load);
+    const dateWidth = Math.max(textWidth(font, date), textWidth(font, '0000-00-00')) + 2 * FIELD_TEXT_INSET;
+    const [leading, modified] = splitRight(r, dateWidth);
+    const [status, progress] = splitRight(leading, LOAD_W);
+    const { statusFill, statusBorder } = style.catalog;
+    for (const [field, label] of [[status, text], [modified, date]]) {
+      if (field.w <= 0) continue;
+      if (statusFill) box(p, field, false, statusFill, statusBorder);
+      else p.bevel(field, statusBorder, false);
+      statusContents(p, field, label);
     }
-    if (statusFill) box(p, modified, false, statusFill, statusBorder);
-    else p.bevel(modified, statusBorder, false);
-    const label = fitText(font, date, modified.w - 2 * FIELD_TEXT_INSET);
-    p.text(font, modified.x + FIELD_TEXT_INSET, centeredY(modified, font.rows), label, statusInk);
+    if (progress.w === LOAD_W) loadBar(p, progress.x, progress.y, load, progress.h);
   }
 
   // The key bar. Letters only says how the search works; its click makes the panel active, like its keys would.
