@@ -1,0 +1,284 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+globalThis.document = {
+  createElement: (tag) => tag === 'video'
+    ? Object.assign(new EventTarget(), { paused: true, currentTime: 0, duration: 60, load() {} })
+    : { getContext: () => ({ measureText: (s) => ({ width: [...s].length * 7 }) }) },
+  fonts: { add() {} },
+};
+globalThis.FontFace = class {
+  async load() { return this; }
+};
+
+const { Paint } = await import('../site/js/paint.js');
+const { textWidth, win55FontReady } = await import('../site/js/font.js');
+const { Workspace } = await import('../site/js/workspace.js');
+const { leaf, newLayout, split } = await import('../site/js/layout.js');
+const { PmcPane } = await import('../site/js/pmc.js');
+const { Pocket } = await import('../site/js/pocket.js');
+const { Player } = await import('../site/js/media.js');
+const { footBar } = await import('../site/js/widgets.js');
+const { setTheme } = await import('../site/js/theme.js');
+await win55FontReady;
+
+const themes = ['default', 'win-55'];
+const done = { state: 'done', share: 1 };
+const longLabel = 'Long directory name '.repeat(40).trimEnd();
+const right = (r) => r.x + r.w;
+const bottom = (r) => r.y + r.h;
+const middle = (r) => r.y + r.h / 2;
+
+class Frame extends Paint {
+  labels = [];
+  boxes = [];
+  fills = [];
+
+  constructor(w, h) { super({ canvas: { width: w, height: h } }, 1); }
+  fill(x, y, w, h) { this.fills.push({ x, y, w, h }); }
+  dither() {}
+  clip() {}
+  unclip() {}
+  bevel(r) { this.boxes.push(r); }
+  text(font, x, y, label, _color, scale = 1) {
+    if (label) this.labels.push({ label, x, y, w: textWidth(font, label, scale), h: font.rows * scale });
+  }
+
+  label(value) {
+    const match = this.labels.findLast(({ label }) => typeof value === 'string' ? label === value : value.test(label));
+    assert.ok(match, 'the frame shows ' + value);
+    return match;
+  }
+
+  field(label, filter = () => true) {
+    const field = this.boxes.findLast((r) => filter(r) && label.x >= r.x && label.x < right(r)
+      && label.y >= r.y && label.y < bottom(r));
+    assert.ok(field, label.label + ' starts inside its field');
+    return field;
+  }
+}
+
+function inside(parent, child, message) {
+  assert.ok(child.w > 0 && child.h > 0 && child.x >= parent.x && child.y >= parent.y
+    && right(child) <= right(parent) && bottom(child) <= bottom(parent), message);
+}
+
+function desktop(title = 'Note') {
+  const workspace = new Workspace(() => {}, { stub: {}, toggleTheme() {} });
+  workspace.stub = null;
+  workspace.L = newLayout(split('h', leaf(['left']), leaf(['right'])));
+  workspace.panes.set('left', { label: title, tab: 'Note', body: { draw() {} } });
+  workspace.panes.set('right', { label: 'Files', tab: 'pmc', body: { draw() {} } });
+  return workspace;
+}
+
+const openPocket = (entry) => {
+  const pocket = new Pocket(() => {}, { stub: {}, toggleTheme() {} });
+  pocket.stub = null;
+  pocket.open('pmc');
+  pocket.pmc.entries = [entry];
+  pocket.pmc.dir = '';
+  return pocket;
+};
+
+test('catalog date and done status stay in adjacent fields with shared Desktop and Pocket insets', async (t) => {
+  const entry = { name: 'example.txt', size: 120, date: '2020-01-01' };
+  t.mock.method(globalThis, 'fetch', async () => Response.json([
+    { name: entry.name, type: 'file', size: entry.size, mtime: entry.date },
+  ]));
+  t.after(() => setTheme('default'));
+
+  for (const theme of themes) {
+    setTheme(theme);
+    const workspace = desktop();
+    const catalog = new PmcPane(workspace, '');
+    await Promise.all(catalog.panels.map((_, i) => catalog.reload(i)));
+    workspace.L.max = 'right';
+    workspace.panes.get('right').body = catalog;
+    const frame = new Frame(960, 540);
+    workspace.render(frame, 960, 540);
+
+    const desktopDone = frame.label('done');
+    const desktopLoad = frame.field(desktopDone);
+    const date = frame.label(entry.date);
+    const dateField = frame.field(date);
+    const status = frame.field(desktopDone, (r) => r.w > desktopLoad.w);
+    inside(status, desktopLoad, theme + ' Desktop nests the progress bar in the status field');
+    inside(dateField, date, theme + ' Desktop date fits inside its own field');
+    assert.ok(dateField.x > right(status), theme + ' Desktop leaves a gap between status and date');
+
+    const pocket = openPocket(entry);
+    for (const [w, h] of [[240, 320], [320, 240]]) {
+      const rotated = new Frame(w, h);
+      pocket.render(rotated, w, h);
+      const pocketDone = rotated.label('done');
+      const pocketLoad = rotated.field(pocketDone);
+      const pocketStatus = rotated.field(pocketDone, (r) => r.w > pocketLoad.w);
+      inside(pocketStatus, pocketLoad, theme + ' Pocket nests the progress bar in the status field');
+      assert.equal(right(pocketStatus) - right(pocketLoad), right(status) - right(desktopLoad),
+        theme + ' Pocket and Desktop give the progress bar the same trailing inset');
+    }
+  }
+});
+
+test('narrow Default Desktop catalog shows a long path prefix within the toolbar field', async (t) => {
+  setTheme('default');
+  const dir = Array.from({ length: 8 }, (_, i) => 'archive/directory-with-a-long-name-' + (i + 1)).join('/');
+  const path = '/' + dir + '/';
+  t.mock.method(globalThis, 'fetch', async () => Response.json([]));
+  const workspace = desktop();
+  const catalog = new PmcPane(workspace, dir);
+  await Promise.all(catalog.panels.map((_, i) => catalog.reload(i)));
+  workspace.panes.get('right').body = catalog;
+  const frame = new Frame(960, 540);
+  workspace.render(frame, 960, 540);
+
+  const viewButton = frame.labels.find(({ label }) => label === 'View');
+  assert.ok(viewButton, 'the toolbar shows its View button');
+  const view = frame.field(viewButton);
+  const prefix = frame.labels.find(({ label, x, y }) => label.startsWith('/archive/')
+    && x < view.x && y >= view.y && y < bottom(view));
+  assert.ok(prefix, 'the toolbar shows the start of the path next to View');
+  const field = frame.field(prefix);
+  assert.ok(right(field) < view.x, 'the path field ends before View');
+  assert.ok(path.startsWith(prefix.label), 'the toolbar preserves a prefix of the requested path');
+  assert.ok(right(prefix) <= right(field),
+    `the path advance ends at ${right(prefix)} outside the narrow toolbar field ending at ${right(field)}`);
+});
+
+test('foot panel aligns done and Keyboard on one row and contains both at a narrow width', (t) => {
+  t.after(() => setTheme('default'));
+  for (const theme of themes) {
+    setTheme(theme);
+
+    for (const w of [220, 126]) {
+      const panel = { x: 8, y: 10, w, h: 14 };
+      const frame = new Frame(240, 50);
+      footBar(frame, panel, longLabel, done, true);
+
+      const status = frame.label('done');
+      const keyboard = frame.label(/^Keyboard/);
+      const load = frame.field(status);
+      const keyField = frame.field(keyboard);
+      inside(panel, load, theme + ' progress bar stays in the foot panel at width ' + w);
+      inside(panel, keyField, theme + ' Keyboard stays in the foot panel at width ' + w);
+      inside(keyField, keyboard, theme + ' Keyboard text stays inside its field at width ' + w);
+      assert.ok(keyField.x > right(load), theme + ' Keyboard and progress fields have a gap');
+      assert.ok(Math.abs(middle(status) - middle(keyboard)) <= 0.5,
+        theme + ' done and Keyboard are vertically aligned at width ' + w);
+      for (const box of frame.boxes) inside(panel, box, theme + ' the foot panel draws only contained fields');
+    }
+  }
+});
+
+test('Desktop title keeps X and M aligned and reserves a gutter on both edges of a clipped title', (t) => {
+  t.after(() => setTheme('default'));
+  for (const theme of themes) {
+    setTheme(theme);
+    const workspace = desktop(longLabel);
+    for (const max of [null, 'left']) {
+      workspace.L.max = max;
+      const frame = new Frame(960, 540);
+      workspace.render(frame, 960, 540);
+
+      const title = frame.label(/^Long directory name/);
+      const tile = workspace.tiles[0].r;
+      const control = (name) => {
+        const ink = frame.labels.find(({ label, x, y }) => label === name && x >= tile.x && x < right(tile) && y >= tile.y && y < bottom(tile));
+        assert.ok(ink, theme + ' shows ' + name + ' in the title bar');
+        const target = workspace.hits.find(ink.x, ink.y, 'click');
+        assert.ok(target, theme + ' ' + name + ' is clickable');
+        const field = frame.field(ink);
+        inside(tile, field, theme + ' ' + name + ' is inside the tile');
+        assert.deepEqual(target.r, field, theme + ' ' + name + ' hit matches the drawn control');
+        return field;
+      };
+      const close = control('X');
+      const maximize = control('M');
+      assert.deepEqual([close.y, close.w, close.h], [maximize.y, maximize.w, maximize.h], theme + ' X and M share a row and size');
+      assert.equal(close.x - tile.x, right(tile) - right(maximize), theme + ' X and M share an inset from the tile edges');
+      assert.ok(longLabel.startsWith(title.label) && title.label.length < longLabel.length, theme + ' a visible title prefix fits');
+      assert.ok(title.x > right(close) && right(title) < maximize.x, theme + ' title has clearance from both X and M');
+    }
+  }
+});
+
+test('Desktop theme button and bottom commands share the tile rails after resize', (t) => {
+  t.after(() => setTheme('default'));
+  for (const theme of themes) {
+    setTheme(theme);
+    const workspace = desktop();
+    for (const w of [960, 963, 971]) {
+      const frame = new Frame(w, 540);
+      workspace.render(frame, w, 540);
+      const themeText = frame.label(/^Theme:/);
+      const themeButton = workspace.hits.find(themeText.x, themeText.y, 'click').r;
+      const cells = workspace.hits.list.map(({ r }) => r).filter((r) => r.y >= bottom(themeButton));
+      const lastTile = workspace.tiles.at(-1).r;
+      assert.ok(cells.length > 1, theme + ' bottom command controls are visible');
+      assert.equal(right(themeButton), right(lastTile), theme + ' theme button follows the right tile edge');
+      assert.equal(cells[0].x, workspace.tiles[0].r.x, theme + ' bottom controls start on the left tile edge');
+      assert.equal(right(cells.at(-1)), right(lastTile), theme + ' bottom controls end on the right tile edge at width ' + w);
+      assert.equal(themeButton.y - bottom(lastTile), cells[0].y - bottom(themeButton), theme + ' the two separators have equal spacing');
+    }
+  }
+});
+
+test('Pocket commands meet the content rails upright and beside the content after rotation', (t) => {
+  t.after(() => setTheme('default'));
+  for (const theme of themes) {
+    setTheme(theme);
+    const pocket = openPocket({ name: 'example.txt', size: 120 });
+    for (const [w, h] of [[240, 320], [320, 240]]) {
+      const frame = new Frame(w, h);
+      pocket.render(frame, w, h);
+      const hit = (label) => {
+        const at = frame.label(label);
+        const target = pocket.hits.find(at.x, at.y, 'click');
+        assert.ok(target, theme + ' ' + label + ' can be tapped');
+        return target.r;
+      };
+      const open = hit('Open');
+      const back = hit('Back');
+      const themeButton = hit(/^Theme:/);
+      const clockText = frame.label(/^\d\d:\d\d$/);
+      const clock = frame.fills.findLast((r) => r.x > right(themeButton) && r.w >= clockText.w
+        && r.x <= clockText.x && right(r) >= right(clockText) && r.y <= clockText.y && bottom(r) >= bottom(clockText));
+      assert.ok(clock, theme + ' clock is drawn in its own field');
+      assert.equal(themeButton.y, clock.y, theme + ' the theme button and clock share a title row');
+
+      const path = frame.field(frame.label('/'));
+      if (w < h) {
+        assert.equal(open.y, back.y, theme + ' upright catalog commands share a row');
+        assert.equal(open.x, path.x, theme + ' upright commands start at the left content edge');
+        assert.equal(right(back), right(path), theme + ' upright commands extend to the right content edge');
+      } else {
+        assert.equal(open.x, back.x, theme + ' rotated commands share a column');
+        assert.equal(open.y, path.y, theme + ' rotated commands align to the top of the content');
+        assert.equal(open.x - right(path), clock.x - right(themeButton), theme + ' both neighbors use the same gutter');
+      }
+    }
+  }
+});
+
+test('Desktop Full command panel aligns the position track and playback controls', (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 404 }));
+  t.after(() => setTheme('default'));
+  for (const theme of themes) {
+    setTheme(theme);
+    const workspace = desktop();
+    const video = new Player(workspace, 'video', '', [{ name: 'clip.webm', size: 120 }], 0);
+    workspace.panes.get('left').body = video;
+    workspace.fullVideo = video;
+    workspace.panelUntil = Infinity;
+    const frame = new Frame(960, 540);
+    workspace.render(frame, 960, 540);
+
+    const seek = workspace.hits.list.find(({ on }) => on.press)?.r;
+    const controls = workspace.hits.list.filter(({ on }) => on.click).map(({ r }) => r);
+    assert.ok(seek && controls.length > 1, theme + ' Full shows an interactive seek track and playback commands');
+    assert.ok(bottom(seek) < controls[0].y, theme + ' commands are below the track');
+    assert.equal(controls[0].x, seek.x, theme + ' track and commands start on the same line');
+    assert.equal(Math.max(...controls.map(right)), right(seek), theme + ' track and commands end on the same line');
+  }
+});

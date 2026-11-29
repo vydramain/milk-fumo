@@ -5,7 +5,7 @@
 // Files are downloaded with a byte counter (download.js): the current one and the next; every started download runs to
 // its end. The element streams the file meanwhile, or plays the Blob once it is done.
 import { C, theme } from './theme.js';
-import { PANE_MIN } from './metrics.js';
+import { CONTROL_GAP, CONTROL_ROW, PAD, PANE_MIN } from './metrics.js';
 import { uiFont, textWidth, fitText, wrapText } from './font.js';
 import { urlOf } from './catalog.js';
 import { box, wellFrame, keyBar, keyRows, loadBar, LOAD_W } from './widgets.js';
@@ -13,7 +13,6 @@ import { Downloads } from './download.js';
 import { readTags } from './tags.js';
 import { PLAYER_KEYS as K } from './texts.js';
 
-const PAD = 4;
 const VOLUME_H = 14;
 const TAG_LIMIT = 1 << 20;        // tags are looked for in the first 1 MiB only
 
@@ -290,10 +289,10 @@ export class Player {
   // above it, where the layout above ends.
   keys(p, hits, r) {
     const cells = this.cells();
-    const h = keyRows(cells, r.w) * 16 - 2;
+    const h = keyRows(cells, r.w) * CONTROL_ROW - CONTROL_GAP;
     const bar = { x: r.x, y: r.y + r.h - h, w: r.w, h };
     keyBar(p, hits, bar, cells, this.ws.drawHeld, true);
-    return bar.y - 4;
+    return bar.y - PAD;
   }
 
   // Audio layout: the transport, then the playlist of the folder, then the key bar.

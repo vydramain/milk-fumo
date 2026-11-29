@@ -1,7 +1,10 @@
 // The tile layout: a tree, with no DOM. A split node divides its rectangle between a and b:
 // axis 'h' puts a left of b, axis 'v' puts a above b. A leaf holds tabs (pane ids), one of them active.
 // Tiles never overlap. The minimum sizes come from the panes through minOf(paneId) -> {w, h}.
-import { CHROME, TILE_INSET, TILE_TOP, SPLITTER, TABS_H, TITLE_H, EDGE_SHARE } from './metrics.js';
+import {
+  CHROME, CONTROL_GAP, DESKTOP_BARS_H, EDGE_SHARE, ENV_H, MSG_H, PAD,
+  SPLITTER, TABS_H, TILE_INSET, TILE_TOP, TITLE_H,
+} from './metrics.js';
 
 export function leaf(tabs) {
   return { tabs, active: 0 };
@@ -134,6 +137,40 @@ export function place(root, rect, minOf) {
   };
   if (root) walk(root, rect);
   return out;
+}
+
+// Integer cell boundaries distribute the remainder across the row and meet both edges.
+export function rowCell(r, count, index, gap = CONTROL_GAP) {
+  const width = r.w - gap * (count - 1);
+  const start = Math.floor(width * index / count);
+  const end = Math.floor(width * (index + 1) / count);
+  return { x: r.x + start + index * gap, y: r.y, w: end - start, h: r.h };
+}
+
+// Grow the gap just enough for equal-width cells that still meet both edges.
+export function equalCellGap(width, count) {
+  return CONTROL_GAP + (count - (width + CONTROL_GAP) % count) % count;
+}
+
+// A trailing field, with the shared gap taken from the leading field.
+export function splitRight(r, width) {
+  const w = Math.min(Math.max(0, width), r.w);
+  return [
+    { ...r, w: Math.max(0, r.w - w - CONTROL_GAP) },
+    { ...r, x: r.x + r.w - w, w },
+  ];
+}
+
+export function centeredY(r, height) {
+  return r.y + Math.floor((r.h - height) / 2);
+}
+
+export function desktopRects(w, h) {
+  const rail = { x: PAD, w: w - 2 * PAD };
+  const tiles = { ...rail, y: PAD, h: h - 2 * PAD - DESKTOP_BARS_H };
+  const message = { ...rail, y: tiles.y + tiles.h + PAD, h: MSG_H };
+  const commands = { ...rail, y: message.y + message.h + PAD, h: ENV_H };
+  return { tiles, message, commands };
 }
 
 // The inside of a tile: between the title bar and the tab strip.

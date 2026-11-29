@@ -3,7 +3,8 @@
 import { C, theme } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText } from './font.js';
 import { T, ERRORS } from './texts.js';
-import { TITLE_H } from './metrics.js';
+import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, TITLE_H, TITLE_LABEL_PAD } from './metrics.js';
+import { centeredY, rowCell, splitRight } from './layout.js';
 import { intersectRects, rasterRect, view } from './view.js';
 
 // The hits of one frame. A later hit is on top of an earlier one, so a widget is added after its container.
@@ -88,7 +89,7 @@ export function titleLabel(p, r, title, left, width) {
   const font = uiFont();
   const label = fitText(font, title, width);
   const x = r.x + left;
-  const y = r.y + Math.floor((r.h - font.rows) / 2);
+  const y = centeredY(r, font.rows);
   if (theme === 'win-55') {
     if (!label) return;
     p.clip(r);
@@ -96,7 +97,7 @@ export function titleLabel(p, r, title, left, width) {
     p.text(font, x, y, label, C.hi, 1, true);
     p.unclip();
   } else {
-    p.fill(x - 6, r.y, textWidth(font, label) + 12, r.h, C.win);
+    p.fill(x - TITLE_LABEL_PAD, r.y, textWidth(font, label) + 2 * TITLE_LABEL_PAD, r.h, C.win);
     p.text(font, x, y, label, C.bright);
   }
 }
@@ -162,7 +163,7 @@ export function wellFrame(p, r, color = C.inset, width = 2) {
 export function centerText(font, r, s, scale = 1) {
   return {
     x: r.x + Math.floor((r.w - textWidth(font, s, scale)) / 2),
-    y: r.y + Math.floor((r.h - font.rows * scale) / 2),
+    y: centeredY(r, font.rows * scale),
   };
 }
 
@@ -287,13 +288,13 @@ export function loadBar(p, x, y, load) {
   }
 }
 
-// The key bar: cells of equal width, 2 px apart, the key in a dark box and the name after it. A cell with `click` is
-// a button; it is drawn sunken while one of its `codes` is in `held`.
+// The key bar: evenly spaced cells with the key in a dark box and the name after it. A cell with `click` is a button;
+// it is drawn sunken while one of its `codes` is in `held`.
 // The held set of a tile that is not focused: its cells never sink.
 export const NO_KEYS = Object.freeze(new Set());
 
 // The fewest rows in which every cell holds its key and its whole name (`wide`, when a cell has one, is the longest
-// name it may switch to, so the rows stay put when it does). Cells are equal and 2 px apart in a row of w px.
+// name it may switch to, so the rows stay put when it does).
 export function keyRows(cells, w) {
   const n = cells.length;
   const font = uiFont();
@@ -302,28 +303,29 @@ export function keyRows(cells, w) {
     textWidth(font, k.key) + Math.max(textWidth(font, k.label), textWidth(font, k.wide || k.label)) + padding));
   for (let rows = 1; rows < n; rows++) {
     const cols = Math.ceil(n / rows);
-    if (Math.floor((w - 2 * (cols - 1)) / cols) >= need) return rows;
+    if (w >= cols * need + CONTROL_GAP * (cols - 1)) return rows;
   }
   return n;
 }
 
-// `whole`: the bar holds (r.h + 2) / 16 rows of equal columns and every cell shows its key and its whole name (the
-// player's bar, sized by keyRows). Otherwise one row, and a name that does not fit is cut to two letters.
+// `whole`: the player's bar, sized by keyRows, holds one or more rows with full labels.
+// Otherwise the bar holds one row, and a name that does not fit is cut to two letters.
 export function keyBar(p, hits, r, cells, held, whole = false) {
-  const rows = whole ? Math.max(1, Math.round((r.h + 2) / 16)) : 1;
+  const rows = whole ? Math.max(1, Math.round((r.h + CONTROL_GAP) / CONTROL_ROW)) : 1;
   const cols = Math.ceil(cells.length / rows);
-  const w = Math.floor((r.w - 2 * (cols - 1)) / cols);
-  const ch = whole ? 14 : r.h;
+  const ch = whole ? CONTROL_H : r.h;
   // A cell sinks only with its own modifiers: a Shift cell with Shift held, any other without Shift; a plain code
   // without Ctrl (a Ctrl key is held as 'Ctrl+' + code). So the environment's Shift combinations sink no tile cell.
   const shift = held.has('ShiftLeft') || held.has('ShiftRight');
   const ctrl = held.has('ControlLeft') || held.has('ControlRight');
   cells.forEach((k, i) => {
-    const cell = { x: r.x + (i % cols) * (w + 2), y: r.y + Math.floor(i / cols) * 16, w, h: ch };
+    const row = { ...r, y: r.y + Math.floor(i / cols) * CONTROL_ROW, h: ch };
+    const cell = rowCell(row, cols, i % cols);
+    const { w } = cell;
     const down = shift === k.key.startsWith('Shift+') && k.codes.some((c) => held.has(c) && (c.startsWith('Ctrl+') || !ctrl));
     const win55 = theme === 'win-55';
     const font = uiFont();
-    const y = cell.y + (win55 ? Math.floor((cell.h - font.rows) / 2) : 3);
+    const y = centeredY(cell, font.rows);
     box(p, cell, !down, down && !win55 ? C.inset : C.btn, win55 ? 2 : 1);
     if (win55) p.clip(cell);
     if (whole) {
@@ -401,20 +403,37 @@ export function errorScreen(p, hits, size, { code, line }, held, click) {
   keyBar(p, hits, cell, [{ key: 'Enter', label: T.returnTo, codes: ['Enter'], click }], held);
 }
 
-// The foot panel: a sunken field with the line `text`, the load bar after it (2 px from the keyboard field, 1 px down),
-// then the keyboard field: `Keyboard: app` in C.sel when `appKeys`, `Keyboard: —` in C.cov otherwise.
+// A status field's label precedes the progress bar nested at its trailing edge.
+export function statusContents(p, r, text, load) {
+  const font = uiFont();
+  let width = r.w - 2 * FIELD_TEXT_INSET;
+  if (load && r.w >= LOAD_W + 2 * CONTROL_GAP && r.h >= LOAD_H) {
+    width -= LOAD_W + CONTROL_GAP;
+    loadBar(p, r.x + r.w - CONTROL_GAP - LOAD_W, centeredY(r, LOAD_H), load);
+  }
+  p.text(font, r.x + FIELD_TEXT_INSET, centeredY(r, font.rows), fitText(font, text, width), C.text);
+}
+
+// The address gives way to the progress and Keyboard fields when the foot panel narrows.
 export function footBar(p, r, text, load, appKeys) {
   const font = uiFont();
-  const y = r.y + (theme === 'win-55' ? Math.floor((r.h - font.rows) / 2) : 4);
-  const kw = textWidth(font, T.keyboardApp) + 12;
-  const kx = r.x + r.w - kw;
-  const bx = kx - 2 - LOAD_W;
-  const addr = { x: r.x, y: r.y, w: (load ? bx : kx) - 2 - r.x, h: r.h };
-  p.fill(addr.x, addr.y, addr.w, addr.h, C.inset);
-  p.bevel(addr, 1, false);
-  p.text(font, addr.x + 4, y, fitText(font, text, addr.w - 8), C.bright);
-  loadBar(p, bx, r.y + 1, load);
-  p.fill(kx, r.y, kw, r.h, C.inset);
-  p.bevel({ x: kx, y: r.y, w: kw, h: r.h }, 1, false);
-  p.text(font, kx + 6, y, appKeys ? T.keyboardApp : T.keyboardNone, appKeys ? C.sel : C.cov);
+  const loadFits = load && r.w > LOAD_W + CONTROL_GAP && r.h >= LOAD_H;
+  const available = r.w - (loadFits ? LOAD_W + CONTROL_GAP : 0);
+  const keyboardWidth = textWidth(font, T.keyboardApp) + 2 * FIELD_TEXT_INSET;
+  const [leading, keyboard] = splitRight(r, Math.min(available, keyboardWidth));
+  let address = leading;
+  if (loadFits) {
+    const [field, progress] = splitRight(leading, LOAD_W);
+    address = field;
+    loadBar(p, progress.x, centeredY(progress, LOAD_H), load);
+  }
+  if (address.w > 0) {
+    box(p, address, false, C.inset);
+    p.text(font, address.x + 4, centeredY(address, font.rows), fitText(font, text, address.w - 8), C.bright);
+  }
+  if (keyboard.w > 0) {
+    box(p, keyboard, false, C.inset);
+    const label = fitText(font, appKeys ? T.keyboardApp : T.keyboardNone, keyboard.w - 2 * FIELD_TEXT_INSET);
+    p.text(font, keyboard.x + FIELD_TEXT_INSET, centeredY(keyboard, font.rows), label, appKeys ? C.sel : C.cov);
+  }
 }

@@ -5,7 +5,11 @@
 // a key bar of touch cells, the message line and the tab strip with ppmc.
 import { C, theme } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText, wrapText } from './font.js';
-import { Hits, box, button, wellFrame, keyBar, loadBar, NO_KEYS, titleBackdrop, titleLabel, tileTab } from './widgets.js';
+import {
+  Hits, box, button, wellFrame, keyBar, loadBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab,
+} from './widgets.js';
+import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, MSG_H, TILE_BORDER, TITLE_LABEL_PAD } from './metrics.js';
+import { centeredY, contentRect, equalCellGap, rowCell, splitRight, tabsRect, titleRect } from './layout.js';
 import { KIND, kindOf, list, setOf, formatSize, isApp, linkOf, resolveLink } from './catalog.js';
 import { layout } from './markdown.js';
 import { NoteBody } from './note.js';
@@ -18,7 +22,7 @@ import { placeOverlay } from './view.js';
 
 export const POCKET_W = 240;   // the layout width of a Pocket PC screen; the scale is the largest whole one that fits
 export const ROW = 16;         // a list row: pmc's 12 grown for a finger
-export const BAR = 16;         // a key-bar row: a 14 px cell and 2 px between rows
+export const BAR = CONTROL_ROW;
 export const SLOTS = 4;        // key-bar cells in a row; Back is always the last slot of the last row
 const KEYCOL = 64;             // the key column of the landscape layout
 const DRAG = 4;                // layout pixels a finger moves before a tap is a drag
@@ -316,31 +320,36 @@ export class Pocket {
     if (!video) this.placeVideo(null);
 
     // The one tile: a raised frame over the whole screen, as a maximized tile.
-    box(p, screen, true, C.win, 2);
-    this.titleBar(p, { x: 4, y: 4, w: W - 8, h: 14 });
+    box(p, screen, true, C.win, TILE_BORDER);
+    const tile = { x: 0, y: 0, w: W, h: H };
+    this.titleBar(p, titleRect(tile));
 
     const start = this.stub || this.loading;   // no tile yet: the stub, or the screen of a link that loads
     const keys = start ? [] : this.keysOf(this.active);
-    const tabsY = H - 4 - 14;
-    const msgY = tabsY - 2 - 14;
-    // Landscape (W > H): the key cells are a column on the right, from under the title bar, Back at its bottom.
-    // Portrait: a key bar of SLOTS cells a row above the message line; an empty slot stays blank, so Back keeps its
-    // place on every tile.
+    const tabs = tabsRect(tile);
+    const msg = { ...tabs, y: tabs.y - CONTROL_GAP - MSG_H, h: MSG_H };
+    const content = contentRect(tile);
+    const bottom = msg.y - CONTROL_GAP;
+    // Landscape uses a command column; in portrait Back stays in the last slot of the last row.
     const cells = [];   // [cell, rect]
-    let body;
-    if (start) {
-      body = { x: 4, y: 20, w: W - 8, h: msgY - 2 - 20 };
-    } else if (W > H) {
-      body = { x: 4, y: 20, w: W - 8 - KEYCOL - 2, h: msgY - 2 - 20 };
-      const x = W - 4 - KEYCOL;
-      keys.slice(0, -1).filter(Boolean).forEach((c, i) => cells.push([c, { x, y: 20 + i * BAR, w: KEYCOL, h: 14 }]));
-      cells.push([keys.at(-1), { x, y: msgY - 2 - 14, w: KEYCOL, h: 14 }]);
-    } else {
-      const keysY = msgY - 2 - Math.ceil(keys.length / SLOTS) * BAR;
-      body = { x: 4, y: 20, w: W - 8, h: keysY - 2 - 20 };
-      const cellW = Math.floor((W - 8 - 2 * (SLOTS - 1)) / SLOTS);
+    let body = { ...content, h: bottom - content.y };
+    if (!start && W > H) {
+      const [left, column] = splitRight(body, KEYCOL);
+      body = left;
+      keys.slice(0, -1).filter(Boolean).forEach((c, i) => {
+        cells.push([c, { ...column, y: column.y + i * BAR, h: CONTROL_H }]);
+      });
+      cells.push([keys.at(-1), { ...column, y: bottom - CONTROL_H, h: CONTROL_H }]);
+    } else if (!start) {
+      const rows = Math.ceil(keys.length / SLOTS);
+      const gap = equalCellGap(content.w, SLOTS);
+      const pitch = CONTROL_H + gap;
+      const keysY = bottom - rows * pitch + gap;
+      body.h = keysY - CONTROL_GAP - body.y;
       keys.forEach((c, i) => {
-        if (c) cells.push([c, { x: 4 + (i % SLOTS) * (cellW + 2), y: keysY + Math.floor(i / SLOTS) * BAR, w: cellW, h: 14 }]);
+        if (!c) return;
+        const row = { ...content, y: keysY + Math.floor(i / SLOTS) * pitch, h: CONTROL_H };
+        cells.push([c, rowCell(row, SLOTS, i % SLOTS, gap)]);
       });
     }
 
@@ -358,7 +367,6 @@ export class Pocket {
     if (this.app && this.active !== 'App') this.app.hide();
 
     for (const [cell, r] of cells) keyBar(p, hits, r, [cell], NO_KEYS);
-    const msg = { x: 4, y: msgY, w: W - 8, h: 14 };
     const win55 = theme === 'win-55';
     const font = uiFont();
     box(p, msg, false, C.inset, win55 ? 2 : 1);
@@ -371,7 +379,7 @@ export class Pocket {
       p.text(font, msg.x + 4, msg.y + Math.floor((msg.h - font.rows) / 2), label, C.bright);
     }
     // While a link loads nothing is tappable: the strip is drawn into a throwaway hit list.
-    this.tabStrip(p, this.loading ? new Hits() : hits, { x: 4, y: tabsY, w: W - 8, h: 14 });
+    this.tabStrip(p, this.loading ? new Hits() : hits, tabs);
     // Every tappable thing looks pressed while the finger is on it, as on the desktop (workspace.js).
     const pr = this.down && !this.down.moved && this.down.pressed;
     const held = pr && hits.list.find((h) => h.on.click && h.r.x === pr.x && h.r.y === pr.y && h.r.w === pr.w && h.r.h === pr.h);
@@ -450,16 +458,18 @@ export class Pocket {
     titleBackdrop(p, r);
     const now = new Date();
     const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-    const tw = textWidth(font, time) + 8;
-    const w = this.toggleTheme ? textWidth(RV, T.theme.default) + 12 : 0;
-    titleLabel(p, r, this.title(), 8, r.w - tw - 22 - w);
+    const [beforeClock, clock] = splitRight(r, textWidth(font, time) + 8);
+    let title = beforeClock;
     if (this.toggleTheme) {
-      button(p, this.hits, { x: r.x + r.w - tw - w - 2, y: r.y, w, h: r.h }, T.theme[theme], { click: this.toggleTheme });
+      const [leading, control] = splitRight(beforeClock, textWidth(RV, T.theme.default) + 2 * FIELD_TEXT_INSET);
+      title = leading;
+      button(p, this.hits, control, T.theme[theme], { click: this.toggleTheme });
     }
-    const clock = { x: r.x + r.w - tw, y: r.y, w: tw, h: r.h };
+    const inset = TITLE_LABEL_PAD + CONTROL_GAP;
+    titleLabel(p, r, this.title(), inset, title.w - inset - TITLE_LABEL_PAD);
     if (win55) box(p, clock, false, C.win);
     else p.fill(clock.x, clock.y, clock.w, clock.h, C.win);
-    p.text(font, clock.x + 4, r.y + Math.floor((r.h - font.rows) / 2), time, C.text);
+    p.text(font, clock.x + 4, centeredY(clock, font.rows), time, C.text);
   }
 
   // The tab strip and the ppmc cell at the right. ppmc opens pmc; while
@@ -588,12 +598,12 @@ export class Pocket {
     const rowH = font.lineHeight ?? ROW;
     const headH = font.lineHeight ?? 12;
     const rowTop = font.lineTop ?? 4;
-    const field = { x: r.x, y: r.y, w: r.w, h: 14 };
+    const field = { ...r, h: CONTROL_H };
     box(p, field, false, C.inset, win55 ? 2 : 1);
-    p.text(font, field.x + 4, field.y + (win55 ? 1 : 3),
+    p.text(font, field.x + 4, centeredY(field, font.rows),
       fitText(font, '/' + (pm.dir ? pm.dir + '/' : ''), field.w - 8), C.sel);
 
-    const well = wellFrame(p, { x: r.x, y: r.y + 16, w: r.w, h: r.h - 32 }, C.inset);
+    const well = wellFrame(p, { ...r, y: r.y + BAR, h: r.h - 2 * BAR }, C.inset);
     const sizeX = well.x + well.w - 6 * 7 - 4;
     p.fill(well.x, well.y, well.w, font.lineHeight ?? 11, C.win);
     const hy = well.y + (font.lineTop ?? 2);
@@ -631,14 +641,13 @@ export class Pocket {
       pm.drag -= n * rowH;
     } });
 
-    const status = { x: r.x, y: r.y + r.h - 14, w: r.w, h: 14 };
+    const status = { ...r, y: r.y + r.h - CONTROL_H, h: CONTROL_H };
     box(p, status, false, C.inset, win55 ? 2 : 1);
     const e = all[pm.cursor];
     const files = (pm.entries || []).filter((x) => !x.dir).length;
     const info = e ? e.name + (e.dir || e.up ? '' : ' · ' + formatSize(e.size)) : '';
-    p.text(font, status.x + 4, status.y + (win55 ? 1 : 3), fitText(font, [info, files + ' files'].filter(Boolean).join(' · '), status.w - 8 - 39), C.text);
     const state = pm.error ? 'errr' : pm.entries ? 'done' : 'load';
-    loadBar(p, status.x + status.w - 38, status.y + 1, { state, share: state === 'done' ? 1 : 0 });
+    statusContents(p, status, [info, files + ' files'].filter(Boolean).join(' · '), { state, share: state === 'done' ? 1 : 0 });
   }
 
   // The phone's now-playing well and Position slider sit above the playlist or fitted video frame.

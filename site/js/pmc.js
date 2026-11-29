@@ -1,7 +1,8 @@
 // pmc, the file panel: two panels in one tile, with the keys and the look of the early Midnight Commander.
 // The panels only read: there is no copy, move or delete. F3 turns the other panel into a quick view of the cursor.
 import { START_DIR } from './config.js';
-import { PANE_MIN, ROW } from './metrics.js';
+import { FIELD_TEXT_INSET, PANE_MIN, ROW } from './metrics.js';
+import { centeredY, splitRight } from './layout.js';
 import { C, theme } from './theme.js';
 import { uiFont, textWidth, fitText } from './font.js';
 import { KIND, kindOf, list, known, setOf, formatSize, formatBytes, isApp } from './catalog.js';
@@ -9,7 +10,7 @@ import { Player } from './media.js';
 import { ImageView } from './image.js';
 import { NoteBody } from './note.js';
 import { T, PMC_KEYS } from './texts.js';
-import { box, button, scrollbar, panelFrame, wellFrame, keyBar, loadBar, LOAD_W, NO_KEYS } from './widgets.js';
+import { box, button, scrollbar, panelFrame, wellFrame, keyBar, statusContents, NO_KEYS } from './widgets.js';
 
 const COL_SIZE = 56;
 const COL_DATE = 70;
@@ -260,7 +261,7 @@ export class PmcPane {
     const field = { x: bar.x, y: bar.y + 1, w: view.x - bar.x - 4, h: 14 };
     box(p, field, false, C.inset, 2);
     const path = '/' + panel.dir + (panel.dir ? '/' : '');
-    p.text(font, field.x + 4, field.y + (win55 ? 1 : 3), win55 ? fitText(font, path, field.w - 8) : path, C.bright);
+    p.text(font, field.x + 4, field.y + (win55 ? 1 : 3), fitText(font, path, field.w - 8), C.bright);
     if (win55) button(p, hits, view, 'View', { on: quick, click: () => this.f3() });
     else {
       box(p, view, !quick, quick ? C.inset : C.btn, 2);
@@ -409,17 +410,16 @@ export class PmcPane {
   statLine(p, r, text, date, load) {
     const win55 = theme === 'win-55';
     const font = uiFont();
-    const y = r.y + (font.lineTop ?? 3);
-    const dateW = textWidth(font, date) + 12;
-    const left = { x: r.x, y: r.y, w: r.w - dateW - 2, h: r.h };
-    if (win55) box(p, left, false, C.inset, 2);
-    else p.bevel(left, 1, false);
-    p.text(font, left.x + 6, y, fitText(font, text, left.w - 12 - LOAD_W - 2), C.text);
-    loadBar(p, left.x + left.w - LOAD_W - 2, left.y + (font.lineTop ?? 1), load);
-    const right = { x: r.x + r.w - dateW, y: r.y, w: dateW, h: r.h };
-    if (win55) box(p, right, false, C.inset, 2);
-    else p.bevel(right, 1, false);
-    p.text(font, right.x + 6, y, date, C.text);
+    const [status, modified] = splitRight(r, textWidth(font, date) + 2 * FIELD_TEXT_INSET);
+    if (status.w > 0) {
+      if (win55) box(p, status, false, C.inset, 2);
+      else p.bevel(status, 1, false);
+      statusContents(p, status, text, load);
+    }
+    if (win55) box(p, modified, false, C.inset, 2);
+    else p.bevel(modified, 1, false);
+    const label = fitText(font, date, modified.w - 2 * FIELD_TEXT_INSET);
+    p.text(font, modified.x + FIELD_TEXT_INSET, centeredY(modified, font.rows), label, C.text);
   }
 
   // The key bar. Letters only says how the search works; its click makes the panel active, like its keys would.

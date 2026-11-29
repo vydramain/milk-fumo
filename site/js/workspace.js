@@ -1,6 +1,9 @@
 // The workspace: the tiles, their focus, the resize and move modes, dragging, the message line and the environment
 // bar. Keys, pointers and the bar's cells all lead to the same commands here.
-import { FRAME, PANE_MIN, DRAG_START, ENV_H, MSG_H, TABS_LEFT, VIEWPORT_MIN } from './metrics.js';
+import {
+  CONTROL_GAP, CONTROL_H, CONTROL_ROW, DESKTOP_BARS_H, DRAG_START, FIELD_TEXT_INSET,
+  FRAME, PAD, PANE_MIN, TABS_LEFT, TILE_BORDER, TITLE_ICON, TITLE_LABEL_PAD, VIEWPORT_MIN,
+} from './metrics.js';
 import * as L from './layout.js';
 import { C, theme } from './theme.js';
 import { RV, uiFont, textWidth, fitText } from './font.js';
@@ -17,11 +20,11 @@ import { AppPane } from './app.js';
 
 // The UI scales Shift+S cycles through.
 export const SCALES = [1, 1.5, 2];
-const MARGIN = 4;
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 const KEYS_MENU = { Enter: 'open-pmc', KeyW: 'stack', KeyR: 'resize', KeyF: 'maximize', KeyQ: 'close', KeyS: 'scale', F2: 'theme' };
 const TILE_MIN = PANE_MIN.generic;
-const PANEL_H = 58;        // the fullscreen panel: 6, the position (30), 4, the key bar (14), 4; 16 more per extra key row
+const PANEL_INSET = 6;
+const PANEL_H = PANEL_INSET + 30 + PAD + CONTROL_H + PAD; // position, gap, first command row and bottom padding
 const PANEL_MS = 3000;     // the panel and the cursor hide after 3 s without movement or a player key
 // The tab and title of the tile that shows each kind of file: at most one tile of each.
 const TYPE_OF = { audio: 'Player', video: 'Video', image: 'Image', note: 'Note' };  // tab ids; the names are T.tile
@@ -75,7 +78,7 @@ export class Workspace {
     this.progress = new Set();
     this.hits = new Hits();
     this.tiles = [];           // { id, r }: the whole rectangle of every tile drawn in the last frame
-    this.area = { x: MARGIN, y: MARGIN, w: 0, h: 0 };
+    this.area = { x: PAD, y: PAD, w: 0, h: 0 };
     this.frame = 0;
     this.fullVideo = null;     // the video Player shown alone in the browser's fullscreen
     this.panelUntil = 0;       // Date.now() before which the fullscreen panel shows
@@ -329,8 +332,8 @@ export class Workspace {
   }
 
   panelRect() {
-    const rows = this.fullVideo ? keyRows(this.fullVideo.cells(), this.screen.w - 8) : 1;
-    const h = PANEL_H + 16 * (rows - 1);
+    const rows = this.fullVideo ? keyRows(this.fullVideo.cells(), this.screen.w - 2 * PANEL_INSET) : 1;
+    const h = PANEL_H + CONTROL_ROW * (rows - 1);
     return { x: 0, y: this.screen.h - h, w: this.screen.w, h };
   }
 
@@ -481,7 +484,7 @@ export class Workspace {
 
   // The window is resized: the area of the layout follows.
   resize(w, h) {
-    this.area = { x: MARGIN, y: MARGIN, w: w - 2 * MARGIN, h: h - 2 * MARGIN - MSG_H - ENV_H - 2 * MARGIN };
+    this.area = L.desktopRects(w, h).tiles;
   }
 
   // Shift+S: the UI scale goes 1x, 1.5x, 2x and back. A scale the window cannot hold is skipped, with its size in the
@@ -514,8 +517,8 @@ export class Workspace {
   minimum() {
     const m = (this.L.root && L.minSize(this.L.root, (id) => this.minOf(id))) || { w: 0, h: 0 };
     return {
-      w: Math.max(VIEWPORT_MIN.w, m.w + 2 * MARGIN),
-      h: Math.max(VIEWPORT_MIN.h, m.h + 3 * MARGIN + MSG_H + ENV_H + 2 * MARGIN),
+      w: Math.max(VIEWPORT_MIN.w, m.w + 2 * PAD),
+      h: Math.max(VIEWPORT_MIN.h, m.h + 2 * PAD + DESKTOP_BARS_H),
     };
   }
 
@@ -728,9 +731,11 @@ export class Workspace {
     const r = this.panelRect();
     p.fill(r.x, r.y, r.w, r.h, C.win);
     p.bevel(r, 1, true);
-    const end = v.seekBar(p, this.hits, { x: r.x + 6, y: r.y + 6, w: r.w - 12 });
+    const rail = { x: r.x + PANEL_INSET, w: r.w - 2 * PANEL_INSET };
+    const end = v.seekBar(p, this.hits, { ...rail, y: r.y + PANEL_INSET });
     this.drawHeld = this.held;
-    v.keys(p, this.hits, { x: r.x + 4, y: end + 4, w: r.w - 8, h: r.y + r.h - 4 - (end + 4) });
+    const commandsY = end + PAD;
+    v.keys(p, this.hits, { ...rail, y: commandsY, h: r.y + r.h - PAD - commandsY });
   }
 
   renderTiles(p, W, H) {
@@ -761,7 +766,7 @@ export class Workspace {
     const id = node.tabs[node.active];
     const tile = this.panes.get(id);
     this.tiles.push({ id, r: rect });
-    box(p, rect, true, C.win, 2);
+    box(p, rect, true, C.win, TILE_BORDER);
     if (id === this.focus) this.focusRing(p, rect);
     this.hits.add(rect, { click: () => this.focusByUser(id) });
     // The title bar and the tab strip are inside the tile, and their hits stay inside it too.
@@ -791,9 +796,10 @@ export class Workspace {
   // The title bar: the drag area first, then the buttons on top of it: X and M.
   titleBar(p, id, titleR) {
     this.hits.add(titleR, { press: (x, y) => this.tileDrag(id, x, y) });
-    titleLabel(p, titleR, this.titleOf(id), 20, titleR.w - 32);
-    const close = { x: titleR.x, y: titleR.y + 1, w: 12, h: 12 };
-    const max = { x: titleR.x + titleR.w - 12, y: titleR.y + 1, w: 12, h: 12 };
+    const labelInset = TITLE_ICON + CONTROL_GAP + TITLE_LABEL_PAD;
+    titleLabel(p, titleR, this.titleOf(id), labelInset, titleR.w - 2 * labelInset);
+    const close = { x: titleR.x, y: L.centeredY(titleR, TITLE_ICON), w: TITLE_ICON, h: TITLE_ICON };
+    const max = { ...close, x: titleR.x + titleR.w - close.w };
     this.iconBox(p, close, 'X', false);
     this.iconBox(p, max, 'M', this.L.max === id);
     this.hits.add(close, { click: () => { this.focusByUser(id); this.closeFocus(); this.requestDraw(); } });
@@ -835,32 +841,34 @@ export class Workspace {
 
   // The message line and the environment bar at the bottom of the window.
   drawBars(p, W, H) {
-    const envY = H - MARGIN - ENV_H;
-    const msgY = envY - MARGIN - MSG_H;
-    const msg = { x: MARGIN, y: msgY, w: W - 2 * MARGIN, h: MSG_H };
+    const { message, commands } = L.desktopRects(W, H);
+    let msg = message;
     if (this.toggleTheme) {
       const label = T.themeWithShortcut(T.theme[theme]);
-      const w = textWidth(RV, T.themeWithShortcut(T.theme.default)) + 12;
-      msg.w -= w + 2;
-      button(p, this.hits, { x: W - MARGIN - w, y: msgY, w, h: MSG_H }, label, { click: () => this.command('theme') });
+      const w = textWidth(RV, T.themeWithShortcut(T.theme.default)) + 2 * FIELD_TEXT_INSET;
+      const [leading, control] = L.splitRight(message, w);
+      msg = leading;
+      button(p, this.hits, control, label, { click: () => this.command('theme') });
     }
     const win55 = theme === 'win-55';
     const font = uiFont();
     box(p, msg, false, C.inset, win55 ? 2 : 1);
-    if (this.msg) p.text(font, msg.x + 6, msg.y + Math.floor((msg.h - font.rows) / 2), fitText(font, this.msg, msg.w - 12), C.bright);
+    if (this.msg) {
+      const label = fitText(font, this.msg, msg.w - 2 * FIELD_TEXT_INSET);
+      p.text(font, msg.x + FIELD_TEXT_INSET, L.centeredY(msg, font.rows), label, C.bright);
+    }
     const cells = ENV_CELLS;
     const has = (...codes) => codes.some((c) => this.held.has(c));
-    const gap = 2;
-    const w = Math.floor((W - 2 * MARGIN - gap * (cells.length - 1)) / cells.length);
     cells.forEach((c, i) => {
-      const r = { x: MARGIN + i * (w + gap), y: envY, w, h: ENV_H };
+      const r = L.rowCell(commands, cells.length, i);
+      const { w } = r;
       const down = has('ShiftLeft', 'ShiftRight') && has(...c.codes) && has('ControlLeft', 'ControlRight') === !!c.ctrl;
       const on = down || (c.command === 'resize' && this.mode === 'resize') || (c.command === 'move' && this.mode === 'move');
       box(p, r, !on, on && !win55 ? C.inset : C.win, win55 ? 2 : 1);
       // The key and the label are cut to the cell, so a narrow window (or UI scale 2x) never runs one into the next.
       const key = fitText(font, c.key, w - 8);
       const kw = textWidth(font, key);
-      const y = r.y + Math.floor((r.h - font.rows) / 2);
+      const y = L.centeredY(r, font.rows);
       p.text(font, r.x + 4, y, key, C.sel);
       p.text(font, r.x + 6 + kw, y, fitText(font, c.label, Math.max(0, w - kw - 12)), C.text);
       this.hits.add(r, { click: () => this.command(c.command) });
