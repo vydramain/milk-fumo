@@ -1,7 +1,7 @@
 // Playback owns a live media element. Desktop draws video frames into the canvas; Pocket places the video over it.
 // The same player serves the audio and video tiles and the quick view.
 // Both layouts share the top: now playing, the position and the volume. Then the playlist (audio) or the frame
-// (video), and the key bar at the bottom; the key bar wraps into rows (widgets.js keyRows).
+// (video), and the key bar at the bottom, which wraps into rows based on the available width.
 // Files are downloaded with a byte counter (download.js): the current one and the next; every started download runs to
 // its end. The element streams the file meanwhile, or plays the Blob once it is done.
 import { C, style } from './theme.js';
@@ -9,13 +9,32 @@ import { CONTROL_GAP, CONTROL_ROW, PAD, PANE_MIN } from './metrics.js';
 import { uiFont, textWidth, fitText, wrapText } from './font.js';
 import { urlOf } from './catalog.js';
 import { centeredY } from './layout.js';
-import { box, wellFrame, keyBar, keyRows, loadBar, LOAD_W, LOAD_H } from './widgets.js';
+import { box, wellFrame, keyBar, loadBar, LOAD_W, LOAD_H } from './widgets.js';
 import { Downloads } from './download.js';
 import { readTags } from './tags.js';
 import { PLAYER_KEYS as K } from './texts.js';
 
 const VOLUME_H = 14;
+export const TRANSPORT_GAP = 6;
+const SEEK_TRACK_H = 10;
+const TOUCH_TRACK_H = 14;
+const SEEK_RULER_TOP = 3;
+const SEEK_CAPTION_TOP = 9;
+const SEEK_CAPTION_H = 8;
+// Budget for the larger line boxes and well border so both themes fit the same tracks.
+const PLAYLIST_ROW_H = 18;
+const PLAYLIST_HEAD_H = 18 + 1 + 2 * 2; // header, separator and frame
+const NOW_PLAYING_COMPACT_H = 22;       // one body line and padding
+const NOW_PLAYING_PREFERRED_H = 70;     // one title line, one format line and padding
 const TAG_LIMIT = 1 << 20;        // tags are looked for in the first 1 MiB only
+
+// A command cell has room for the widest shortcut and caption pair at this width in either theme.
+const COMMAND_CELL_W = 76;
+
+export function playerCommandRows(count, width) {
+  const cols = Math.max(1, Math.floor((width + CONTROL_GAP) / (COMMAND_CELL_W + CONTROL_GAP)));
+  return Math.ceil(count / cols);
+}
 
 function timeText(sec) {
   if (!Number.isFinite(sec) || sec < 0) return '--:--';
@@ -296,7 +315,7 @@ export class Player {
     return true;
   }
 
-  // The key bar: Space is one cell, Play while paused and Pause while playing (`wide` keeps the rows put); a click on
+  // The key bar: Space is one cell, Play while paused and Pause while playing. A click on
   // Seek or Volume steps forward or up, as Right and Up do. A video in a tile has Loop before Seek and Full last.
   cells() {
     const video = this.kind === 'video';
@@ -306,7 +325,7 @@ export class Player {
     const full = this.ws.fullVideo === this;
     return [
       { ...K.prev, codes: ['KeyP'], click: () => this.step(-1) },
-      { ...K.play, label: playing ? K.pause.label : K.play.label, pressed: playing, wide: K.pause.label,
+      { ...K.play, label: playing ? K.pause.label : K.play.label, pressed: playing,
         codes: ['Space'], click: () => this.toggle() },
       { ...K.stop, codes: ['KeyS'], click: () => this.stop() },
       { ...K.next, codes: ['KeyN'], click: () => this.step(1) },
@@ -322,14 +341,28 @@ export class Player {
     return nowWell(p, this.kind, this.snapshot(), this.#playback.track(), r, options);
   }
 
-  // The top of both layouts, from y = r.y: a now-playing well, the position and the volume.
-  // Returns the y under the volume.
-  transport(p, hits, r) {
-    const { muted, volume } = this.snapshot();
-    const h = this.nowPlaying(p, r, { bar: this.kind === 'video' });
-    const end = this.seekBar(p, hits, { x: r.x + 2, y: r.y + h + 6, w: r.w - 4 });
+  // Allocate selectable tracks from the available space before measuring the current track's text.
+  audioLayout(height, phone = false) {
+    const trackH = phone ? TOUCH_TRACK_H : SEEK_TRACK_H;
+    const seekH = trackH + SEEK_RULER_TOP + SEEK_CAPTION_TOP + SEEK_CAPTION_H;
+    const transportH = seekH + 2 * TRANSPORT_GAP + (phone ? 0 : VOLUME_H + TRANSPORT_GAP);
+    const available = height - transportH;
+    const capacity = (nowH) => Math.max(0, Math.floor((available - nowH - PLAYLIST_HEAD_H) / PLAYLIST_ROW_H));
+    const { count } = this.snapshot();
+    const compact = capacity(NOW_PLAYING_COMPACT_H);
+    // Keep the full playlist when a compact header makes it fit.
+    const rows = count <= compact ? count : Math.max(capacity(NOW_PLAYING_PREFERRED_H), Math.min(2, compact));
+    return { rows, maxHeight: available - PLAYLIST_HEAD_H - rows * PLAYLIST_ROW_H };
+  }
 
-    const vol = { x: r.x + PAD, y: end + 6, w: r.w - 2 * PAD - 66, h: VOLUME_H };
+  // The Desktop transport starts with the now-playing well, followed by Position and Volume.
+  // Returns the y under the volume.
+  transport(p, hits, r, maxHeight) {
+    const { muted, volume } = this.snapshot();
+    const h = this.nowPlaying(p, r, { bar: this.kind === 'video', maxHeight });
+    const end = this.seekBar(p, hits, { x: r.x + 2, y: r.y + h + TRANSPORT_GAP, w: r.w - 4 });
+
+    const vol = { x: r.x + PAD, y: end + TRANSPORT_GAP, w: r.w - 2 * PAD - 66, h: VOLUME_H };
     const { track, trackBorder, volumeDither } = style.media;
     if (volumeDither) {
       p.dither(vol, C.inset, C.lo);
@@ -355,7 +388,7 @@ export class Player {
   // Returns the y under the caption. The tile and the fullscreen panel share it.
   seekBar(p, hits, r, big = false) {
     const { duration, position } = this.snapshot();
-    const th = big ? 14 : 10;
+    const th = big ? TOUCH_TRACK_H : SEEK_TRACK_H;
     const seek = { x: r.x, y: r.y, w: r.w, h: th };
     const frac = duration ? position / duration : 0;
     const track = wellFrame(p, seek, style.media.track, style.media.trackBorder);
@@ -371,9 +404,9 @@ export class Player {
         set: (value) => this.#playback.seek(value / duration),
       } },
     });
-    const ruler = { x: seek.x, y: seek.y + th + 3, w: seek.w, h: 8 };
+    const ruler = { x: seek.x, y: seek.y + th + SEEK_RULER_TOP, w: seek.w, h: 8 };
     for (let x = 0; x < ruler.w; x += 6) p.fill(ruler.x + x, ruler.y + (x % 30 ? 4 : 0), 1, x % 30 ? 4 : 8, C.dim);
-    const caption = { x: seek.x, y: ruler.y + 9, w: seek.w, h: 8 };
+    const caption = { x: seek.x, y: ruler.y + SEEK_CAPTION_TOP, w: seek.w, h: SEEK_CAPTION_H };
     const font = uiFont();
     p.text(font, caption.x, caption.y, timeText(position), C.text);
     p.text(font, caption.x + Math.floor((caption.w - textWidth(font, 'Position')) / 2), caption.y, 'Position', C.dim);
@@ -382,11 +415,10 @@ export class Player {
     return caption.y + caption.h;
   }
 
-  // The key bar at the bottom of r: as many rows of 16 px as keyRows asks for, every name whole. Returns the y 4 px
-  // above it, where the layout above ends.
+  // The command rows sit at the bottom of r. Return the y above them where the layout above ends.
   keys(p, hits, r) {
     const cells = this.cells();
-    const h = keyRows(cells, r.w) * CONTROL_ROW - CONTROL_GAP;
+    const h = playerCommandRows(cells.length, r.w) * CONTROL_ROW - CONTROL_GAP;
     const bar = { x: r.x, y: r.y + r.h - h, w: r.w, h };
     keyBar(p, hits, bar, cells, this.ws.drawHeld, true);
     return bar.y - PAD;
@@ -395,12 +427,13 @@ export class Player {
   // Audio layout: the transport, then the playlist of the folder, then the key bar.
   drawAudio(p, r, hits) {
     const bottom = this.keys(p, hits, r);
-    const end = this.transport(p, hits, r);
-    this.playlist(p, hits, { x: r.x, y: end + 6, w: r.w, h: Math.max(0, bottom - (end + 6)) });
+    const { rows, maxHeight } = this.audioLayout(bottom - r.y);
+    const y = this.transport(p, hits, r, maxHeight) + TRANSPORT_GAP;
+    this.playlist(p, hits, { x: r.x, y, w: r.w, h: Math.max(0, bottom - y) }, rows);
   }
 
   // A row: its number, `Artist - Title` once its download is under way, its load bar, its length.
-  playlist(p, hits, r) {
+  playlist(p, hits, r, rows) {
     const { wellBorder, currentRow, currentInk, fullWidthHighlight } = style.media;
     const font = uiFont();
     r = wellFrame(p, r, C.cb, wellBorder);
@@ -410,12 +443,11 @@ export class Player {
     const { height: headH, top: headTop } = font.lines.listHeader;
     p.fill(r.x, r.y, r.w, headH, C.csurf);
     const hy = r.y + headTop;
-    const { index, count, dir } = this.snapshot();
+    const { index, dir } = this.snapshot();
     p.text(font, r.x + 3, hy, fitText(font, `Playlist: ${folderName(dir)}`, lenX - 6 - (r.x + 3)), C.bright);
     p.text(font, lenX, hy, 'Len.', C.bright);
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < rows; i++) {
       const row = { x: r.x, y: r.y + headH + 1 + i * rowH, w: r.w - 14, h: rowH };
-      if (row.y + row.h > r.y + r.h) break;
       const { entry, tags, load, duration } = this.#playback.track(i);
       const current = i === index;
       const ink = current ? currentInk : null;
@@ -505,7 +537,7 @@ function nowWell(p, kind, state, { entry, tags, load }, r, { phone = false, bar 
     const compactHeight = (showMeta ? 2 : 1) * lineH + 4;
     const y = r.y + 2 + lineTop;
     const name = head.art ? head.name + ' | ' + head.art : head.name;
-    wellFrame(p, { ...r, h: compactHeight }, C.cb);
+    wellFrame(p, { ...r, h: compactHeight }, C.cb, style.media.wellBorder);
     p.text(font, tx, y, fitText(font, name, tw), C.ct);
     if (showMeta) p.text(font, tx, y + lineH, metaLines(kind, state, entry.name, font, tw, false, true)[0], C.cs);
     return compactHeight;

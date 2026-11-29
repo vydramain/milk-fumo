@@ -114,8 +114,8 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 
 <script type="module">
 import { NET, params } from '../design-system/net.js';
-import { C, theme, setTheme } from '../../site/js/theme.js';
-import { win55FontReady } from '../../site/js/font.js';
+import { C, setTheme } from '../../site/js/theme.js';
+import { uiFont, win55FontReady } from '../../site/js/font.js';
 import { Paint } from '../../site/js/paint.js';
 import { view } from '../../site/js/view.js';
 import { P, ERRORS, LINK_LINES } from '../../site/js/texts.js';
@@ -254,7 +254,7 @@ stage('s-stub', 'The 404 turned (iPhone 15): the same, the well wider.', null, P
 stage('s-link-net', 'A link to a name that is not on the server: the Pocket asks for it and draws the 404 screen.', null, PHONE.w, 440, { link: 'music/track_09.mp3' });
 stage('s-link-net', 'A link into a folder that cannot be listed: the 403 screen.', null, PHONE.w, 440, { link: 'locked/x.mp3' });
 win55FontReady.then((loaded) => {
-  if (loaded && theme === 'win-55') for (const draw of draws) draw();
+  if (loaded && uiFont().family) for (const draw of draws) draw();
 });
 </script>
 </body>

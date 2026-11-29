@@ -39,7 +39,7 @@ export const KEY_CELL_MIN = 34;
 // The narrowest key bar of n cells, 2 px apart.
 export const keyBarMin = (n) => n * KEY_CELL_MIN + CONTROL_GAP * (n - 1);
 
-// The player and video widths are kept; their key bars (7 and 9 cells) now wrap into rows (widgets.js keyRows).
+// The player and video widths are kept; their key bars (7 and 9 cells) now wrap into rows (media.js: playerCommandRows).
 const PLAYER_W = keyBarMin(8);   // 286
 const VIDEO_W = keyBarMin(9);    // 322
 

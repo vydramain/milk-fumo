@@ -7,14 +7,14 @@ import {
 import * as L from './layout.js';
 import { C, style, theme } from './theme.js';
 import { RV, uiFont, fitText } from './font.js';
-import { Hits, box, commandBar, drawPressedHit, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel } from './widgets.js';
+import { Hits, box, commandBar, drawPressedHit, NO_KEYS, errorScreen, titleBackdrop, titleLabel } from './widgets.js';
 import { ENV_CELLS, PLAYER_KEYS, T, TUTORIAL_ACTIONS, ERRORS, LINK_LINES } from './texts.js';
 import { rasterRect, replaceAddress, view } from './view.js';
 import { HOME_NOTE } from './config.js';
 import { setOf, list, kindOf, resolveLink } from './catalog.js';
 import { PmcPane } from './pmc.js';
 import { NoteBody } from './note.js';
-import { Player } from './media.js';
+import { Player, playerCommandRows } from './media.js';
 import { ImageView } from './image.js';
 import { AppPane } from './app.js';
 
@@ -331,7 +331,7 @@ export class Workspace {
   }
 
   panelRect() {
-    const rows = this.fullVideo ? keyRows(this.fullVideo.cells(), this.screen.w - 2 * PANEL_INSET) : 1;
+    const rows = this.fullVideo ? playerCommandRows(this.fullVideo.cells().length, this.screen.w - 2 * PANEL_INSET) : 1;
     const h = PANEL_H + CONTROL_ROW * (rows - 1);
     return { x: 0, y: this.screen.h - h, w: this.screen.w, h };
   }

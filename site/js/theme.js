@@ -89,15 +89,15 @@ const DEFAULT_STYLE = {
     loadingFill: DEFAULT.sel, doneFill: DEFAULT.sel, dither: true,
     loadingInk: DEFAULT.dark, doneInk: DEFAULT.dark, errorInk: DEFAULT.bright,
   },
-  keyBar: { padding: 10, clip: false, labelEndInset: 0 },
+  keyBar: { clip: false, labelEndInset: 0 },
   message: { fitWidth: false, bodyBorder: 0, titleEndInset: null, clipHint: false },
   media: {
     wellBorder: 0, videoLabel: DEFAULT.cov, track: DEFAULT.inset, trackBorder: 1, volumeDither: true,
-    fitPocketAudio: false, currentRow: DEFAULT.cur, currentInk: null, fullWidthHighlight: false,
+    currentRow: DEFAULT.cur, currentInk: null, fullWidthHighlight: false,
   },
   catalog: {
     selectionInk: DEFAULT.dark, idleCursor: DEFAULT.lo, idleCursorInk: null, trimColumn: false,
-    viewButton: 'fixed-label', launcher: 'keycap', statusFill: null, statusBorder: 1, statusInk: DEFAULT.text,
+    launcherKeycap: true, statusFill: null, statusBorder: 1, statusInk: DEFAULT.text,
   },
   keyboard: { ink: DEFAULT.cov, appInk: DEFAULT.sel },
   markdown: { link: DEFAULT.bright, underlineTop: 9, headingRule: 'dither', code: DEFAULT.cb, nextAction: DEFAULT.inset },
@@ -127,11 +127,11 @@ const WIN55_STYLE = {
     loadingFill: WIN55.sel, doneFill: '#00AA00', dither: false, // CGA green from the Win-55 progress demo.
     loadingInk: WIN55.hi, doneInk: WIN55.text, errorInk: WIN55.red,
   },
-  keyBar: { padding: 12, clip: true, labelEndInset: 2 },
+  keyBar: { clip: true, labelEndInset: 2 },
   message: { fitWidth: true, bodyBorder: 2, titleEndInset: 26, clipHint: true },
   media: {
     wellBorder: 2, videoLabel: WIN55.text, track: WIN55.track, trackBorder: 2, volumeDither: false,
-    fitPocketAudio: true, currentRow: WIN55.sel, currentInk: WIN55.hi, fullWidthHighlight: true,
+    currentRow: WIN55.sel, currentInk: WIN55.hi, fullWidthHighlight: true,
   },
   catalog: {
     selectionInk: WIN55.hi, idleCursor: WIN55.cur, idleCursorInk: WIN55.text, trimColumn: true,
@@ -146,7 +146,7 @@ const WIN55_STYLE = {
         image: '#55FF55', video: '#FF66FF', note: WIN55.hi, other: WIN55.yellow,
       },
     },
-    viewButton: 'standard', launcher: 'button', statusFill: WIN55.inset, statusBorder: 2, statusInk: WIN55.dim,
+    launcherKeycap: false, statusFill: WIN55.inset, statusBorder: 2, statusInk: WIN55.dim,
   },
   keyboard: { ink: WIN55.cov, appInk: WIN55.sel },
   markdown: { link: WIN55.blue, underlineTop: null, headingRule: 'line', code: WIN55.win, nextAction: WIN55.cur },

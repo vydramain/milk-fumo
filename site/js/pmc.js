@@ -265,18 +265,14 @@ export class PmcPane {
     const panel = this.panels[this.act];
     const font = uiFont();
     const quick = !!this.quick;
-    const view = { x: bar.x + bar.w - 36, y: bar.y + 1, w: 36, h: 14 };
-    const field = { x: bar.x, y: bar.y + 1, w: view.x - bar.x - 4, h: 14 };
+    const label = 'View';
+    const [leading, view] = splitRight({ ...bar, y: bar.y + 1, h: 14 },
+      textWidth(font, label) + 2 * FIELD_TEXT_INSET);
+    const field = { ...leading, w: leading.w - 4 };
     box(p, field, false, C.inset, 2);
     const path = '/' + panel.dir + (panel.dir ? '/' : '');
     p.text(font, field.x + 4, field.y + style.fieldTextTop, fitText(font, path, field.w - 8), C.bright);
-    if (style.catalog.viewButton === 'standard') {
-      button(p, hits, view, 'View', { pressed: quick, click: () => this.f3() });
-    } else {
-      box(p, view, !quick, quick ? C.inset : C.btn, 2);
-      p.text(font, view.x + 6, view.y + 3, 'View', quick ? C.bright : C.text);
-      hits.add(view, { click: () => this.f3(), accessible: { id: 'View', label: 'View', pressed: quick } });
-    }
+    button(p, hits, view, label, { pressed: quick, click: () => this.f3() });
   }
 
   panel(p, hits, idx, r, focused) {

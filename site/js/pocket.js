@@ -4,13 +4,13 @@
 import { C, style, theme, catalogMarkerInk } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText, wrapText } from './font.js';
 import {
-  Hits, box, button, drawPressedHit, wellFrame, keyBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab, tabWidth,
+  Hits, box, button, drawPressedHit, wellFrame, keyBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab, tabWidth, catalogLauncher,
 } from './widgets.js';
 import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, MSG_H, TILE_BORDER, TITLE_LABEL_PAD } from './metrics.js';
 import { centeredY, contentRect, equalCellGap, rowCell, splitRight, tabsRect, titleRect } from './layout.js';
 import { FolderState, KIND, kindOf, setOf, formatSize, isApp, resolveLink } from './catalog.js';
 import { NoteBody } from './note.js';
-import { Player } from './media.js';
+import { Player, TRANSPORT_GAP } from './media.js';
 import { ImageView } from './image.js';
 import { AppPane } from './app.js';
 import { HOME_NOTE, START_DIR } from './config.js';
@@ -501,8 +501,7 @@ export class Pocket {
   tabStrip(p, hits, r) {
     const cell = { x: r.x + r.w - 44, y: r.y, w: 44, h: r.h };
     const cellHit = { x: cell.x - 2, y: cell.y - 4, w: cell.w + 4, h: cell.h + 6 };
-    // The sunken look of each tappable thing, found by its hit rectangle: a pressed tab or the ppmc cell is drawn
-    // sunken by its own shape, not by its (larger) hit rectangle.
+    // Each pressed tab is redrawn in its visible shape within its larger hit area.
     this.shapes = [];
     let x = r.x + 2;
     // Too many tabs for the strip: all get the same narrower width and a cut name, so every tile keeps a tab.
@@ -538,29 +537,18 @@ export class Pocket {
       x = nextX;
     }
     const here = this.active === 'pmc';
-    const launcherButton = style.catalog.launcher === 'button';
-    if (launcherButton) button(p, hits, cell, P.ppmc, { pressed: here });
-    else {
-      box(p, cell, !here, here ? C.inset : C.btn, 1);
-      p.fill(cell.x + 3, cell.y + 2, textWidth(RV, P.ppmc) + 6, 10, C.dark);
-      p.text(RV, cell.x + 6, cell.y + 3, P.ppmc, here ? C.dim : this.progress.has('open') ? C.bright : C.sel);
-    }
-    if (!here) {
-      hits.add(cellHit, {
-        click: () => {
-          // From the stub: it goes, pmc opens at the root as the only tile.
-          if (this.stub) { this.stub = null; this.changeDir(START_DIR); }
-          this.open('pmc');
-          this.progress.add('open');
-          this.msg = P.pmcHint;
-        },
-        accessible: this.tiles.includes('pmc') ? undefined : { id: 'open-pmc', label: 'Open ' + P.ppmc },
-      });
-      this.shapes.push({ r: cellHit, sunk: (q) => {
-        if (launcherButton) button(q, hits, cell, P.ppmc, { pressed: true });
-        else q.bevel(cell, 2, false);
-      } });
-    }
+    catalogLauncher(p, hits, cell, cellHit, P.ppmc, {
+      active: here,
+      opened: this.progress.has('open'),
+      click: here ? undefined : () => {
+        // From the stub: it goes, pmc opens at the root as the only tile.
+        if (this.stub) { this.stub = null; this.changeDir(START_DIR); }
+        this.open('pmc');
+        this.progress.add('open');
+        this.msg = P.pmcHint;
+      },
+      accessible: this.tiles.includes('pmc') ? undefined : { id: 'open-pmc', label: 'Open ' + P.ppmc },
+    });
   }
 
   // The key bars, SLOTS a row, null for an empty slot. The key is a symbol: a phone has no keyboard.
@@ -676,16 +664,12 @@ export class Pocket {
 
   // The phone's now-playing well and Position slider sit above the playlist or fitted video frame.
   drawMedia(p, hits, r, pl) {
-    const font = uiFont();
-    const { listHeader, listRow } = font.lines;
-    // Reserve 46 px for the Position slider and its margins, then the playlist header, two rows, frame and separator.
-    const playlistH = listHeader.height + 2 * listRow.height + 5;
-    const maxHeight = style.media.fitPocketAudio && pl.kind === 'audio' ? r.h - 46 - playlistH : Infinity;
-    const h = pl.nowPlaying(p, r, { phone: true, maxHeight });
-    const below = pl.seekBar(p, hits, { x: r.x + 2, y: r.y + h + 6, w: r.w - 4 }, true);
-    const y = below + 6;
+    const audio = pl.kind === 'audio' ? pl.audioLayout(r.h, true) : null;
+    const h = pl.nowPlaying(p, r, { phone: true, maxHeight: audio?.maxHeight });
+    const below = pl.seekBar(p, hits, { x: r.x + 2, y: r.y + h + TRANSPORT_GAP, w: r.w - 4 }, true);
+    const y = below + TRANSPORT_GAP;
     const rest = { x: r.x, y, w: r.w, h: Math.max(0, r.y + r.h - y) };
-    if (pl.kind === 'audio') { pl.playlist(p, hits, rest); return; }
+    if (audio) { pl.playlist(p, hits, rest, audio.rows); return; }
     const frame = wellFrame(p, rest, C.crust, style.media.wellBorder);
     return frame.h > 0 ? frame : null;
   }

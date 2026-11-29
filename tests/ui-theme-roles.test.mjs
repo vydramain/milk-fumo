@@ -17,6 +17,20 @@ test('rendering decisions use theme parameters instead of comparing theme names'
   assert.deepEqual(comparisons.flat(), [], 'drawing and layout should consume theme parameters');
 });
 
+test('screen composition leaves catalog control variants to widgets and owns Pocket audio fit', async () => {
+  const screens = new URL('../site/js/', import.meta.url);
+  const decisions = [
+    ['pmc.js', /\bstyle\.catalog\.viewButton\b/, 'View uses one screen-level control'],
+    ['pocket.js', /\bstyle\.catalog\.launcher\b/, 'ppmc uses one screen-level launcher'],
+    ['pocket.js', /\bstyle\.media\.fitPocketAudio\b/, 'Pocket reserves playlist space in either theme'],
+  ];
+  const remaining = await Promise.all(decisions.map(async ([file, declaration, expectation]) => {
+    const source = await readFile(new URL(file, screens), 'utf8');
+    return declaration.test(source) ? file + ': ' + expectation : null;
+  }));
+  assert.deepEqual(remaining.filter(Boolean), [], 'screen composition still reads theme switches');
+});
+
 test('theme hierarchy in comparable Desktop and Pocket Canvas frames', { timeout: 30000 }, async (t) => {
   const chromium = process.env.CHROMIUM || 'chromium';
   try {

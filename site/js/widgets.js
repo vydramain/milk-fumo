@@ -208,6 +208,22 @@ export function button(p, hits, r, label, { color = C.text, click, id = label, p
   if (click) hits.add(r, { click, accessible, drawPressed: redrawPressed ? (q) => draw(q, true) : undefined });
 }
 
+// Pocket's catalog launcher uses the same touch target with either face.
+export function catalogLauncher(p, hits, r, hitRect, label, { active, opened, click, accessible }) {
+  const { launcherKeycap } = style.catalog;
+  const drawButton = (q, pressed) => button(q, hits, r, label, { pressed });
+  if (launcherKeycap) {
+    box(p, r, !active, active ? C.inset : C.btn, 1);
+    p.fill(r.x + 3, r.y + 2, textWidth(RV, label) + 6, 10, C.dark);
+    p.text(RV, r.x + 6, r.y + 3, label, active ? C.dim : opened ? C.bright : C.sel);
+  } else drawButton(p, active);
+  if (click) hits.add(hitRect, {
+    click,
+    accessible,
+    drawPressed: launcherKeycap ? (q) => q.bevel(r, 2, false) : (q) => drawButton(q, true),
+  });
+}
+
 // A row of Desktop commands, with enough width for each caption and shortcut where space permits.
 export function commandBar(p, hits, row, cells) {
   const font = uiFont();
@@ -355,27 +371,11 @@ export function loadBar(p, x, y, load, h = LOAD_H) {
 // An unfocused tile has no held keys.
 export const NO_KEYS = Object.freeze(new Set());
 
-// The fewest rows in which every cell holds its key and its whole name (`wide`, when a cell has one, is the longest
-// name it may switch to, so the rows stay put when it does).
-export function keyRows(cells, w) {
-  const n = cells.length;
-  const font = uiFont();
-  const { padding } = style.keyBar;
-  const need = Math.max(...cells.map((k) =>
-    textWidth(font, k.key) + Math.max(textWidth(font, k.label), textWidth(font, k.wide || k.label)) + padding));
-  for (let rows = 1; rows < n; rows++) {
-    const cols = Math.ceil(n / rows);
-    if (w >= cols * need + CONTROL_GAP * (cols - 1)) return rows;
-  }
-  return n;
-}
-
-// `whole`: the player's bar, sized by keyRows, holds one or more rows with full labels.
-// Otherwise the bar holds one row, and a name that does not fit is cut to two letters.
-export function keyBar(p, hits, r, cells, held, whole = false) {
-  const rows = whole ? Math.max(1, Math.round((r.h + CONTROL_GAP) / CONTROL_ROW)) : 1;
+// The player supplies a height for its command rows. Other bars hold one row and abbreviate narrow labels.
+export function keyBar(p, hits, r, cells, held, wrapped = false) {
+  const rows = wrapped ? Math.max(1, Math.round((r.h + CONTROL_GAP) / CONTROL_ROW)) : 1;
   const cols = Math.ceil(cells.length / rows);
-  const ch = whole ? CONTROL_H : r.h;
+  const ch = wrapped ? CONTROL_H : r.h;
   // A cell sinks only with its own modifiers: a Shift cell with Shift held, any other without Shift; a plain code
   // without Ctrl (a Ctrl key is held as 'Ctrl+' + code). So the environment's Shift combinations sink no tile cell.
   const shift = held.has('ShiftLeft') || held.has('ShiftRight');
@@ -391,7 +391,7 @@ export function keyBar(p, hits, r, cells, held, whole = false) {
     const y = centeredY(cell, font.rows);
     box(p, cell, !down, down ? style.button.pressedFill ?? C.btn : C.btn, style.controlBorder);
     if (clip) p.clip(cell);
-    if (whole) {
+    if (wrapped) {
       const key = fitText(font, k.key, w - 12);
       const kw = textWidth(font, key);
       p.fill(cell.x + 3, cell.y + 2, kw + 4, 10, C.dark);

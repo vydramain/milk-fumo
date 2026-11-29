@@ -4,14 +4,14 @@
 import { C, style, theme, setTheme, catalogMarkerInk } from '../../site/js/theme.js';
 import * as M from '../../site/js/metrics.js';
 import { Paint } from '../../site/js/paint.js';
-import { RV, VGA, win55FontReady } from '../../site/js/font.js';
+import { RV, VGA, uiFont, win55FontReady } from '../../site/js/font.js';
 import { RV_FONT, VGA_9X16 } from '../../site/js/font_data.js';
-import { Hits, box, panelFrame, wellFrame, scrollbar, loadBar, keyBar, keyRows, footBar, messageScreen, errorScreen, NO_KEYS } from '../../site/js/widgets.js';
+import { Hits, box, panelFrame, wellFrame, scrollbar, loadBar, keyBar, footBar, messageScreen, errorScreen, NO_KEYS } from '../../site/js/widgets.js';
 import * as L from '../../site/js/layout.js';
 import { Workspace, LoadingBody, MessageBody } from '../../site/js/workspace.js';
 import { PmcPane } from '../../site/js/pmc.js';
 import { NoteBody } from '../../site/js/note.js';
-import { Player } from '../../site/js/media.js';
+import { Player, playerCommandRows } from '../../site/js/media.js';
 import { ImageView } from '../../site/js/image.js';
 import { AppPane } from '../../site/js/app.js';
 import { KIND, list, setOf, urlOf, linkPath, linkOf } from '../../site/js/catalog.js';
@@ -290,7 +290,7 @@ function cd(pmc, i, dir, name) {
 // The key bars of the tiles, with the keys that sink their cells. This is a copy of the cells the tiles build (the
 // labels come from texts.js, the codes are written here); the tiles' own bars are drawn on their stages under Tiles.
 const PLAYER_CELLS = [
-  { ...PLAYER_KEYS.prev, codes: ['KeyP'] }, { ...PLAYER_KEYS.play, wide: PLAYER_KEYS.pause.label, codes: ['Space'] },
+  { ...PLAYER_KEYS.prev, codes: ['KeyP'] }, { ...PLAYER_KEYS.play, codes: ['Space'] },
   { ...PLAYER_KEYS.stop, codes: ['KeyS'] }, { ...PLAYER_KEYS.next, codes: ['KeyN'] }, { ...PLAYER_KEYS.mute, codes: ['KeyM'] },
   { ...PLAYER_KEYS.seek, codes: ['ArrowRight', 'ArrowLeft'] }, { ...PLAYER_KEYS.volume, codes: ['ArrowUp', 'ArrowDown'] },
 ];
@@ -305,7 +305,7 @@ const BARS_OF = {
   App: [{ ...APP_KEYS.close, codes: ['KeyQ'] }, { ...APP_KEYS.restart, codes: ['Digit0'] }, { ...APP_KEYS.full, codes: ['KeyF'] }],
 };
 
-// The rows of the key-bar stage. The player and video bars are `whole`: their rows come from keyRows at the width, as in
+// The rows of the key-bar stage. The player and video bars are `whole`: their rows come from playerCommandRows, as in
 // the tiles (M9); the others stay one row, a name that does not fit cut to two letters. `keys` fixes the held keys.
 const KEYBAR_W = 700;
 const KEYBARS = [];
@@ -322,7 +322,7 @@ oneRow('held: Shift+0 (a Shift cell sinks only with Shift)', BARS_OF.App, new Se
 function sizeKeyBars() {
   for (const k of KEYBARS) {
     if (!k.whole) continue;
-    k.rows = keyRows(k.cells, k.w);
+    k.rows = playerCommandRows(k.cells.length, k.w);
     k.name = `${k.title}, ${k.w} px, ${k.rows} ${k.rows === 1 ? 'row' : 'rows'}`;
   }
   return 4 + KEYBARS.reduce((h, k) => h + 11 + (k.rows * 16 - 2) + 5, 0);
@@ -675,11 +675,7 @@ for (const el of document.querySelectorAll('[data-demo]')) {
 }
 
 win55FontReady.then((loaded) => {
-  if (loaded && theme === 'win-55') {
-    const keybars = stages.find((st) => st.el.dataset.demo === 'keybars');
-    if (keybars) keybars.h = sizeKeyBars();
-    redrawAll();
-  }
+  if (loaded && uiFont().family) redrawAll();
 });
 
 // Restart retains the stage scale, fixture network and selected theme.
