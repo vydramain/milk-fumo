@@ -9,12 +9,22 @@
 <style>
 html, body { margin: 0; height: 100%; background: #282E20; overflow: auto; }
 canvas { display: block; outline: none; }
+canvas:focus-visible { outline: 2px solid white; outline-offset: -2px; }
+#canvas-controls { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; }
+#canvas-controls input::-webkit-slider-thumb { appearance: none; }
+#canvas-controls input::-moz-range-thumb { opacity: 0; }
+#canvas-controls :focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 3px black;
+}
 /* The pocket version reads every drag itself; a desktop page larger than the window still scrolls by touch. */
 @media (hover: none) and (pointer: coarse) { canvas { touch-action: none; } }
 </style>
 </head>
 <body>
-<canvas id="screen" tabindex="0"></canvas>
+<div id="canvas-controls"></div>
+<canvas id="screen" tabindex="0" aria-label="Canvas workspace"></canvas>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

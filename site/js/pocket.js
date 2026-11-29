@@ -21,6 +21,7 @@ export const POCKET_W = 240;   // the layout width of a Pocket PC screen; the sc
 export const ROW = RV.lines.pocketListRow.height; // Default list row sized for touch
 export const BAR = CONTROL_ROW;
 export const SLOTS = 4;        // key-bar cells in a row; Back is always the last slot of the last row
+const POCKET_TABS = 'Pocket tabs';
 const KEYCOL = 64;             // the key column of the landscape layout
 const CATALOG_WELL_BORDER = 2;
 const DRAG = 4;                // layout pixels a finger moves before a tap is a drag
@@ -368,8 +369,16 @@ export class Pocket {
       p.fill(screen.x, screen.y, screen.w, screen.h, C.crust);
       if (video) {
         this.videoBounds = screen;
-        hits.add(screen, { click: () => this.fullscreen(false) });
-      } else this.appBounds = screen;
+        hits.add(screen, {
+          click: () => this.fullscreen(false),
+          accessible: { id: 'full-exit', label: 'Exit fullscreen' },
+        });
+      } else {
+        this.appBounds = screen;
+        hits.add(screen, { accessible: {
+          id: 'full-exit', label: 'Exit fullscreen', activate: () => this.fullscreen(false),
+        } });
+      }
       return;
     }
 
@@ -478,7 +487,7 @@ export class Pocket {
     if (this.toggleTheme) {
       const [leading, control] = splitRight(beforeClock, textWidth(RV, T.theme.default) + 2 * FIELD_TEXT_INSET);
       title = leading;
-      button(p, this.hits, control, T.theme[theme], { click: this.toggleTheme });
+      button(p, this.hits, control, T.theme[theme], { id: 'theme', click: this.toggleTheme });
     }
     const inset = TITLE_LABEL_PAD + CONTROL_GAP;
     titleLabel(p, r, this.title(), inset, title.w - inset - TITLE_LABEL_PAD);
@@ -516,11 +525,14 @@ export class Pocket {
         const offset = rows[row] - tab.x;
         return (i === 0 || px >= rows[row]) && (last || px < nextX + offset);
       });
-      hits.add(hit, { click: () => {
-        if (id !== this.active) this.progress.add('switch');
-        this.activate(id);
-        this.msg = '';
-      } }, contains);
+      hits.add(hit, {
+        click: () => {
+          if (id !== this.active) this.progress.add('switch');
+          this.activate(id);
+          this.msg = '';
+        },
+        accessible: { id: 'tab:' + id, label: names[i], group: POCKET_TABS, selected: active },
+      }, contains);
       this.shapes.push({ r: hit, sunk: (q) => tileTab(q, tab, names[i], active, true) });
       x = nextX;
     }
@@ -533,13 +545,16 @@ export class Pocket {
       p.text(RV, cell.x + 6, cell.y + 3, P.ppmc, here ? C.dim : this.progress.has('open') ? C.bright : C.sel);
     }
     if (!here) {
-      hits.add(cellHit, { click: () => {
-        // From the stub: it goes, pmc opens at the root as the only tile.
-        if (this.stub) { this.stub = null; this.changeDir(START_DIR); }
-        this.open('pmc');
-        this.progress.add('open');
-        this.msg = P.pmcHint;
-      } });
+      hits.add(cellHit, {
+        click: () => {
+          // From the stub: it goes, pmc opens at the root as the only tile.
+          if (this.stub) { this.stub = null; this.changeDir(START_DIR); }
+          this.open('pmc');
+          this.progress.add('open');
+          this.msg = P.pmcHint;
+        },
+        accessible: this.tiles.includes('pmc') ? undefined : { id: 'open-pmc', label: 'Open ' + P.ppmc },
+      });
       this.shapes.push({ r: cellHit, sunk: (q) => {
         if (launcherButton) button(q, hits, cell, P.ppmc, { on: true });
         else q.bevel(cell, 2, false);
@@ -551,7 +566,7 @@ export class Pocket {
   // No volume and no seek cells: the phone has volume buttons, and the position slider seeks under the finger.
   // The players put their transport keys above Mute, Full (video) and Back.
   keysOf(id) {
-    const c = (key, label, click) => ({ key, label, codes: [], click: () => { click(); this.requestDraw(); } });
+    const c = (key, label, click, id = label) => ({ key, label, id, codes: [], click: () => { click(); this.requestDraw(); } });
     const BACK = c('<', 'Back', () => this.back());
     if (id === 'pmc') {
       const cur = () => this.rows()[this.pmc.cursor];
@@ -561,11 +576,11 @@ export class Pocket {
     if ((id === 'Player' || id === 'Video') && this.players[id === 'Player' ? 'audio' : 'video']) {
       const pl = this.players[id === 'Player' ? 'audio' : 'video'];
       const { muted, playing } = pl.snapshot();
-      const mute = c('M', muted ? 'Unmute' : 'Mute', () => pl.toggleMute());
+      const mute = c('M', muted ? 'Unmute' : 'Mute', () => pl.toggleMute(), 'mute');
       const full = id === 'Video' ? c('F', 'Full', () => this.fullscreen(true)) : null;
       return [
         c('|<', 'Prev', () => pl.step(-1)),
-        c(playing ? '|' : '>', playing ? 'Pause' : 'Play', () => pl.toggle()),
+        c(playing ? '|' : '>', playing ? 'Pause' : 'Play', () => pl.toggle(), 'play'),
         c('[]', 'Stop', () => pl.stop()),
         c('>|', 'Next', () => pl.step(1)),
         mute, full, null, BACK,
@@ -620,10 +635,14 @@ export class Pocket {
       const size = e.up ? 'UP--DIR' : e.dir ? 'SUB-DIR' : formatSize(e.size);
       p.text(font, sizeX, y, style.catalog.trimColumn ? fitText(font, size, 6 * 7) : size, ink || (e.dir || e.up ? C.dim : C.text));
       // A tap on a row puts the cursor there; a tap on the cursor opens it.
-      hits.add(row, { click: () => {
-        if (cur) this.openRow(e);
-        else { pm.cursor = n; this.msg = P.again(e.name); }
-      } });
+      const label = e.up ? 'Parent folder' : e.dir && !isApp(e.name) ? e.name + '/' : e.name;
+      hits.add(row, {
+        click: () => {
+          if (cur) this.openRow(e);
+          else { pm.cursor = n; this.msg = P.again(e.name); }
+        },
+        accessible: { id: 'row:' + pm.dir + '/' + e.name, label, current: cur },
+      });
     }
     // Under the rows drawn: under `..` while a folder loads or fails.
     const listY = well.y + headH + (all.length - top) * rowH;

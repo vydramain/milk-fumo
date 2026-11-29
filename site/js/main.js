@@ -7,7 +7,7 @@ import { messageScreen } from './widgets.js';
 import { T, ERRORS } from './texts.js';
 import { linkPath } from './catalog.js';
 import { SCREEN_MIN, VIEWPORT_MIN } from './metrics.js';
-import { view } from './view.js';
+import { placeOverlay, view } from './view.js';
 import { theme, setTheme } from './theme.js';
 import { uiFont, win55FontReady } from './font.js';
 
@@ -15,7 +15,11 @@ import { uiFont, win55FontReady } from './font.js';
 // that changes its primary input keeps its mode until the page is reloaded.
 const MOBILE = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const canvas = document.getElementById('screen');
+if (MOBILE) canvas.tabIndex = -1;
 const ctx = canvas.getContext('2d');
+const controls = document.getElementById('canvas-controls');
+const controlNodes = new Map();
+const tabLists = new Map();
 let ws = null;
 let pocket = null;
 let queued = false;
@@ -66,6 +70,7 @@ function draw() {
     const layout = pocket.prepareFrame(L.w, L.h);
     pocket.render(p, L.w, L.h, p.bounds(), layout);
     pocket.applyOverlays();
+    syncControls(pocket.hits.list);
     if (pocket.animated()) requestDraw();
     return;
   }
@@ -79,10 +84,138 @@ function draw() {
   if (small) messageScreen(new Paint(ctx, 1), size, T.tooSmallTitle, [`${T.tooSmallNeeds} ${SCREEN_MIN.w}×${SCREEN_MIN.h}`, `${T.tooSmallNow} ${screen.width}×${screen.height}`, T.tooSmallHint]);
   else ws.render(new Paint(ctx, view.ui), Math.floor(size.w / view.ui), Math.floor(size.h / view.ui));
   ws.applyOverlays(!small);
+  syncControls(small ? [] : ws.hits.list);
   if (!small && ws.animated()) requestDraw();
   const cursor = ws.cursorHidden() ? 'none' : '';
   if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
 }
+
+// The transparent controls follow the Canvas hit rectangles so a keyboard focus ring lands on the painted control.
+function syncControls(hits) {
+  if (!controls) return;
+  const focused = document.activeElement;
+  const hadFocus = controls.contains(focused);
+  const seen = new Set();
+  const groups = new Map();
+  const standalone = [];
+  for (const hit of hits) {
+    const a = hit.accessible;
+    if (!a) continue;
+    seen.add(a.id);
+    let node = controlNodes.get(a.id);
+    if (!node) {
+      const element = document.createElement(a.href ? 'a' : a.range ? 'input' : 'button');
+      if (!a.href) element.type = a.range ? 'range' : 'button';
+      element.style.cssText = 'position:absolute;margin:0;border:0;padding:0;background:transparent;color:transparent;';
+      if (a.range) element.style.appearance = 'none';
+      node = { element };
+      element.addEventListener(a.range ? 'input' : 'click', (event) => {
+        const { r, on, accessible } = node.hit;
+        if (accessible.href) event.preventDefault();
+        const wasFull = ws?.fullVideo;
+        if (ws) ws.prepareActivation(r.x + r.w / 2, r.y + r.h / 2);
+        if (accessible.range) accessible.range.set(element.valueAsNumber);
+        else (accessible.activate || on.click)();
+        if (ws?.fullVideo && !wasFull) ws.showPanel();
+        target().requestDraw();
+      });
+      controlNodes.set(a.id, node);
+    }
+    node.hit = hit;
+    const element = node.element;
+    setAttribute(element, 'aria-label', a.label);
+    if (a.href) setAttribute(element, 'href', a.href);
+    placeOverlay(element.style, hit.r);
+    if (a.pressed !== undefined) setAttribute(element, 'aria-pressed', String(a.pressed));
+    if (a.current !== undefined) setAttribute(element, 'aria-current', String(a.current));
+    if (a.range) {
+      const { max, step, value, text } = a.range;
+      setAttribute(element, 'max', String(max));
+      setAttribute(element, 'step', String(step));
+      if (element.valueAsNumber !== value) element.valueAsNumber = value;
+      setAttribute(element, 'aria-valuetext', text);
+      element.disabled = max === 0;
+    }
+    if (a.group !== undefined) {
+      setAttribute(element, 'role', 'tab');
+      setAttribute(element, 'aria-selected', String(a.selected));
+      const tabIndex = a.selected ? 0 : -1;
+      if (element.tabIndex !== tabIndex) element.tabIndex = tabIndex;
+      if (!groups.has(a.group)) groups.set(a.group, []);
+      groups.get(a.group).push(element);
+    } else standalone.push(element);
+  }
+
+  let fallbackId;
+  for (const [id, node] of controlNodes) {
+    if (seen.has(id)) continue;
+    if (node.element === focused) fallbackId = node.hit.accessible.fallback;
+    node.element.remove();
+    controlNodes.delete(id);
+  }
+
+  const lists = [];
+  for (const [id, tabs] of groups) {
+    let list = tabLists.get(id);
+    if (!list) {
+      list = document.createElement('div');
+      list.setAttribute('role', 'tablist');
+      list.setAttribute('aria-label', 'Tiles');
+      tabLists.set(id, list);
+    }
+    orderChildren(list, tabs);
+    lists.push(list);
+  }
+  for (const [id, list] of tabLists) {
+    if (groups.has(id)) continue;
+    list.remove();
+    tabLists.delete(id);
+  }
+  orderChildren(controls, [...lists, ...standalone]);
+  if (hadFocus && document.activeElement !== focused) {
+    const activeTab = controlNodes.get('tab:' + (ws?.focus ?? pocket?.active))?.element;
+    const fallback = controlNodes.get(fallbackId)?.element;
+    const next = controls.contains(focused) ? focused
+      : fallback ?? activeTab ?? lists[0]?.querySelector('[aria-selected="true"]') ?? standalone[0];
+    next?.focus({ preventScroll: true });
+  }
+}
+
+function orderChildren(parent, children) {
+  let at = parent.firstElementChild;
+  for (const child of children) {
+    if (child !== at) parent.insertBefore(child, at);
+    at = child.nextElementSibling;
+  }
+}
+
+function setAttribute(element, name, value) {
+  if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+}
+
+function focusFullPanel(focused) {
+  if (!ws) return;
+  ws.panelFocused = focused;
+  if (ws.fullVideo) requestDraw();
+}
+
+controls?.addEventListener('focusin', () => focusFullPanel(true));
+controls?.addEventListener('focusout', (e) => focusFullPanel(controls.contains(e.relatedTarget)));
+
+controls?.addEventListener('keydown', (e) => {
+  if (e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || e.target.getAttribute('role') !== 'tab') return;
+  const tabs = [...e.target.parentElement.children];
+  const i = tabs.indexOf(e.target);
+  let next;
+  if (e.key === 'ArrowLeft') next = tabs[(i + tabs.length - 1) % tabs.length];
+  else if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+  else if (e.key === 'Home') next = tabs[0];
+  else if (e.key === 'End') next = tabs.at(-1);
+  if (!next) return;
+  e.preventDefault();
+  next.focus();
+  next.click();
+});
 
 function requestDraw() {
   if (queued) return;
@@ -142,7 +275,12 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
-  if (screenTooSmall() || MOBILE) return;
+  if (screenTooSmall() || MOBILE || e.defaultPrevented) return;
+  if (e.code === 'Tab') {
+    if (ws.fullVideo) ws.showPanel();
+    if (e.target !== canvas || e.shiftKey) return;
+  }
+  if (controls?.contains(e.target) && !e.shiftKey && !ws.mode) return;
   // A Ctrl combination is held as 'Ctrl+' + code too, for the cells of Ctrl keys.
   const codes = e.ctrlKey ? [e.code, 'Ctrl+' + e.code] : [e.code];
   if (codes.some((c) => !ws.held.has(c))) { codes.forEach((c) => ws.held.add(c)); requestDraw(); }

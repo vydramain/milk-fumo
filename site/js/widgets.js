@@ -9,7 +9,7 @@ import { intersectRects, rasterRect, view } from './view.js';
 
 // The hits of one frame. A later hit is on top of an earlier one, so a widget is added after its container.
 export class Hits {
-  constructor() { this.list = []; this.clips = []; }
+  constructor() { this.list = []; this.clips = []; this.scope = ''; }
 
   // Like the canvas clip stack, each clip is restricted by all clips already in effect.
   clip(r) {
@@ -30,7 +30,16 @@ export class Hits {
       r = { x: snappedX, y: snappedY, w: (left + width) / scale - snappedX, h: (top + height) / scale - snappedY };
     }
     if (r.w <= 0 || r.h <= 0) return;
-    this.list.push({ r, on, contains });
+    const hit = { r, on, contains };
+    if (on.accessible) {
+      const { id, group, fallback } = on.accessible;
+      hit.accessible = {
+        ...on.accessible,
+        id: group === undefined ? this.scope + ':' + id : id,
+        fallback: fallback && this.scope + ':' + fallback,
+      };
+    }
+    this.list.push(hit);
   }
 
   // The topmost hit under a point, optionally requiring the handler `key`.
@@ -177,7 +186,8 @@ export function centerText(font, r, s, scale = 1) {
 }
 
 // A button: a raised box with a label. `on` makes it pressed.
-export function button(p, hits, r, label, { on = false, color = C.text, click } = {}) {
+export function button(p, hits, r, label, { on = false, color = C.text, click, id = label, pressed } = {}) {
+  const accessible = { id, label, pressed };
   const { pressedFill, pressOffset, trimLabel, redrawPressed } = style.button;
   box(p, r, !on, on ? pressedFill ?? C.btn : C.btn, 2);
   const font = uiFont();
@@ -185,7 +195,7 @@ export function button(p, hits, r, label, { on = false, color = C.text, click } 
   const at = centerText(font, r, label);
   const offset = on ? pressOffset : 0;
   p.text(font, at.x + offset, at.y + offset, label, on ? C.bright : color);
-  if (click) hits.add(r, { click, drawPressed: redrawPressed ? (q) => button(q, hits, r, label, { on: true, color }) : undefined });
+  if (click) hits.add(r, { click, accessible, drawPressed: redrawPressed ? (q) => button(q, hits, r, label, { on: true, color }) : undefined });
 }
 
 // A scroll bar at the right of a rectangle: arrows at both ends, a dithered track, a thumb.
@@ -360,7 +370,9 @@ export function keyBar(p, hits, r, cells, held, whole = false) {
       p.text(font, nx, y, fitText(font, label, cell.x + w - nx - 2), C.text);
     }
     if (clip) p.unclip();
-    if (k.click) hits.add(cell, { click: k.click });
+    if (k.click) hits.add(cell, {
+      click: k.click, accessible: { id: 'key:' + (k.id ?? k.key), label: k.accessibleLabel ?? k.label, pressed: k.pressed },
+    });
   });
 }
 

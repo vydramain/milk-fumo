@@ -84,6 +84,7 @@ export class Workspace {
     this.area = { x: PAD, y: PAD, w: 0, h: 0 };
     this.appBounds = new Map();
     this.fullVideo = null;     // the video Player shown alone in the browser's fullscreen
+    this.panelFocused = false; // a keyboard user keeps the fullscreen commands visible
     this.panelUntil = 0;       // Date.now() before which the fullscreen panel shows
     this.point = null;         // the pointer's last position, for the panel
     this.screen = { w: 0, h: 0 };
@@ -349,10 +350,10 @@ export class Workspace {
     return { x: 0, y: this.screen.h - h, w: this.screen.w, h };
   }
 
-  // The panel shows for 3 s after a move or a player key, and stays while the pointer is over it.
+  // The panel stays visible while it has keyboard focus or the pointer is over it.
   panelShown(now = Date.now()) {
     const r = this.panelRect(), q = this.point;
-    return now < this.panelUntil || (!!q && q.x >= r.x && q.y >= r.y && q.x < r.x + r.w && q.y < r.y + r.h);
+    return this.panelFocused || now < this.panelUntil || (!!q && q.x >= r.x && q.y >= r.y && q.x < r.x + r.w && q.y < r.y + r.h);
   }
 
   // The cursor hides with the panel, only in fullscreen.
@@ -621,11 +622,15 @@ export class Workspace {
   // A press inside a tile focuses it first, whatever widget of the tile takes the press; a border or the bars focus
   // nothing. Then the press goes to the topmost widget under the point: its press handler starts a drag, or its
   // click runs at once. A press anywhere also ends a resize or move mode.
-  pointerDown(x, y) {
-    if (this.mode) this.mode = null;
+  prepareActivation(x, y) {
+    this.mode = null;
     this.msg = '';
-    const tile = this.tiles.find(({ r }) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
+    const tile = this.tiles.find(({ r }) => L.inside(r, x, y));
     if (tile) this.focusByUser(tile.id);
+  }
+
+  pointerDown(x, y) {
+    this.prepareActivation(x, y);
     const top = this.hits.at(x, y);
     if (top && top.on.press) this.drag = normalizeDrag(top.on.press(x, y));
     else if (top && top.on.click) { this.pressed = top.r; top.on.click(x, y); }
@@ -728,7 +733,12 @@ export class Workspace {
     const frame = p.bounds();
     p.fill(frame.x, frame.y, frame.w, frame.h, C.crust);
     v.drawFrame(p, frame);
-    if (!this.panelShown()) return;
+    if (!this.panelShown()) {
+      this.hits.add(frame, { accessible: {
+        id: 'key:Shift+F', label: 'Exit fullscreen', activate: () => v.fullscreen(),
+      } });
+      return;
+    }
     const r = this.panelRect();
     p.fill(r.x, r.y, r.w, r.h, C.win);
     p.bevel(r, 1, true);
@@ -775,6 +785,7 @@ export class Workspace {
     this.hits.clip(rect);
     const titleR = L.titleRect(rect);
     titleBackdrop(p, titleR);
+    this.hits.scope = id;
     this.titleBar(p, id, titleR);
     this.tabStrip(p, node, rect);
     this.hits.unclip();
@@ -786,6 +797,7 @@ export class Workspace {
     if (tile.body instanceof AppPane && overlay) this.appBounds.set(tile.body, overlay);
     this.hits.unclip();
     p.unclip();
+    this.hits.scope = '';
   }
 
   // The focus ring fits in the gap around the tile.
@@ -805,8 +817,19 @@ export class Workspace {
     const max = { ...close, x: titleR.x + titleR.w - close.w };
     this.iconBox(p, close, 'X', false);
     this.iconBox(p, max, 'M', this.L.max === id);
-    this.hits.add(close, { click: () => { this.focusByUser(id); this.closeFocus(); this.requestDraw(); } });
-    this.hits.add(max, { click: () => { this.focusByUser(id); this.fullscreenOrMaximize(); this.requestDraw(); } });
+    const tile = this.panes.get(id);
+    const fullscreen = tile.body instanceof AppPane || (tile.body instanceof Player && tile.body.kind === 'video');
+    const maxLabel = fullscreen ? 'Fullscreen' : this.L.max === id ? 'Restore' : 'Maximize';
+    this.hits.add(close, {
+      click: () => { this.focusByUser(id); this.closeFocus(); this.requestDraw(); },
+      accessible: { id: 'close', label: 'Close ' + tile.label },
+    });
+    this.hits.add(max, {
+      click: () => { this.focusByUser(id); this.fullscreenOrMaximize(); this.requestDraw(); },
+      accessible: {
+        id: 'maximize', label: maxLabel + ' ' + tile.label, pressed: fullscreen ? undefined : this.L.max === id,
+      },
+    });
   }
 
   iconBox(p, r, label, pressed) {
@@ -828,10 +851,11 @@ export class Workspace {
       const w = packed ? Math.floor(available / labels.length) - 4 : widths[i];
       const active = i === node.active;
       tileTab(p, { x, y: strip.y, w, h: strip.h }, label, active);
-      this.hits.add({ x, y: strip.y, w: w + style.tab.hitOverhang, h: strip.h }, { press: (px, py) => {
-        this.focusByUser(id);
-        return this.tileDrag(id, px, py);
-      } });
+      const select = () => this.focusByUser(id);
+      this.hits.add({ x, y: strip.y, w: w + style.tab.hitOverhang, h: strip.h }, {
+        press: (px, py) => { select(); return this.tileDrag(id, px, py); },
+        accessible: { id: 'tab:' + id, label, group: node, selected: active, activate: select },
+      });
       x += w + 4;
     });
   }
@@ -850,7 +874,7 @@ export class Workspace {
       const w = textWidth(RV, T.themeWithShortcut(T.theme.default)) + 2 * FIELD_TEXT_INSET;
       const [leading, control] = L.splitRight(message, w);
       msg = leading;
-      button(p, this.hits, control, label, { click: () => this.command('theme') });
+      button(p, this.hits, control, label, { id: 'theme', click: () => this.command('theme') });
     }
     const font = uiFont();
     box(p, msg, false, C.inset, style.fieldBorder);
@@ -872,7 +896,11 @@ export class Workspace {
       const y = L.centeredY(r, font.rows);
       p.text(font, r.x + 4, y, key, C.sel);
       p.text(font, r.x + 6 + kw, y, fitText(font, c.label, Math.max(0, w - kw - 12)), C.text);
-      this.hits.add(r, { click: () => this.command(c.command) });
+      const pressed = c.command === 'resize' || c.command === 'move' ? this.mode === c.command : undefined;
+      this.hits.add(r, {
+        click: () => this.command(c.command),
+        accessible: { id: 'command:' + c.command, label: c.label, pressed },
+      });
     });
   }
 }

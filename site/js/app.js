@@ -46,6 +46,7 @@ export class AppSession {
     this.#wrap = document.createElement('div');
     this.#wrap.style.cssText = 'position:absolute;overflow:hidden;display:none;';
     this.#frame = document.createElement('iframe');
+    this.#frame.title = name;
     this.#frame.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;border:0;';
     this.#frame.allowFullscreen = true;
     this.#frame.addEventListener('load', () => this.#loadedFrame(), { signal: this.#lifetime.signal });

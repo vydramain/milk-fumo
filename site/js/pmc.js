@@ -270,11 +270,12 @@ export class PmcPane {
     box(p, field, false, C.inset, 2);
     const path = '/' + panel.dir + (panel.dir ? '/' : '');
     p.text(font, field.x + 4, field.y + style.fieldTextTop, fitText(font, path, field.w - 8), C.bright);
-    if (style.catalog.viewButton === 'standard') button(p, hits, view, 'View', { on: quick, click: () => this.f3() });
-    else {
+    if (style.catalog.viewButton === 'standard') {
+      button(p, hits, view, 'View', { on: quick, pressed: quick, click: () => this.f3() });
+    } else {
       box(p, view, !quick, quick ? C.inset : C.btn, 2);
       p.text(font, view.x + 6, view.y + 3, 'View', quick ? C.bright : C.text);
-      hits.add(view, { click: () => this.f3() });
+      hits.add(view, { click: () => this.f3(), accessible: { id: 'View', label: 'View', pressed: quick } });
     }
   }
 
@@ -297,7 +298,10 @@ export class PmcPane {
     const shown = fitText(font, label, pathBar.w - 8);
     p.text(font, pathBar.x + Math.floor((pathBar.w - textWidth(font, shown)) / 2), pathBar.y + headTop,
       shown, active ? style.catalog.selectionInk : C.text);
-    hits.add(pathBar, { click: () => this.activate(idx) });
+    hits.add(pathBar, {
+      click: () => this.activate(idx),
+      accessible: { id: 'panel:' + idx, label: 'Panel ' + (idx + 1) + ' ' + label, current: active },
+    });
     const body = { x: col.x, y: col.y + 2 * headH, w: col.w, h: col.h - 2 * headH };
 
     if (quick) {
@@ -374,15 +378,28 @@ export class PmcPane {
     p.text(font, r.x + nameW + COL_SIZE - 4 - textWidth(font, size), y, size, ink || (item.dir ? C.dim : C.text));
     const date = item.date || '';
     p.text(font, r.x + nameW + COL_SIZE + 4, y, style.catalog.trimColumn ? fitText(font, date, COL_DATE - 8) : date, ink || C.dim);
-    hits.add(r, { click: () => this.click(idx, i) });
+    hits.add(r, {
+      click: () => this.click(idx, i),
+      accessible: {
+        id: 'row:' + idx + ':' + this.panels[idx].dir + '/' + item.name,
+        label: item.up ? 'Parent folder' : name,
+        current: cursor,
+        fallback: 'panel:' + idx,
+        activate: () => { this.selectRow(idx, i); this.enter(idx); },
+      },
+    });
+  }
+
+  selectRow(idx, i) {
+    this.activate(idx);
+    this.setCursor(idx, i);
+    this.panels[idx].search = '';
   }
 
   click(idx, i) {
     const now = Date.now();
     const last = this.lastClick;
-    this.activate(idx);
-    this.setCursor(idx, i);
-    this.panels[idx].search = '';
+    this.selectRow(idx, i);
     if (last.panel === idx && last.row === i && now - last.at < DOUBLE_MS) {
       this.lastClick = { panel: -1, row: -1, at: 0 };
       this.enter(idx);

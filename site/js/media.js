@@ -73,7 +73,7 @@ export class Playback {
     const { currentTime, volume, muted, videoWidth, videoHeight } = this.#element;
     return {
       path: this.address, position: currentTime, playing: this.playing, index: this.#index,
-      dir: this.#dir, count: this.#set.length, duration: this.#duration(), volume, muted, videoWidth, videoHeight,
+      dir: this.#dir, count: this.#set.length, duration: this.#duration(), volume, muted, loop: this.#loop, videoWidth, videoHeight,
     };
   }
 
@@ -300,6 +300,7 @@ export class Player {
   // Seek or Volume steps forward or up, as Right and Up do. A video in a tile has Loop before Seek and Full last.
   cells() {
     const video = this.kind === 'video';
+    const { muted, loop } = this.snapshot();
     // In a quick view Shift+F belongs to pmc (it maximizes the pmc tile), so the Player gets no Full cell there.
     const tile = !this.ws.tileOf || !!this.ws.tileOf(this);
     return [
@@ -307,11 +308,12 @@ export class Player {
       { ...K.play, label: this.playing ? K.pause.label : K.play.label, wide: K.pause.label, codes: ['Space'], click: () => this.toggle() },
       { ...K.stop, codes: ['KeyS'], click: () => this.stop() },
       { ...K.next, codes: ['KeyN'], click: () => this.step(1) },
-      { ...K.mute, codes: ['KeyM'], click: () => this.toggleMute() },
-      ...(video ? [{ ...K.loop, codes: ['KeyL'], click: () => this.#playback.toggleLoop() }] : []),
+      { ...K.mute, pressed: muted, codes: ['KeyM'], click: () => this.toggleMute() },
+      ...(video ? [{ ...K.loop, pressed: loop, codes: ['KeyL'], click: () => this.#playback.toggleLoop() }] : []),
       { ...K.seek, codes: ['ArrowRight', 'ArrowLeft'], click: () => this.#playback.seekBy(5) },
       { ...K.volume, codes: ['ArrowUp', 'ArrowDown'], click: () => this.#playback.volumeBy(0.05) },
-      ...(video && tile ? [{ ...K.full, codes: ['KeyF'], click: () => this.fullscreen() }] : []),
+      ...(video && tile ? [{ ...K.full, accessibleLabel: this.ws.fullVideo === this ? 'Exit fullscreen' : 'Fullscreen',
+        codes: ['KeyF'], click: () => this.fullscreen() }] : []),
     ];
   }
 
@@ -335,7 +337,15 @@ export class Player {
     const level = Math.round((vol.w - 4) * (muted ? 0 : volume));
     p.fill(vol.x + 2, vol.y + 4, level, 6, C.sel);
     p.text(uiFont(), vol.x + vol.w + 6, vol.y + style.fieldTextTop, `Vol. ${Math.round(volume * 100)}%`, C.text);
-    hits.add(vol, { press: (x) => { this.#playback.setVolume((x - vol.x) / vol.w); return (qx) => this.#playback.setVolume((qx - vol.x) / vol.w); } });
+    const setVolume = (level) => this.#playback.setVolume(level);
+    const volumeAt = (x) => setVolume((x - vol.x) / vol.w);
+    hits.add(vol, {
+      press: (x) => { volumeAt(x); return volumeAt; },
+      accessible: { id: 'volume', label: 'Volume', range: {
+        max: 100, step: 1, value: Math.round(volume * 100), text: Math.round(volume * 100) + '%',
+        set: (value) => setVolume(value / 100),
+      } },
+    });
     return vol.y + vol.h;
   }
 
@@ -352,7 +362,14 @@ export class Player {
     const kx = seek.x + Math.round((seek.w - 2) * frac);
     box(p, big ? { x: kx - 3, y: seek.y - 2, w: 6, h: 18 } : { x: kx - 2, y: seek.y - 2, w: 4, h: 14 }, true, C.btn);
     const go = (x) => this.#playback.seek((x - seek.x) / seek.w);
-    hits.add(big ? { x: seek.x, y: seek.y - 2, w: seek.w, h: 18 } : seek, { press: (x) => { go(x); return (qx) => go(qx); } });
+    hits.add(big ? { x: seek.x, y: seek.y - 2, w: seek.w, h: 18 } : seek, {
+      press: (x) => { go(x); return go; },
+      accessible: { id: 'position', label: 'Position', range: {
+        max: Math.ceil(duration || 0), step: 1, value: Math.round(position),
+        text: timeText(position) + ' of ' + timeText(duration),
+        set: (value) => this.#playback.seek(value / duration),
+      } },
+    });
     const ruler = { x: seek.x, y: seek.y + th + 3, w: seek.w, h: 8 };
     for (let x = 0; x < ruler.w; x += 6) p.fill(ruler.x + x, ruler.y + (x % 30 ? 4 : 0), 1, x % 30 ? 4 : 8, C.dim);
     const caption = { x: seek.x, y: ruler.y + 9, w: seek.w, h: 8 };
@@ -408,7 +425,10 @@ export class Player {
       p.text(font, r.x + 14, y, fitText(font, name, barX - 4 - (r.x + 14)), ink ?? C.ct);
       loadBar(p, barX, centeredY(row, LOAD_H), load);
       p.text(font, lenX, y, timeText(duration), ink ?? C.cs);
-      hits.add(row, { click: () => this.#playback.select(i) });
+      hits.add(row, {
+        click: () => this.#playback.select(i),
+        accessible: { id: 'track:' + dir + '/' + entry.name, label: name, current },
+      });
     }
   }
 

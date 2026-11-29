@@ -48,10 +48,10 @@ export function safeHref(href) {
 export function tokens(text, style) {
   const out = [];
   const re = /\*\*(.+?)\*\*|\*([^*\s][^*]*)\*|\[([^\]]+)\]\(([^)]+)\)|\[([^\]]+)\]/g;
-  const words = (s, href) => {
+  const words = (s, link) => {
     for (const piece of s.split(/( +)/)) {
       if (!piece) continue;
-      out.push(piece[0] === ' ' ? { kind: 'space' } : { kind: 'word', text: piece, href, style });
+      out.push(piece[0] === ' ' ? { kind: 'space' } : { kind: 'word', text: piece, link, style });
     }
   };
   let last = 0, m;
@@ -59,7 +59,7 @@ export function tokens(text, style) {
     words(text.slice(last, m.index));
     if (m[1] !== undefined) out.push(...tokens(m[1], 'b'));
     else if (m[2] !== undefined) out.push(...tokens(m[2], 'i'));
-    else if (m[3] !== undefined) words(m[3], safeHref(m[4]) ? m[4] : undefined);
+    else if (m[3] !== undefined) words(m[3], safeHref(m[4]) ? { href: m[4], label: m[3] } : undefined);
     else out.push({ kind: 'key', text: m[5] });
     last = re.lastIndex;
   }
@@ -124,12 +124,13 @@ function emitLine(L, line, x, y, color) {
       cx += w;
       continue;
     }
-    const link = !!t.href;
+    const link = t.link;
     const bold = t.style === 'b', italic = t.style === 'i';
     L.ops.push({ op: 'text', x: cx, y: textY, font, scale: 1, color: link ? style.markdown.link : bold ? C.bright : color, s: t.text, bold, italic });
     if (link) {
       for (let i = 0; i < w; i += 2) L.ops.push({ op: 'rect', x: cx + i, y: y + (style.markdown.underlineTop ?? lineH - 1), w: 1, h: 1, color: C.sel });
-      L.hits.push({ x: cx, y, w, h: lineH, href: t.href });
+      if (!L.links.has(link)) L.links.set(link, L.links.size);
+      L.hits.push({ x: cx, y, w, h: lineH, href: link.href, label: link.label, linkId: L.links.get(link) });
     }
     cx += w;
   }
@@ -142,7 +143,7 @@ const ICON_ARROW = [0b10000, 0b11000, 0b11100, 0b11000, 0b10000];
 // `actions` are its rows: the desktop's, or the pocket version's, whose actions have a `touch` way instead.
 // Returns { ops, hits, height }.
 export function layout(blocks, width, progress = () => 'none', actions = TUTORIAL_ACTIONS) {
-  const L = { ops: [], hits: [] };
+  const L = { ops: [], hits: [], links: new Map() };
   const font = uiFont();
   const { height: lineH, top: lineTop } = font.lines.body;
   const { height: headingLine, top: headingTop } = font.lines.heading;

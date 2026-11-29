@@ -166,12 +166,18 @@ export class NoteBody {
     p.clip(view);
     for (const op of lay.ops) this.#drawOp(p, op, view, top);
     p.unclip();
+    const visibleLinks = new Set();
     for (const h of lay.hits) {
       const y = view.y + h.y - top;
       if (y < view.y || y + h.h > view.y + view.h) continue;
       const w = Math.min(h.w, view.w - h.x);
       if (w <= 0) continue;
-      hits.add({ x: view.x + h.x, y, w, h: h.h }, { click: () => window.open(h.href, '_blank', 'noopener,noreferrer') });
+      const accessible = visibleLinks.has(h.linkId) ? undefined : { id: 'link:' + h.linkId, href: h.href, label: h.label };
+      hits.add({ x: view.x + h.x, y, w, h: h.h }, {
+        click: () => window.open(h.href, '_blank', 'noopener,noreferrer'),
+        accessible,
+      });
+      visibleLinks.add(h.linkId);
     }
     if (scroll) {
       scrollbar(p, hits, well, {
