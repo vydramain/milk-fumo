@@ -33,12 +33,12 @@ Stitch, a generated draft, contributed the player queue (its split buttons were 
 - nginx serves the site files and the content directory. The browser reads a folder as JSON from nginx's autoindex (name, type, size, modification time). Files are plain HTTP GET requests.
 - Visitors only read, over HTTP. Only the owner writes, over SFTP.
 - The browser saves the theme choice in `localStorage` and restores it before the first draw.
-- The whole interface is drawn by the site itself in one `<canvas>` with the Canvas 2D API. The UI is immediate-mode: every frame is rebuilt from the state, and a widget checks clicks on its own rectangle.
+- The site paints the interface in one `<canvas>` with the Canvas 2D API. Each frame is rebuilt from state and supplies hit rectangles for input. Transparent HTML controls expose the main actions to assistive technologies and the browser's focus order.
 - Drawing happens on events, not 60 times a second, so an idle page does not load the processor.
 - Notes are drawn in the canvas, so their text cannot be selected or copied.
 - The script creates audio and desktop video elements outside the DOM. Desktop video frames are drawn into the canvas. Pocket places its video element over the tile.
 - Games and web apps run in an iframe placed over their tile's rectangle, loaded from the same origin as the site. This lets the site catch `Shift+Q` even inside a game.
-- The canvas buffer matches the screen's physical pixels and image smoothing is off. Default draws text from bitmap font tables. Win-55 uses Canvas 2D text drawing for its proportional UI font.
+- The canvas buffer uses device pixels, with image smoothing off. Default draws text from bitmap font tables. Win-55 uses Canvas 2D for its bundled proportional font and thresholds the raster to solid pixels at Desktop 1.5×.
 - Chromium and Firefox are supported.
 - Capacity: about 100 simultaneous visitors. The real limit is the server's outgoing bandwidth for video and music (viewers × bitrate).
 
@@ -221,7 +221,7 @@ Every screen in its states: the [pocket design system](#design-system).
   click opens the start screen. It is drawn at the largest UI scale that fits, after the too-small check. Phone, upright
   and turned: the title `404 Not Found`, the code and the line in the well, no key row, the message line `Tap [ppmc] to
   return to /.`, and a tab strip with only the ppmc cell, which opens ppmc at the root and sets the address to `/`.
-- **Not indexed.** Search engines still see only a canvas; see [Open questions](#open-questions).
+- **Indexing.** Linked content is rendered into the canvas. See [Open questions](#open-questions).
 
 ## UI
 
@@ -299,13 +299,13 @@ The code is in [`site/js/`](site/js/), plain ES modules loaded by `main.js`:
 
 | Module | Role |
 |---|---|
-| `metrics.js` | the scale and all sizes, as named constants |
+| `metrics.js` | shared layout metrics as named constants |
 | `layout.js` | the tile tree, modelled on `rv_editor_tile`: splits (axis, ratio) and leaves (tabs, active tab), plus a maximized leaf; insert, remove, move, activate, set_ratio, toggle_maximize; `min_size` and `place` are pure |
 | `workspace.js` | focus, resize mode, dragging, the message line and one command table; keys, environment-bar cells and title-bar buttons all lead into it |
 | `main.js` | the canvas, events and the `keydown` router: Shift combinations by `KeyboardEvent.code` go to environment commands; other keys go to the focused tile |
 | `pmc.js`, `note.js`, `media.js`, `image.js`, `app.js` | the tile types |
 | `pocket.js` | the [pocket version](#pocket-version) for a touch-first device: one tile on the screen, tabs, ppmc and Back |
-| `catalog.js` | reading only: the folder listing (nginx JSON) and file URLs; pmc and the viewers use nothing else |
+| `catalog.js` | folder listings (nginx JSON), file URLs and shared folder request state |
 | `download.js` | byte-counted downloads (fetch and stream reader), kept as Blobs while the tile is open |
 | `tags.js` | audio tags from the first bytes of a file: ID3v2 in mp3, Vorbis comments in Ogg |
 | `markdown.js`, `font.js`, `font_data.js`, `paint.js`, `widgets.js`, `theme.js`, `view.js` | Markdown, bitmap and proportional text, drawing primitives, widgets (including the too-small screen), themes, view |
@@ -319,6 +319,26 @@ nginx serves the checked-in site files directly, without a build step.
 - An iframe is created once and positioned over its tile's rectangle; it is moved or hidden, never re-inserted elsewhere in the DOM.
 - Pocket places its video element over the tile once and then moves or hides it as the layout changes. Audio and desktop video elements stay outside the DOM.
 - `Element.moveBefore()` keeps state when an element moves, but not every browser supports it, so the design does not rely on it.
+
+### Shared geometry, rendering and input
+
+`metrics.js` owns the shared layout sizes. Components calculate their rectangles from those metrics and the available parent rectangle. `layout.js` provides the common tile and pane calculations, and `view.js` snaps rectangle edges to device pixels so adjacent elements share a boundary. The painter and transparent HTML controls use the calculated rectangles. The `Hits` collector intersects hit regions with the effective parent clip, and the expanded tap regions of neighboring Pocket tabs meet at a single boundary.
+
+The canvas buffer is sized in device pixels. `Paint` receives layout coordinates and snaps primitive rectangles to physical pixels. `font.js` supplies text advances, line heights and baselines. Default uses bitmap glyph tables. Win-55 uses its bundled proportional font and keeps the same metrics while the font is pending or if it fails to load. At Desktop 1.5×, bitmap glyphs use whole device pixels and the proportional font uses solid pixel spans. A bounded cache stores spans for eligible runs. Oversized runs limit rasterization to the portion visible within the buffer.
+
+`theme.js` pairs each palette (`C`) with component style roles (`style`). Components read colors, borders and metrics from roles such as `focus`, `button`, `title`, `catalog`, `media` and `markdown`. Default retains its raised frames, brass focus and muted hints. Win-55 uses a grey and blue palette, proportional type and distinct styles for focus and secondary status.
+
+| Component | State and commands | View |
+|---|---|---|
+| Catalog | `FolderState` owns folder requests and ignores stale results | `PmcPane` on Desktop, `Pocket` for ppmc |
+| Note | `NoteState` owns download and Markdown content | `NoteBody` |
+| Image | `ImageState` owns download and decoding | `ImageView` |
+| Audio and video | `Playback` owns track, playback state and the media element | `Player` |
+| App | `AppSession` owns iframe loading, messages and lifecycle | `AppPane` |
+
+The views calculate the frame and hit list from current state. Application commands handle navigation and update the URL. The entry point calls `applyOverlays` after drawing to position the persistent iframe and Pocket video from the calculated bounds. Back exits Pocket CSS Full. Forward restores the history marker with the tile at its normal size. Theme changes update the shared parameters and redraw the existing tiles while preserving playback and app sessions. Accessible HTML controls mirror the relevant hit targets and route activation to the same application commands.
+
+See the [UI refactor comparison](docs/audit/ui-refactor-after/README.md) for captured coverage, limitations and frame measurements.
 
 ### Rejected options
 
@@ -363,7 +383,7 @@ The page has controls for the scale and the network. Clicking a stage gives it t
 - **Modifier.** Whether the modifier can be changed, like `$mod` in an i3 config, is undecided. Shift is the default.
 - **Bandwidth for other services.** Limiting the site's traffic with nginx `limit_rate` or `limit_conn` is under consideration.
 - **Ports.** 80 and 443 are probably free on the server; the owner checks.
-- **Indexing.** [Links](#links) open a file directly, but search engines still do not index content that appears only after JavaScript, and the site draws everything in a canvas.
+- **Indexing.** [Links](#links) open a file directly. Note and catalog content is painted into the canvas after JavaScript loads, and the site supplies no indexable HTML version of that content.
 - **Probes to run.** Whether Chromium and Firefox support `devicePixelContentBoxSize`; whether an iframe shifts off the pixel grid at fractional screen scales.
 
 ## Source links

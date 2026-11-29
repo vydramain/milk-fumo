@@ -2,7 +2,7 @@
 
 A personal portfolio site shaped as a tiling window manager. The browser window is divided into tiles, as in i3: the tiles hold a file browser over the published content, notes, audio and video players, and web games. The content is a plain directory on the owner's server, served by nginx.
 
-- The interface is drawn in one `<canvas>`. The site is plain JavaScript modules in [`site/`](site/), with no dependencies and no build step.
+- The interface is drawn in one `<canvas>`. Transparent HTML controls provide names, roles and keyboard focus for the main actions. App iframes and Pocket video sit over their tiles. The site uses plain JavaScript modules in [`site/`](site/) and has no dependencies or build step.
 - Everything can be done with the keyboard, with the mouse, or with both.
 - The site is read-only for visitors; they write nothing to the published content.
 - Chromium and Firefox are supported.
@@ -114,3 +114,7 @@ The project document, covering the purpose, the structure and the reasons behind
 The screen is divided into tiles of six types: pmc, note, player, video, app and image. Each of pmc, note, player, video and image has one tile; an app has one tile per app. Every tile ends with a key bar whose cells can be clicked.
 
 pmc is the file manager: two panels in one tile, in the spirit of early Midnight Commander. Details of the tiles and of pmc are in [DESIGN.md](DESIGN.md).
+
+## UI refactor verification
+
+The UI refactor records 142 matching before/after captures, 34 supplementary captures and 116 passing local tests. See the [completion report](docs/audit/ui-refactor-report.md) for the acceptance criteria and remaining coverage gaps, or the [visual comparison](docs/audit/ui-refactor-after/README.md) for screenshots and frame timings.
