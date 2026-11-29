@@ -208,6 +208,36 @@ export function button(p, hits, r, label, { color = C.text, click, id = label, p
   if (click) hits.add(r, { click, accessible, drawPressed: redrawPressed ? (q) => draw(q, true) : undefined });
 }
 
+// A row of Desktop commands, with enough width for each caption and shortcut where space permits.
+export function commandBar(p, hits, row, cells) {
+  const font = uiFont();
+  const padding = 12;
+  const widths = cells.map(({ key, label }) => padding + textWidth(font, key) + textWidth(font, label));
+  const spare = row.w - widths.reduce((sum, width) => sum + width, 0);
+  const fit = spare >= CONTROL_GAP * (cells.length - 1);
+  const space = fit ? { ...row, w: spare } : row;
+  let used = 0;
+  cells.forEach(({ key, label, down, click, accessible }, index) => {
+    const r = rowCell(space, cells.length, index);
+    if (fit) {
+      r.x += used;
+      r.w += widths[index];
+      used += widths[index];
+    }
+    const y = centeredY(r, font.rows);
+    const shortcut = fitText(font, key, r.w - 8);
+    const keyWidth = textWidth(font, shortcut);
+    const caption = fitText(font, label, r.w - padding - keyWidth);
+    const draw = (q, down) => {
+      box(q, r, !down, down ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
+      if (shortcut) q.text(font, r.x + 4, y, shortcut, C.sel);
+      if (caption) q.text(font, r.x + 6 + keyWidth, y, caption, C.text);
+    };
+    draw(p, down);
+    hits.add(r, { click, accessible, rasterBounds: true, drawPressed: (q) => draw(q, true) });
+  });
+}
+
 // A scroll bar at the right of a rectangle: arrows at both ends, a dithered track, a thumb.
 // Returns the width it takes. `top` is the first visible item, `view` the number of visible items.
 export function scrollbar(p, hits, r, { top, view, total, onTop }) {

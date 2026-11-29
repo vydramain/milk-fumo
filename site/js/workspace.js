@@ -6,8 +6,8 @@ import {
 } from './metrics.js';
 import * as L from './layout.js';
 import { C, style, theme } from './theme.js';
-import { RV, uiFont, textWidth, fitText } from './font.js';
-import { Hits, box, button, drawPressedHit, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel } from './widgets.js';
+import { RV, uiFont, fitText } from './font.js';
+import { Hits, box, commandBar, drawPressedHit, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel } from './widgets.js';
 import { ENV_CELLS, PLAYER_KEYS, T, TUTORIAL_ACTIONS, ERRORS, LINK_LINES } from './texts.js';
 import { rasterRect, replaceAddress, view } from './view.js';
 import { HOME_NOTE } from './config.js';
@@ -22,7 +22,6 @@ import { AppPane } from './app.js';
 export const SCALES = [1, 1.5, 2];
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 const KEYS_MENU = { Enter: 'open-pmc', KeyR: 'resize', KeyF: 'maximize', KeyQ: 'close', KeyS: 'scale', F2: 'theme' };
-const ENV_CELLS_WITH_THEME = [...ENV_CELLS.slice(0, -1), { command: 'theme' }, ENV_CELLS.at(-1)];
 const TILE_MIN = PANE_MIN.generic;
 const PANEL_INSET = 6;
 const PANEL_H = PANEL_INSET + 30 + PAD + CONTROL_H + PAD; // position, gap, first command row and bottom padding
@@ -75,7 +74,7 @@ export class Workspace {
     this.msg = '';
     this.mode = null;          // 'resize' | 'move' | null
     this.drag = null;          // { move(x, y), up(x, y) } while a press is held
-    this.pressed = null;       // the rectangle of the click that is held: drawn sunken until the pointer is up
+    this.pressed = null;       // the held click rectangle and its control ID, if any
     this.held = new Set();     // KeyboardEvent.code of the keys that are down: key-bar cells are drawn sunken
     this.drawHeld = NO_KEYS;   // the held keys of the tile being drawn: only the focused tile gets `held`
     this.progress = new Set();
@@ -605,9 +604,12 @@ export class Workspace {
   pointerDown(x, y, canvasOrigin) {
     this.prepareActivation(x, y);
     const top = this.hits.at(x, y, ({ r, on }) =>
-      on.titleButton ? insideTitleButton(r, x, y, canvasOrigin) : L.inside(r, x, y));
+      on.rasterBounds ? insideRasterBounds(r, x, y, canvasOrigin) : L.inside(r, x, y));
     if (top && top.on.press) this.drag = normalizeDrag(top.on.press(x, y));
-    else if (top && top.on.click) { this.pressed = top.r; top.on.click(x, y); }
+    else if (top && top.on.click) {
+      this.pressed = { ...top.r, controlId: top.accessible?.id };
+      top.on.click(x, y);
+    }
     this.requestDraw();
   }
 
@@ -662,7 +664,7 @@ export class Workspace {
     const { node } = info;
     const horizontal = node.axis === 'h';
     const axis = horizontal ? 'x' : 'y';
-    const dynamic = !horizontal && style.desktop.themeInCommands;
+    const dynamic = !horizontal;
     const offset = dynamic ? y0 - info.rect.y - info.size : 0;
     const splitFor = (showMessage) => dynamic
       ? this.placed(this.desktopLayout(showMessage).tiles).splits.find((split) => split.node === node)
@@ -696,7 +698,7 @@ export class Workspace {
 
   desktopLayout(showMessage = Boolean(this.msg)) {
     const { w, h } = this.screen;
-    return L.desktopRects(w, h, !style.desktop.themeInCommands || showMessage);
+    return L.desktopRects(w, h, showMessage);
   }
 
   render(p, W, H) {
@@ -714,8 +716,12 @@ export class Workspace {
       if (!this.fullVideo) this.drawBars(p, rects);
     }
     // Repaint the held control with its pressed appearance.
-    const held = this.pressed && this.hits.list.find((h) => h.on.click && sameRect(h.r, this.pressed));
-    if (held) drawPressedHit(p, held);
+    if (this.pressed) {
+      const { controlId } = this.pressed;
+      const held = this.hits.list.find(({ r, on, accessible }) => on.click &&
+        (controlId === undefined ? sameRect(r, this.pressed) : accessible?.id === controlId));
+      if (held) drawPressedHit(p, held);
+    }
   }
 
   // An app whose tile has no rectangle in the current frame is hidden.
@@ -821,12 +827,12 @@ export class Workspace {
     const maxLabel = app || video ? 'Fullscreen' : 'Maximize';
     this.iconBox(p, max, 'M', pressed);
     this.hits.add(close, {
-      titleButton: true,
+      rasterBounds: true,
       click: () => { this.focusByUser(id); this.closeFocus(); this.requestDraw(); },
       accessible: { id: 'close', label: 'Close ' + tile.label },
     });
     this.hits.add(max, {
-      titleButton: true,
+      rasterBounds: true,
       click: () => { this.focusByUser(id); this.fullscreenOrMaximize(); this.requestDraw(); },
       accessible: {
         id: 'maximize', label: maxLabel + ' ' + tile.label, pressed,
@@ -844,52 +850,31 @@ export class Workspace {
 
   // The message line and the environment bar at the bottom of the window.
   drawBars(p, { message, commands }) {
-    const { themeInCommands } = style.desktop;
-    const drawTheme = (r) => {
-      const label = T.themeWithShortcut(T.theme[theme]);
-      button(p, this.hits, r, label, {
-        id: 'theme', pressed: style.themeTogglePressed, accessibleLabel: T.theme['win-55'], click: () => this.command('theme'),
-      });
-    };
-    let msg = message;
-    if (msg && this.toggleTheme && !themeInCommands) {
-      const w = textWidth(RV, T.themeWithShortcut(T.theme.default)) + 2 * FIELD_TEXT_INSET;
-      const [leading, control] = L.splitRight(msg, w);
-      msg = leading;
-      drawTheme(control);
+    if (message) {
+      const font = uiFont();
+      box(p, message, false, C.inset, style.fieldBorder);
+      const label = fitText(font, this.msg, message.w - 2 * FIELD_TEXT_INSET);
+      p.text(font, message.x + FIELD_TEXT_INSET, L.centeredY(message, font.rows), label, C.bright);
     }
-    const font = uiFont();
-    if (msg) {
-      box(p, msg, false, C.inset, style.fieldBorder);
-      if (this.msg) {
-        const label = fitText(font, this.msg, msg.w - 2 * FIELD_TEXT_INSET);
-        p.text(font, msg.x + FIELD_TEXT_INSET, L.centeredY(msg, font.rows), label, C.bright);
-      }
-    }
-    const cells = themeInCommands && this.toggleTheme ? ENV_CELLS_WITH_THEME : ENV_CELLS;
-    const has = (...codes) => codes.some((c) => this.held.has(c));
-    cells.forEach((c, i) => {
-      const r = L.rowCell(commands, cells.length, i);
-      if (c.command === 'theme') { drawTheme(r); return; }
-      const { w } = r;
-      const pressed = c.command === 'resize' || c.command === 'move' ? this.mode === c.command : undefined;
-      const down = pressed || (has('ShiftLeft', 'ShiftRight') && has(...c.codes) && has('ControlLeft', 'ControlRight') === !!c.ctrl);
-      box(p, r, !down, down ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
-      // The key and the label are cut to the cell, so a narrow window (or UI scale 2x) never runs one into the next.
-      const key = fitText(font, c.key, w - 8);
-      const kw = textWidth(font, key);
-      const y = L.centeredY(r, font.rows);
-      p.text(font, r.x + 4, y, key, C.sel);
-      p.text(font, r.x + 6 + kw, y, fitText(font, c.label, Math.max(0, w - kw - 12)), C.text);
-      this.hits.add(r, {
-        click: () => this.command(c.command),
-        accessible: { id: 'command:' + c.command, label: c.label, pressed },
-      });
+    const has = (...codes) => codes.some((code) => this.held.has(code));
+    const cells = ENV_CELLS.filter((cell) => cell.command !== 'theme' || this.toggleTheme).map((cell) => {
+      const { command, key, codes, ctrl } = cell;
+      const isTheme = command === 'theme';
+      const label = isTheme ? T.theme[theme] : cell.label;
+      const pressed = isTheme ? style.themeTogglePressed
+        : command === 'resize' || command === 'move' ? this.mode === command : undefined;
+      return {
+        key, label,
+        down: Boolean(pressed || (has('ShiftLeft', 'ShiftRight') && has(...codes) && has('ControlLeft', 'ControlRight') === !!ctrl)),
+        click: () => this.command(command),
+        accessible: { id: isTheme ? 'theme' : 'command:' + command, label: isTheme ? T.theme['win-55'] : label, pressed },
+      };
     });
+    commandBar(p, this.hits, commands, cells);
   }
 }
 
-function insideTitleButton(r, x, y, { left = 0, top = 0 } = {}) {
+function insideRasterBounds(r, x, y, { left = 0, top = 0 } = {}) {
   const { ui, dpr } = view;
   const [pixelX, pixelY, width, height] = rasterRect(r.x, r.y, r.w, r.h, ui);
   const toLayout = dpr / ui;

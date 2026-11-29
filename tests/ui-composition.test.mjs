@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 
 globalThis.document = {
   createElement: (tag) => tag === 'video'
@@ -33,17 +34,21 @@ const middle = (r) => r.y + r.h / 2;
 class Frame extends Paint {
   labels = [];
   boxes = [];
+  bevels = [];
   fills = [];
   dithers = [];
 
   constructor(w, h) { super({ canvas: { width: w, height: h } }, 1); }
-  fill(x, y, w, h) { this.fills.push({ x, y, w, h }); }
+  fill(x, y, w, h, color) { this.fills.push({ x, y, w, h, color }); }
   dither(rect) { this.dithers.push(rect); }
   clip() {}
   unclip() {}
-  bevel(r) { this.boxes.push(r); }
-  text(font, x, y, label, _color, scale = 1) {
-    if (label) this.labels.push({ label, x, y, w: textWidth(font, label, scale), h: font.rows * scale });
+  bevel(r, width, raised) {
+    this.boxes.push(r);
+    this.bevels.push({ r, width, raised });
+  }
+  text(font, x, y, label, color, scale = 1) {
+    if (label) this.labels.push({ label, x, y, w: textWidth(font, label, scale), h: font.rows * scale, color });
   }
 
   label(value) {
@@ -181,9 +186,11 @@ function drawDesktop(workspace) {
 
 function beginDesktopDrag(workspace, destination) {
   const title = drawDesktop(workspace).label('Note');
+  workspace.pointerDown(title.x, title.y);
+  workspace.pointerMove(title.x + 12, title.y);
+  drawDesktop(workspace);
   const target = workspace.tiles.find(({ id }) => id === 'right').r;
   const { x, y } = destination(target);
-  workspace.pointerDown(title.x, title.y);
   workspace.pointerMove(x, y);
   return () => workspace.pointerUp(x, y);
 }
@@ -279,91 +286,133 @@ test('Desktop title keeps X and M aligned and reserves a gutter on both edges of
   }
 });
 
-test('Win-55 vertical divider follows the pointer as the message row clears', (t) => {
+for (const theme of themes) {
+  test(theme + ' vertical divider follows the pointer as the message row clears and opens', (t) => {
+    t.after(() => setTheme('default'));
+    setTheme(theme);
+    const workspace = desktop();
+    workspace.L = newLayout(split('v', leaf(['left']), leaf(['right'])));
+    workspace.setFocus('left');
+    const dividerY = () => bottom(workspace.tiles[0].r);
+    const tileBottom = () => bottom(workspace.tiles[1].r);
+    drawDesktop(workspace);
+    const empty = tileBottom();
+
+    workspace.key({ code: 'ArrowUp', shiftKey: true });
+    drawDesktop(workspace).label('No tile in that direction.');
+    const withMessage = tileBottom();
+    const x = 480;
+    const y = dividerY();
+    workspace.pointerDown(x, y);
+    drawDesktop(workspace);
+    const pressed = dividerY();
+    const cleared = tileBottom();
+
+    workspace.pointerMove(x, y + 11);
+    drawDesktop(workspace);
+    const moved = dividerY();
+
+    workspace.pointerMove(x, 530);
+    drawDesktop(workspace).label(/^Minimum height of "Files"/);
+    const clamped = dividerY();
+    const withMinimum = tileBottom();
+    workspace.pointerMove(x, 539);
+    drawDesktop(workspace);
+    const pushed = dividerY();
+
+    workspace.pointerMove(x, y + 11);
+    drawDesktop(workspace);
+    const resumed = dividerY();
+    const recovered = tileBottom();
+    workspace.pointerUp(x, y + 11);
+
+    assert.deepEqual({ pressed, moved, pushed, resumed },
+      { pressed: y, moved: y + 11, pushed: clamped, resumed: y + 11 },
+      'The divider stays under the pointer as messages clear or appear and holds at the tile minimum');
+    assert.ok(withMessage < empty && withMinimum < empty, 'A drag message takes space from the tile area');
+    assert.deepEqual([cleared, recovered], [empty, empty], 'The tile area expands again when each message clears');
+  });
+
+  test(theme + ' title drag leaves the message row outside the drop area', (t) => {
+    t.after(() => setTheme('default'));
+    setTheme(theme);
+    const workspace = desktop();
+    workspace.L = newLayout(split('v', leaf(['left']), leaf(['right'])));
+    const title = drawDesktop(workspace).label('Note');
+    const x = 480;
+    const y = bottom(workspace.tiles[1].r) - 1;
+
+    workspace.pointerDown(title.x, title.y);
+    workspace.pointerMove(x, y);
+    const frame = drawDesktop(workspace);
+    frame.label(/\bedge\b/i);
+    assert.ok(y >= bottom(workspace.tiles[1].r), 'The drag hint leaves the pointer below the lower tile');
+    const previewsAtPointer = frame.dithers.filter((rect) =>
+      x >= rect.x && x < right(rect) && y >= rect.y && y < bottom(rect)).length;
+    workspace.pointerUp(x, y);
+    drawDesktop(workspace);
+
+    assert.deepEqual({ previewsAtPointer, tileOrder: workspace.tiles.map(({ id }) => id) },
+      { previewsAtPointer: 0, tileOrder: ['left', 'right'] },
+      'The message row shows no drop preview and releasing there leaves both tiles in place');
+  });
+}
+
+test('Desktop bottom commands match the tile rails, painted hit rectangles and order in both themes', (t) => {
   t.after(() => setTheme('default'));
-  setTheme('win-55');
-  const workspace = desktop();
-  workspace.L = newLayout(split('v', leaf(['left']), leaf(['right'])));
-  workspace.setFocus('left');
-  drawDesktop(workspace);
-  workspace.key({ code: 'ArrowUp', shiftKey: true });
-  drawDesktop(workspace).label('No tile in that direction.');
-
-  const dividerY = () => bottom(workspace.tiles[0].r);
-  const x = 480;
-  const y = dividerY();
-  workspace.pointerDown(x, y);
-  drawDesktop(workspace);
-  const pressed = dividerY();
-
-  workspace.pointerMove(x, y + 11);
-  drawDesktop(workspace);
-  const moved = dividerY();
-
-  workspace.pointerMove(x, 530);
-  drawDesktop(workspace).label(/^Minimum height of "Files"/);
-  const clamped = dividerY();
-  workspace.pointerMove(x, 539);
-  drawDesktop(workspace);
-  const pushed = dividerY();
-
-  workspace.pointerMove(x, y + 11);
-  drawDesktop(workspace);
-  const resumed = dividerY();
-  workspace.pointerUp(x, y + 11);
-
-  assert.deepEqual({ pressed, moved, pushed, resumed },
-    { pressed: y, moved: y + 11, pushed: clamped, resumed: y + 11 },
-    'The divider stays under the pointer as messages clear or appear and holds at the tile minimum');
-});
-
-test('Win-55 title drag leaves the message row outside the drop area', (t) => {
-  t.after(() => setTheme('default'));
-  setTheme('win-55');
-  const workspace = desktop();
-  workspace.L = newLayout(split('v', leaf(['left']), leaf(['right'])));
-  const title = drawDesktop(workspace).label('Note');
-  const x = 480;
-  const y = 510;
-  assert.ok(y < bottom(workspace.tiles[1].r), 'The drop point starts inside the lower tile');
-
-  workspace.pointerDown(title.x, title.y);
-  workspace.pointerMove(x, y);
-  const frame = drawDesktop(workspace);
-  frame.label(/\bedge\b/i);
-  assert.ok(y >= bottom(workspace.tiles[1].r), 'The drag hint leaves the pointer below the lower tile');
-  const previewsAtPointer = frame.dithers.filter((rect) =>
-    x >= rect.x && x < right(rect) && y >= rect.y && y < bottom(rect)).length;
-  workspace.pointerUp(x, y);
-  drawDesktop(workspace);
-
-  assert.deepEqual({ previewsAtPointer, tileOrder: workspace.tiles.map(({ id }) => id) },
-    { previewsAtPointer: 0, tileOrder: ['left', 'right'] },
-    'The message row shows no drop preview and releasing there leaves both tiles in place');
-});
-
-test('Desktop theme button and bottom commands share the tile rails after resize', (t) => {
-  t.after(() => setTheme('default'));
+  const order = ['Focus', 'Open', 'Move', 'Resize', 'Close', 'Theme: Win-55', 'Scale'];
   for (const theme of themes) {
     setTheme(theme);
     const workspace = desktop();
     for (const w of [960, 963, 971]) {
       const frame = new Frame(w, 540);
       workspace.render(frame, w, 540);
-      const themeText = frame.label(/^Theme:/);
-      const themeButton = workspace.hits.find(themeText.x, themeText.y, 'click').r;
       const scale = workspace.hits.list.find(({ on }) => on.accessible?.label === 'Scale').r;
-      const cells = workspace.hits.list.map(({ r }) => r).filter(({ y }) => y === scale.y).sort((a, b) => a.x - b.x);
-      const lastTile = workspace.tiles.at(-1).r;
-      assert.ok(cells.length > 1, theme + ' bottom command controls are visible');
-      assert.equal(cells[0].x, workspace.tiles[0].r.x, theme + ' bottom controls start on the left tile edge');
-      assert.equal(right(cells.at(-1)), right(lastTile), theme + ' bottom controls end on the right tile edge at width ' + w);
-      if (theme === 'default') {
-        assert.equal(right(themeButton), right(lastTile), 'Default theme button follows the right tile edge');
-        assert.equal(themeButton.y - bottom(lastTile), cells[0].y - bottom(themeButton), 'Default separators have equal spacing');
+      const cells = workspace.hits.list.filter(({ r, on }) => r.y === scale.y && on.accessible)
+        .sort((a, b) => a.r.x - b.r.x);
+      assert.deepEqual(cells.map(({ on }) => on.accessible.label), order, theme + ' bottom row order');
+      assert.equal(cells[0].r.x, workspace.tiles[0].r.x, theme + ' bottom controls start on the left tile edge');
+      assert.equal(right(cells.at(-1).r), right(workspace.tiles.at(-1).r), theme + ' bottom controls end on the right tile edge');
+      for (const { r, on } of cells) {
+        assert.ok(frame.boxes.some((box) => box.x === r.x && box.y === r.y && box.w === r.w && box.h === r.h),
+          theme + ' ' + on.accessible.label + ' hit matches its painted box at width ' + w);
       }
+      const button = cells.at(-2).r;
+      const label = frame.label(/^Theme(?:\b|:)/);
+      inside(button, label, theme + ' shows the Theme label within the button');
     }
   }
+});
+
+test('Desktop Theme uses the same rest and press styling as adjacent commands', (t) => {
+  t.after(() => setTheme('default'));
+  const errors = [];
+  for (const theme of themes) {
+    setTheme(theme);
+    const looks = (name, held) => {
+      const workspace = desktop();
+      workspace.L = newLayout(leaf(['left']));
+      workspace.panes.delete('right');
+      workspace.setFocus('left');
+      const before = drawDesktop(workspace);
+      const { r } = workspace.hits.list.find(({ on }) => on.accessible?.label === name);
+      if (held) workspace.pointerDown(r.x + r.w / 2, middle(r));
+      const frame = held ? drawDesktop(workspace) : before;
+      const matches = (rect) => rect.x === r.x && rect.y === r.y && rect.w === r.w && rect.h === r.h;
+      const { width, raised } = frame.bevels.findLast(({ r }) => matches(r));
+      const ink = frame.label(name.startsWith('Theme') ? /^Theme\b/ : name);
+      return { width, raised, fill: frame.fills.findLast(matches)?.color, ink: ink.color, inkY: ink.y - r.y };
+    };
+    const compare = (label, actual, expected) => {
+      if (!isDeepStrictEqual(actual, expected)) errors.push({ theme, label, actual, expected });
+    };
+    const resting = looks('Theme: Win-55', false);
+    const close = looks('Close', false);
+    compare('bevel width', resting.width, close.width);
+    if (theme === 'default') compare('resting surface', resting, close);
+    compare('pressed surface', looks('Theme: Win-55', true), looks('Close', true));
+  }
+  assert.deepEqual(errors, [], 'Theme and its neighbor paint the same command surfaces for the same state');
 });
 
 test('Pocket commands meet the content rails upright and beside the content after rotation', (t) => {

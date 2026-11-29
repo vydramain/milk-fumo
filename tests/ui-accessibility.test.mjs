@@ -124,7 +124,7 @@ test('Desktop exposes named buttons while mouse, tile focus shortcuts and iframe
   assert.equal(await browser.evaluate(() => window.appKey), 'ArrowRight', 'The iframe receives ordinary keys');
 
   await browser.open('/', 1121, 721, 2);
-  await click(browser, await canvasPoint(browser, 'Theme: Default (Shift+F2)'));
+  await click(browser, await canvasPoint(browser, 'Theme: Default'));
   await themeIs(browser, 'win-55');
   await key(browser, 'F2', 'F2', 8);
   await themeIs(browser, 'default');

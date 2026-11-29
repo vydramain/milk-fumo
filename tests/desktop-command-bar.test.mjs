@@ -32,14 +32,14 @@ async function openDesktop(t, path) {
       return frames.get(paint);
     };
     const bevel = Paint.prototype.bevel;
-    Paint.prototype.bevel = function (rect, ...args) {
-      frameOf(this)?.boxes.push({ ...rect });
-      return bevel.call(this, rect, ...args);
+    Paint.prototype.bevel = function (rect, width, raised) {
+      frameOf(this)?.boxes.push({ ...rect, raised });
+      return bevel.call(this, rect, width, raised);
     };
     const text = Paint.prototype.text;
-    Paint.prototype.text = function (font, x, y, label, ...args) {
-      frameOf(this)?.labels.push({ label, x, y, w: textWidth(font, label), h: font.rows });
-      return text.call(this, font, x, y, label, ...args);
+    Paint.prototype.text = function (font, x, y, label, color, ...args) {
+      frameOf(this)?.labels.push({ label, x, y, w: textWidth(font, label), h: font.rows, color });
+      return text.call(this, font, x, y, label, color, ...args);
     };
     const image = Paint.prototype.image;
     Paint.prototype.image = function (source, ...args) {
@@ -59,7 +59,7 @@ async function keyPress(browser, code, key, modifiers = 8) {
   }
 }
 
-async function click(browser, { x, y, w, h }) {
+async function click(browser, { x, y, w = 0, h = 0 }) {
   for (const type of ['mousePressed', 'mouseReleased']) {
     await browser.send('Input.dispatchMouseEvent', {
       type, button: 'left', clickCount: 1, x: x + w / 2, y: y + h / 2,
@@ -82,24 +82,29 @@ function commandBar(browser, theme, scale, hasMessage = false) {
       const { x, y, width, height } = node.getBoundingClientRect();
       return { x, y, w: width, h: height };
     };
+    const canvas = document.querySelector('#screen').getBoundingClientRect();
     const paintedBox = (button) => {
       const css = rect(button);
-      const raster = css.y * devicePixelRatio;
-      const xpos = css.x * devicePixelRatio;
-      return frame.boxes.find(({ x, y, w, h }) => Math.round(y * scale) === Math.round(raster)
-        && Math.round(x * scale) === Math.round(xpos)
-        && Math.round((x + w) * scale) === Math.round((css.x + css.w) * devicePixelRatio)
-        && Math.round((y + h) * scale) === Math.round((css.y + css.h) * devicePixelRatio));
+      const pixelX = (x) => Math.round((x - canvas.left) * devicePixelRatio);
+      const pixelY = (y) => Math.round((y - canvas.top) * devicePixelRatio);
+      return frame.boxes.findLast(({ x, y, w, h }) => Math.round(x * scale) === pixelX(css.x)
+        && Math.round(y * scale) === pixelY(css.y)
+        && Math.round((x + w) * scale) === pixelX(css.x + css.w)
+        && Math.round((y + h) * scale) === pixelY(css.y + css.h));
     };
     const themeBox = paintedBox(themeButton);
     const scaleBox = paintedBox(scaleButton);
     if (!themeBox || !scaleBox) return;
+    const labelsIn = (box) => frame.labels.filter(({ x, y }) =>
+      x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h)
+      .sort((a, b) => a.x - b.x).map(({ label, color }) => ({ label, color }));
     const row = controls.filter((node) => rect(node).y === rect(scaleButton).y)
       .sort((a, b) => rect(a).x - rect(b).x);
     return {
-      theme: themeBox, scale: scaleBox, themePoint: rect(themeButton), ink,
-      previousIsTheme: row[row.indexOf(scaleButton) - 1] === themeButton,
-      tile: frame.boxes[0],
+      theme: themeBox, scale: scaleBox, themePoint: rect(themeButton), ink, dpr: devicePixelRatio,
+      order: row.map((button) => button.getAttribute('aria-label')),
+      origin: { x: canvas.left, y: canvas.top },
+      tile: frame.boxes[0], themeLabels: labelsIn(themeBox), scaleLabels: labelsIn(scaleBox),
     };
   }, theme, scale, message, hasMessage), 'Canvas did not paint the expected ' + theme + ' command bar at ' + scale + 'x');
 }
@@ -107,14 +112,13 @@ function commandBar(browser, theme, scale, hasMessage = false) {
 const bottom = ({ y, h }) => y + h;
 const right = ({ x, w }) => x + w;
 
-test('Win-55 places Theme directly before Scale at fractional DPR and theme switches retain the Desktop session',
+test('Both themes place Theme before Scale at fractional DPR and theme switches retain the Desktop session',
   { timeout: 30000 }, async (t) => {
     const path = 'video/teaser.webm';
     const browser = await openDesktop(t, path);
     if (!browser) return;
 
-    const initial = await commandBar(browser, 'default', 2);
-    assert.ok(bottom(initial.theme) < initial.scale.y, 'Default keeps Theme in the row above Scale');
+    await commandBar(browser, 'default', 2);
     await until(() => browser.evaluate(async () => {
       const video = window.desktopFrame?.video;
       if (!video || !Number.isFinite(video.duration)) return;
@@ -135,11 +139,12 @@ test('Win-55 places Theme directly before Scale at fractional DPR and theme swit
     for (const scale of [2, 1, 1.5]) {
       await keyPress(browser, 'F2', 'F2');
       const win55 = await commandBar(browser, 'win-55', scale);
-      states.push({ scale, themeY: win55.theme.y, scaleY: win55.scale.y, gap: win55.scale.x - right(win55.theme),
-        previousIsTheme: win55.previousIsTheme });
-
       await click(browser, win55.themePoint);
-      await commandBar(browser, 'default', scale);
+      const defaultBar = await commandBar(browser, 'default', scale);
+      for (const [theme, bar] of [['default', defaultBar], ['win-55', win55]]) {
+        states.push({ theme, scale, sameRow: bar.theme.y === bar.scale.y,
+          gap: bar.scale.x - right(bar.theme), order: bar.order });
+      }
       assert.deepEqual(await browser.evaluate(() => {
         const video = window.desktopFrame.video;
         return {
@@ -153,42 +158,109 @@ test('Win-55 places Theme directly before Scale at fractional DPR and theme swit
         };
       }), { sameVideo: true, file: path, src: '/content/' + path, time: 1.25, paused: true, tiles: ['Close pmc', 'Close video'] });
 
-      await keyPress(browser, 'F2', 'F2');
+      await click(browser, defaultBar.themePoint);
       await commandBar(browser, 'win-55', scale);
       await keyPress(browser, 'F2', 'F2');
       await commandBar(browser, 'default', scale);
       await keyPress(browser, 'KeyS', 'S');
     }
-    assert.deepEqual(states.filter(({ themeY, scaleY, gap, previousIsTheme }) =>
-      themeY !== scaleY || gap <= 0 || gap > 4 || !previousIsTheme), [],
-    'Win-55 paints and hits Theme in the bottom command row immediately to the left of Scale');
+    const order = ['Focus', 'Open', 'Move', 'Resize', 'Close', 'Theme: Win-55', 'Scale'];
+    assert.deepEqual(states.filter((bar) => !bar.sameRow || bar.gap <= 0 || bar.order.join('/') !== order.join('/')), [],
+      'Both themes paint Theme in the bottom command row immediately to the left of Scale');
   });
 
-test('Win-55 reclaims an empty message row and opens it when a message is painted', { timeout: 30000 }, async (t) => {
+test('Desktop paints the Theme shortcut and caption like the neighboring Scale command', { timeout: 30000 }, async (t) => {
   const browser = await openDesktop(t, 'about.md');
   if (!browser) return;
 
-  const defaultEmpty = await commandBar(browser, 'default', 2);
-  await keyPress(browser, 'KeyQ', 'Q');
-  const defaultFilled = await commandBar(browser, 'default', 2, true);
-  assert.deepEqual([defaultFilled.tile, defaultFilled.theme, defaultFilled.scale],
-    [defaultEmpty.tile, defaultEmpty.theme, defaultEmpty.scale], 'Default keeps its message row reserved');
-  await keyPress(browser, 'F2', 'F2');
-  const empty = await commandBar(browser, 'win-55', 2);
-  await keyPress(browser, 'KeyQ', 'Q');
-  const filled = await commandBar(browser, 'win-55', 2, true);
-  await keyPress(browser, 'Escape', 'Escape', 0);
-  const cleared = await commandBar(browser, 'win-55', 2);
+  for (const [theme, caption] of [['default', 'Theme: Default'], ['win-55', 'Theme: Win-55']]) {
+    const bar = await commandBar(browser, theme, 2);
+    const [shortcut, label] = bar.scaleLabels;
+    assert.deepEqual(bar.themeLabels, [
+      { label: 'Shift+F2', color: shortcut.color },
+      { label: caption, color: label.color },
+    ], theme + ' paints the shortcut as separate key ink before the theme caption');
+    await keyPress(browser, 'F2', 'F2');
+  }
+});
 
-  assert.ok(filled.ink.y >= bottom(filled.tile) && bottom(filled.ink) <= filled.scale.y,
-    'The complete message is above the lower commands and below the tile');
-  assert.ok(filled.ink.x >= filled.tile.x && right(filled.ink) <= right(filled.tile),
-    'The complete message is inside the horizontal tile rails');
-  assert.deepEqual([filled.scale, cleared.scale], [empty.scale, empty.scale],
-    'The command row stays in place as the message appears and clears');
-  assert.deepEqual(cleared.tile, empty.tile, 'Clearing the message restores the original tile area');
-  assert.ok(bottom(empty.tile) >= bottom(filled.tile) + filled.ink.h,
-    'Win-55 gives the reserved message row back to the tile area while the message is empty');
-  assert.equal(empty.scale.y - bottom(empty.tile), defaultEmpty.theme.y - bottom(defaultEmpty.tile),
-    'Only the usual gap separates the tile from the commands when the message is empty');
+test('Desktop Theme stays visibly pressed after changing theme until mouse release', { timeout: 30000 }, async (t) => {
+  const browser = await openDesktop(t, 'about.md');
+  if (!browser) return;
+
+  await keyPress(browser, 'F2', 'F2');
+  const win55 = await commandBar(browser, 'win-55', 2);
+  const { x, y, w, h } = win55.themePoint;
+  const mouse = { button: 'left', clickCount: 1, x: x + w / 2, y: y + h / 2 };
+  await browser.send('Input.dispatchMouseEvent', { ...mouse, type: 'mousePressed' });
+  const held = await commandBar(browser, 'default', 2);
+
+  await browser.send('Input.dispatchMouseEvent', { ...mouse, type: 'mouseReleased' });
+  await browser.evaluate(() => new Promise((ready) => requestAnimationFrame(() => requestAnimationFrame(ready))));
+  const released = await commandBar(browser, 'default', 2);
+  assert.deepEqual([held.theme.raised, released.theme.raised], [false, true],
+    'The new Default button is sunken during the hold and raised after release');
+});
+
+test('Desktop Theme pointer hit matches its painted edges in both themes', { timeout: 30000 }, async (t) => {
+  const browser = await openDesktop(t, 'about.md');
+  if (!browser) return;
+  const mismatches = [];
+
+  for (const scale of [2, 1, 1.5]) {
+    for (const theme of ['win-55', 'default']) {
+      await keyPress(browser, 'F2', 'F2');
+      const bar = await commandBar(browser, theme, scale);
+      const left = Math.round(bar.theme.x * scale);
+      const rightEdge = Math.round(right(bar.theme) * scale);
+      const top = Math.round(bar.theme.y * scale);
+      const bottomEdge = Math.round(bottom(bar.theme) * scale);
+      const midX = (left + rightEdge) / 2;
+      const midY = (top + bottomEdge) / 2;
+      const edges = [
+        ['left', left, midY, 1, 0], ['right', rightEdge, midY, -1, 0],
+        ['top', midX, top, 0, 1], ['bottom', midX, bottomEdge, 0, -1],
+      ];
+      const other = theme === 'default' ? 'win-55' : 'default';
+      for (const [edge, x, y, dx, dy] of edges) {
+        for (const offset of [-0.25, 0.25]) {
+          await click(browser, {
+            x: bar.origin.x + (x + offset * dx) / bar.dpr,
+            y: bar.origin.y + (y + offset * dy) / bar.dpr,
+          });
+          const actual = await browser.evaluate(() => localStorage.getItem('milk-fumo-theme'));
+          const expected = offset > 0 ? other : theme;
+          if (actual !== expected) mismatches.push({ theme, scale, edge, offset, expected, actual });
+          if (actual !== theme) await keyPress(browser, 'F2', 'F2');
+          await commandBar(browser, theme, scale);
+        }
+      }
+    }
+    await keyPress(browser, 'KeyS', 'S');
+  }
+  assert.deepEqual(mismatches, [], 'Theme responds just inside each painted edge and remains unchanged just outside');
+});
+
+test('Both themes reclaim an empty message row and open it when a message is painted', { timeout: 30000 }, async (t) => {
+  const browser = await openDesktop(t, 'about.md');
+  if (!browser) return;
+
+  for (const theme of ['win-55', 'default']) {
+    await keyPress(browser, 'F2', 'F2');
+    const empty = await commandBar(browser, theme, 2);
+    await keyPress(browser, 'KeyQ', 'Q');
+    const filled = await commandBar(browser, theme, 2, true);
+    await keyPress(browser, 'Escape', 'Escape', 0);
+    const cleared = await commandBar(browser, theme, 2);
+
+    assert.ok(filled.ink.y >= bottom(filled.tile) && bottom(filled.ink) <= filled.scale.y,
+      theme + ' shows the complete message between the tile and the command row');
+    assert.ok(filled.ink.x >= filled.tile.x && right(filled.ink) <= right(filled.tile),
+      theme + ' contains the complete message inside the horizontal tile rails');
+    assert.deepEqual([filled.scale, cleared.scale, filled.theme, cleared.theme],
+      [empty.scale, empty.scale, empty.theme, empty.theme], theme + ' keeps both commands in place as the message appears and clears');
+    assert.deepEqual(cleared.tile, empty.tile, theme + ' restores the original tile area when the message clears');
+    assert.ok(bottom(empty.tile) >= bottom(filled.tile) + filled.ink.h,
+      theme + ' gives the reserved message row back to the tile area while the message is empty');
+  }
 });

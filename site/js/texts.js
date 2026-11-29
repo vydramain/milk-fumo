@@ -7,6 +7,7 @@ export const ENV_CELLS = [
   { key: 'Ctrl+Shift+arrows', label: 'Move', command: 'move', codes: ARROW_CODES, ctrl: true },
   { key: 'Shift+R', label: 'Resize', command: 'resize', codes: ['KeyR'] },
   { key: 'Shift+Q', label: 'Close', command: 'close', codes: ['KeyQ'] },
+  { key: 'Shift+F2', command: 'theme', codes: ['F2'] },
   { key: 'Shift+S', label: 'Scale', command: 'scale', codes: ['KeyS'] },
 ];
 
@@ -62,7 +63,6 @@ export const LINK_LINES = {
 
 export const T = {
   theme: { default: 'Theme: Default', 'win-55': 'Theme: Win-55' },
-  themeWithShortcut: (label) => `${label} (Shift+F2)`,
   tooSmallTitle: 'Screen too small',
   tooSmallNeeds: 'Needs at least',
   tooSmallNow: 'This screen',
