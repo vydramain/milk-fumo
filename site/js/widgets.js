@@ -287,23 +287,25 @@ export const LOAD_W = 37, LOAD_H = 11;
 // The load bar: a 1 px sunken well, a fill of floor(share * 35) px, and the
 // word `load`, `done` or `errr` in contrasting colors over the two parts of the bar. `load` is
 // { state, share } or null, which draws nothing.
-export function loadBar(p, x, y, load) {
+export function loadBar(p, x, y, load, h = LOAD_H) {
   if (!load) return;
-  const well = { x, y, w: LOAD_W, h: LOAD_H };
-  p.fill(x, y, LOAD_W, LOAD_H, C.inset);
-  p.bevel(well, 1, false);
-  const fill = load.state === 'done' ? 35 : load.state === 'errr' ? 0 : Math.floor(Math.min(1, Math.max(0, load.share)) * 35);
-  const inner = { x: x + 1, y: y + 1, w: fill, h: 9 };
-  const { loadingFill, doneFill, dither, fillInk, errorInk } = style.load;
-  const color = load.state === 'done' ? doneFill : loadingFill;
+  const well = { x, y, w: LOAD_W, h };
+  const { borderBottomRight, loadingFill, doneFill, dither, loadingInk, doneInk, errorInk } = style.load;
+  p.fill(x, y, LOAD_W, h, C.inset);
+  p.bevel(well, 1, false, borderBottomRight);
+  const done = load.state === 'done';
+  const fill = done ? 35 : load.state === 'errr' ? 0 : Math.floor(Math.min(1, Math.max(0, load.share)) * 35);
+  const inner = { x: x + 1, y: y + 1, w: fill, h: h - 2 };
+  const color = done ? doneFill : loadingFill;
   if (fill > 0) {
     if (dither) p.dither(inner, color, C.inset);
     else p.fill(inner.x, inner.y, inner.w, inner.h, color);
   }
-  p.text(RV, x + 7, y + 2, load.state, load.state === 'errr' ? errorInk : C.bright);
+  const textY = y + Math.ceil((h - RV.rows) / 2);
+  p.text(RV, x + 7, textY, load.state, load.state === 'errr' ? errorInk : C.bright);
   if (fill > 0) {
     p.clip(inner);
-    p.text(RV, x + 7, y + 2, load.state, fillInk);
+    p.text(RV, x + 7, textY, load.state, done ? doneInk : loadingInk);
     p.unclip();
   }
 }
@@ -445,7 +447,7 @@ export function footBar(p, r, text, load, appKeys) {
   if (loadFits) {
     const [field, progress] = splitRight(leading, LOAD_W);
     address = field;
-    loadBar(p, progress.x, centeredY(progress, LOAD_H), load);
+    loadBar(p, progress.x, progress.y, load, progress.h);
   }
   if (address.w > 0) {
     box(p, address, false, C.inset);

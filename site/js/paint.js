@@ -128,10 +128,10 @@ export class Paint {
     this.ctx.fillRect(left, top, width, height);
   }
 
-  // A bevel `width` px wide: light on the top and left, dark on the bottom and right; sunken swaps them.
-  bevel(r, width, raised) {
+  // Raised and sunken bevels swap light and dark edges by default.
+  bevel(r, width, raised, bottomRight = raised ? style.bevel.shadow : C.hi) {
     const { shadow, inner } = style.bevel;
-    this.edge(r, inner ? 1 : width, raised ? C.hi : shadow, raised ? shadow : C.hi);
+    this.edge(r, inner ? 1 : width, raised ? C.hi : shadow, bottomRight);
     if (inner && width > 1) {
       const inset = { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 };
       this.edge(inset, width - 1, raised ? null : inner.sunken, raised ? inner.raised : null);

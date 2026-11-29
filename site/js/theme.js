@@ -84,7 +84,10 @@ const DEFAULT_STYLE = {
   imageWellBorder: 0,
   appWellBorder: 1,
   scrollbar: { track: null, recessed: false, arrowLeft: 0, upTop: 5 },
-  load: { loadingFill: DEFAULT.sel, doneFill: DEFAULT.sel, dither: true, fillInk: DEFAULT.dark, errorInk: DEFAULT.bright },
+  load: {
+    loadingFill: DEFAULT.sel, doneFill: DEFAULT.sel, dither: true,
+    loadingInk: DEFAULT.dark, doneInk: DEFAULT.dark, errorInk: DEFAULT.bright,
+  },
   keyBar: { padding: 10, clip: false, labelEndInset: 0 },
   message: { fitWidth: false, bodyBorder: 0, titleEndInset: null, clipHint: false },
   media: {
@@ -117,7 +120,11 @@ const WIN55_STYLE = {
   imageWellBorder: 2,
   appWellBorder: 2,
   scrollbar: { track: WIN55.track, recessed: true, arrowLeft: -1, upTop: 4 },
-  load: { loadingFill: WIN55.sel, doneFill: WIN55.green, dither: false, fillInk: WIN55.hi, errorInk: WIN55.red },
+  load: {
+    borderBottomRight: WIN55.lo,
+    loadingFill: WIN55.sel, doneFill: '#00AA00', dither: false, // CGA green from the Win-55 progress demo.
+    loadingInk: WIN55.hi, doneInk: WIN55.text, errorInk: WIN55.red,
+  },
   keyBar: { padding: 12, clip: true, labelEndInset: 2 },
   message: { fitWidth: true, bodyBorder: 2, titleEndInset: 26, clipHint: true },
   media: {
