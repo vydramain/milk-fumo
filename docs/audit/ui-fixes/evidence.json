@@ -1,0 +1,8510 @@
+{
+  "browser": "Chromium 156.0.8078.79 Arch Linux",
+  "node": "v22.18.0",
+  "records": {
+    "default-desktop-1x-note": {
+      "theme": "default",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "Theme: Default (Shift+F2)",
+        "UI scale 1x",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-desktop-1x-message": {
+      "theme": "default",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "Theme: Default (Shift+F2)",
+        "The last tile cannot be closed.",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-desktop-1x-player-off": {
+      "theme": "default",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Play",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Theme: Default (Shift+F2)",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-desktop-1x-player-on": {
+      "theme": "default",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Pause",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Theme: Default (Shift+F2)",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-desktop-1.5x-note": {
+      "theme": "default",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "Theme: Default (Shift+F2)",
+        "UI scale 1.5x",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-desktop-1.5x-message": {
+      "theme": "default",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "Theme: Default (Shift+F2)",
+        "The last tile cannot be closed.",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-desktop-1.5x-player-off": {
+      "theme": "default",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Play",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Theme: Default (Shift+F2)",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-desktop-1.5x-player-on": {
+      "theme": "default",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Pause",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Theme: Default (Shift+F2)",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-desktop-2x-note": {
+      "theme": "default",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "Theme: Default (Shift+F2)",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-desktop-2x-message": {
+      "theme": "default",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "Theme: Default (Shift+F2)",
+        "The last tile cannot be closed.",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-desktop-2x-player-off": {
+      "theme": "default",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Play",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Theme: Default (Shift+F2)",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-desktop-2x-player-on": {
+      "theme": "default",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Pause",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Theme: Default (Shift+F2)",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-pocket-portrait-player-off": {
+      "theme": "default",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1032,
+        2237
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Full",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Default",
+        "video",
+        "03:22",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "00:00",
+        "Position",
+        "00:03",
+        "|<",
+        "Prev",
+        ">",
+        "Play",
+        "[]",
+        "Stop",
+        ">|",
+        "Next",
+        "M",
+        "Mute",
+        "F",
+        "Full",
+        "<",
+        "Back",
+        "",
+        "video",
+        "ppmc"
+      ]
+    },
+    "default-pocket-portrait-player-on": {
+      "theme": "default",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1032,
+        2237
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Full",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Default",
+        "video",
+        "03:22",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "00:00",
+        "Position",
+        "00:03",
+        "|<",
+        "Prev",
+        "|",
+        "Pause",
+        "[]",
+        "Stop",
+        ">|",
+        "Next",
+        "M",
+        "Unmute",
+        "F",
+        "Full",
+        "<",
+        "Back",
+        "",
+        "video",
+        "ppmc"
+      ]
+    },
+    "default-pocket-portrait-tabs": {
+      "theme": "default",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1032,
+        2237
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "false"
+        },
+        {
+          "label": "ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "teaser.webm",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Down",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Default",
+        "ppmc",
+        "03:22",
+        "/video/",
+        "Name",
+        "Size",
+        "Up",
+        "..",
+        "UP--DIR",
+        "Vi",
+        "teaser.webm",
+        "37K",
+        "done",
+        "done",
+        "teaser.webm | 37K | 1 files",
+        ">",
+        "Open",
+        "^",
+        "Up",
+        "v",
+        "Down",
+        "<",
+        "Back",
+        "Tap a row, tap it again to open.",
+        "video",
+        "ppmc",
+        "ppmc"
+      ]
+    },
+    "default-pocket-landscape-player-off": {
+      "theme": "default",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        852,
+        393
+      ],
+      "canvas": [
+        2237,
+        1032
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Full",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Default",
+        "video",
+        "03:22",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "00:00",
+        "Position",
+        "00:03",
+        "|<",
+        "Prev",
+        ">",
+        "Play",
+        "[]",
+        "Stop",
+        ">|",
+        "Next",
+        "M",
+        "Mute",
+        "F",
+        "Full",
+        "<",
+        "Back",
+        "",
+        "video",
+        "ppmc"
+      ]
+    },
+    "default-pocket-landscape-player-on": {
+      "theme": "default",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        852,
+        393
+      ],
+      "canvas": [
+        2237,
+        1032
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Full",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Default",
+        "video",
+        "03:22",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "00:00",
+        "Position",
+        "00:03",
+        "|<",
+        "Prev",
+        "|",
+        "Pause",
+        "[]",
+        "Stop",
+        ">|",
+        "Next",
+        "M",
+        "Unmute",
+        "F",
+        "Full",
+        "<",
+        "Back",
+        "",
+        "video",
+        "ppmc"
+      ]
+    },
+    "default-pocket-landscape-tabs": {
+      "theme": "default",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        852,
+        393
+      ],
+      "canvas": [
+        2237,
+        1032
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "false"
+        },
+        {
+          "label": "ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "teaser.webm",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Down",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Default",
+        "ppmc",
+        "03:22",
+        "/video/",
+        "Name",
+        "Size",
+        "Up",
+        "..",
+        "UP--DIR",
+        "Vi",
+        "teaser.webm",
+        "37K",
+        "done",
+        "done",
+        "teaser.webm | 37K | 1 files",
+        ">",
+        "Open",
+        "^",
+        "Up",
+        "v",
+        "Down",
+        "<",
+        "Back",
+        "Tap a row, tap it again to open.",
+        "video",
+        "ppmc",
+        "ppmc"
+      ]
+    },
+    "default-design-system-note": {
+      "theme": "default",
+      "selector": "[data-demo=note] canvas",
+      "canvas": [
+        960,
+        780
+      ],
+      "labels": [
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "readme.md | MD | 784B",
+        "Keyboard: -",
+        "Every block of a note",
+        "A",
+        "paragraph",
+        "is",
+        "rv_font",
+        "in",
+        "the",
+        "main",
+        "text",
+        "color.",
+        "Bold",
+        "words",
+        "are",
+        "bright",
+        "and",
+        "one",
+        "pixel",
+        "thicker",
+        ",",
+        "italic",
+        "words",
+        "lean",
+        ",",
+        "and",
+        "a",
+        "link",
+        "is",
+        "bright",
+        "with",
+        "a",
+        "dotted",
+        "brass",
+        "underline.",
+        "An",
+        "unsafe",
+        "link",
+        "stays",
+        "plain",
+        "text.",
+        "Keys",
+        "are",
+        "keycaps:",
+        "Shift",
+        "+",
+        "Enter",
+        ".",
+        "A second-level heading",
+        "A third-level heading",
+        "a",
+        "list",
+        "item",
+        "has",
+        "a",
+        "brass",
+        "square;",
+        "a",
+        "long",
+        "list",
+        "item",
+        "wraps",
+        "under",
+        "its",
+        "own",
+        "text,",
+        "not",
+        "under",
+        "the",
+        "square,",
+        "when",
+        "the",
+        "tile",
+        "is",
+        "narrower",
+        "than",
+        "the",
+        "line;",
+        "bold",
+        "and",
+        "italic",
+        "work",
+        "inside",
+        "items.",
+        "A",
+        "quote",
+        "has",
+        "a",
+        "brass",
+        "bar",
+        "on",
+        "its",
+        "left",
+        "and",
+        "wraps",
+        "like",
+        "a",
+        "paragraph.",
+        "The",
+        "font",
+        "stand",
+        "shows",
+        "box",
+        "and",
+        "rule",
+        "characters",
+        "drawn",
+        "in",
+        "the",
+        "same",
+        "cell",
+        "as",
+        "the",
+        "letters.",
+        "code is PxPlus IBM VGA 9x16 on navy",
+        "  indentation is kept",
+        "To do",
+        "Mouse",
+        "Keyboard",
+        "Go",
+        "to",
+        "another",
+        "tile",
+        "click",
+        "it",
+        "Shift",
+        "+",
+        "arrows",
+        "Open",
+        "pmc",
+        "the",
+        "Open",
+        "cell",
+        "in",
+        "the",
+        "bottom",
+        "bar",
+        "Shift",
+        "+",
+        "Enter",
+        "Move",
+        "a",
+        "tile",
+        "drag",
+        "its",
+        "title",
+        "bar",
+        "to",
+        "the",
+        "edge",
+        "of",
+        "another",
+        "Ctrl",
+        "+",
+        "Shift",
+        "+",
+        "arrows",
+        "Resize",
+        "drag",
+        "the",
+        "border",
+        "Shift",
+        "+",
+        "R",
+        ",",
+        "then",
+        "arrows;",
+        "Enter",
+        "or",
+        "Esc",
+        "-",
+        "done",
+        "Fullscreen",
+        "and",
+        "back",
+        "M",
+        "in",
+        "the",
+        "title",
+        "bar",
+        "Shift",
+        "+",
+        "F",
+        "Close",
+        "a",
+        "tile",
+        "X",
+        "in",
+        "the",
+        "title",
+        "bar",
+        "Shift",
+        "+",
+        "Q",
+        ",",
+        "also",
+        "inside",
+        "a",
+        "game",
+        "or",
+        "app"
+      ]
+    },
+    "default-design-system-loadbars": {
+      "theme": "default",
+      "selector": "[data-demo=loadbars] canvas",
+      "canvas": [
+        960,
+        54
+      ],
+      "labels": [
+        "load",
+        "load 0",
+        "load",
+        "load",
+        "load 0.35",
+        "load",
+        "load",
+        "load 0.8",
+        "done",
+        "done",
+        "done",
+        "errr",
+        "errr",
+        "null draws nothing"
+      ]
+    },
+    "default-design-system-pmc-states": {
+      "theme": "default",
+      "selector": "[data-demo=pmc-states] canvas",
+      "canvas": [
+        1083,
+        300
+      ],
+      "labels": [
+        "/",
+        "View",
+        "/locked/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Could not load this folder",
+        "errr",
+        ".. | up one level | total 0B",
+        "",
+        "/",
+        "Name",
+        "Size",
+        "Modified",
+        "Fd",
+        "apps/",
+        "SUB-DIR",
+        "2026-11-04",
+        "Fd",
+        "empty/",
+        "SUB-DIR",
+        "2026-11-04",
+        "Fd",
+        "images/",
+        "SUB-DIR",
+        "2026-11-04",
+        "Fd",
+        "locked/",
+        "SUB-DIR",
+        "2026-11-04",
+        "Fd",
+        "music/",
+        "SUB-DIR",
+        "2026-11-04",
+        "Fd",
+        "notes/",
+        "SUB-DIR",
+        "2026-11-04",
+        "Fd",
+        "video/",
+        "SUB-DIR",
+        "2026-11-04",
+        "Tx",
+        "readme.md",
+        "784B",
+        "2026-11-04",
+        "done",
+        "done",
+        "Search: mu_",
+        "2026-11-04",
+        "Enter",
+        "Open",
+        "F3",
+        "View",
+        "Tab",
+        "Panel",
+        "Ctrl+PgUp",
+        "Up",
+        "Letters",
+        "Search"
+      ]
+    },
+    "default-design-system-bars-resize": {
+      "theme": "default",
+      "selector": "[data-demo=bars-resize] canvas",
+      "canvas": [
+        1440,
+        63
+      ],
+      "labels": [
+        "Resize: the arrows move a border; Enter or Esc - done",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "default-pocket-design-system-catalog": {
+      "theme": "default",
+      "selector": "#s-pmc .stage:nth-of-type(1) canvas",
+      "canvas": [
+        882,
+        1320
+      ],
+      "labels": [
+        "ppmc",
+        "03:22",
+        "/",
+        "Name",
+        "Size",
+        "Fd",
+        "apps/",
+        "SUB-DIR",
+        "Fd",
+        "empty/",
+        "SUB-DIR",
+        "Fd",
+        "images/",
+        "SUB-DIR",
+        "Fd",
+        "locked/",
+        "SUB-DIR",
+        "Fd",
+        "music/",
+        "SUB-DIR",
+        "Fd",
+        "notes/",
+        "SUB-DIR",
+        "Fd",
+        "video/",
+        "SUB-DIR",
+        "Tx",
+        "readme.md",
+        "784B",
+        "done",
+        "done",
+        "apps | 1 files",
+        ">",
+        "Open",
+        "^",
+        "Up",
+        "v",
+        "Down",
+        "<",
+        "Back",
+        "Tap a row, tap it again to open.",
+        "note",
+        "ppmc",
+        "ppmc"
+      ]
+    },
+    "win-55-desktop-1x-note": {
+      "theme": "win-55",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "UI scale 1x",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-1x-message": {
+      "theme": "win-55",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "The last tile cannot be closed.",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-1x-player-off": {
+      "theme": "win-55",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Play",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-1x-player-on": {
+      "theme": "win-55",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Pause",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-1x-catalog-parent-selected": {
+      "theme": "win-55",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close pmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize pmc",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel 1 /audit-catalog/",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Panel 2 /audit-catalog/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Search",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "pmc",
+        "pmc",
+        "X",
+        "M",
+        "/audit-catalog/",
+        "View",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        ".. | up one level | total 210B",
+        "",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        ".. | up one level | total 210B",
+        "",
+        "Enter",
+        "Open",
+        "F3",
+        "View",
+        "Tab",
+        "Panel",
+        "Ctrl+PgUp",
+        "Up",
+        "Letters",
+        "Search",
+        "UI scale 1x",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-1x-catalog-audio-selected": {
+      "theme": "win-55",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close pmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize pmc",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel 1 /audit-catalog/",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Panel 2 /audit-catalog/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Search",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "pmc",
+        "pmc",
+        "X",
+        "M",
+        "/audit-catalog/",
+        "View",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        "audio.mp3 | 42 bytes | total 210B",
+        "2020-01-01",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        ".. | up one level | total 210B",
+        "",
+        "Enter",
+        "Open",
+        "F3",
+        "View",
+        "Tab",
+        "Panel",
+        "Ctrl+PgUp",
+        "Up",
+        "Letters",
+        "Search",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-1.5x-note": {
+      "theme": "win-55",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "UI scale 1.5x",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-1.5x-message": {
+      "theme": "win-55",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "The last tile cannot be closed.",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-1.5x-player-off": {
+      "theme": "win-55",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Play",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-1.5x-player-on": {
+      "theme": "win-55",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Pause",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-1.5x-catalog-parent-selected": {
+      "theme": "win-55",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close pmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize pmc",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel 1 /audit-catalog/",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Panel 2 /audit-catalog/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Search",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "pmc",
+        "pmc",
+        "X",
+        "M",
+        "/audit-catalog/",
+        "View",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        ".. | up one level | total 210B",
+        "",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        ".. | up one level | total 210B",
+        "",
+        "Enter",
+        "Open",
+        "F3",
+        "View",
+        "Tab",
+        "Panel",
+        "Ctrl+PgUp",
+        "Up",
+        "Letters",
+        "Search",
+        "UI scale 1.5x",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-1.5x-catalog-audio-selected": {
+      "theme": "win-55",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close pmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize pmc",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel 1 /audit-catalog/",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Panel 2 /audit-catalog/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Search",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "pmc",
+        "pmc",
+        "X",
+        "M",
+        "/audit-catalog/",
+        "View",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        "audio.mp3 | 42 bytes | total 210B",
+        "2020-01-01",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        ".. | up one level | total 210B",
+        "",
+        "Enter",
+        "Open",
+        "F3",
+        "View",
+        "Tab",
+        "Panel",
+        "Ctrl+PgUp",
+        "Up",
+        "Letters",
+        "Search",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-2x-note": {
+      "theme": "win-55",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-2x-message": {
+      "theme": "win-55",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close note",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize note",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scroll",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Top/Bottom",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "note",
+        "note",
+        "X",
+        "M",
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "about.md | MD | 113B",
+        "Keyboard: -",
+        "About",
+        "A",
+        "placeholder",
+        "note",
+        "in",
+        "the",
+        "portfolio.",
+        "Open",
+        "a",
+        "folder",
+        "in",
+        "pmc",
+        "and",
+        "its",
+        "files",
+        "appear",
+        "in",
+        "the",
+        "neighboring",
+        "tile.",
+        "The last tile cannot be closed.",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-2x-player-off": {
+      "theme": "win-55",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Play",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-2x-player-on": {
+      "theme": "win-55",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close video",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen video",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Loop",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Seek",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Fullscreen",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Volume",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "video",
+        "video",
+        "X",
+        "M",
+        "P",
+        "Prev",
+        "Space",
+        "Pause",
+        "S",
+        "Stop",
+        "N",
+        "Next",
+        "M",
+        "Mute",
+        "L",
+        "Loop",
+        "<- ->",
+        "Seek",
+        "^ v",
+        "Volume",
+        "Shift+F",
+        "Full",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "done",
+        "done",
+        "00:00",
+        "Position",
+        "00:03",
+        "Vol. 80%",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-2x-catalog-parent-selected": {
+      "theme": "win-55",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close pmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize pmc",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel 1 /audit-catalog/",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Panel 2 /audit-catalog/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Search",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "pmc",
+        "pmc",
+        "X",
+        "M",
+        "/audit-catalog/",
+        "View",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        ".. | up one level | total 210B",
+        "",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        ".. | up one level | total 210B",
+        "",
+        "Enter",
+        "Open",
+        "F3",
+        "View",
+        "Tab",
+        "Panel",
+        "Ctrl+PgUp",
+        "Up",
+        "Letters",
+        "Search",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-desktop-2x-catalog-audio-selected": {
+      "theme": "win-55",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1761,
+        901
+      ],
+      "canvas": [
+        2201,
+        1126
+      ],
+      "controls": [
+        {
+          "label": "Close pmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Maximize pmc",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel 1 /audit-catalog/",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Panel 2 /audit-catalog/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "View",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Panel",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Search",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Focus",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Move",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Resize",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Close",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Scale",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "pmc",
+        "pmc",
+        "X",
+        "M",
+        "/audit-catalog/",
+        "View",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        "audio.mp3 | 42 bytes | total 210B",
+        "2020-01-01",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Ap",
+        "demo.exe",
+        "APP-DIR",
+        "2020-01-01",
+        "Fd",
+        "folder/",
+        "SUB-DIR",
+        "2020-01-01",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "2020-01-01",
+        "Fi",
+        "file.bin",
+        "42B",
+        "2020-01-01",
+        "Im",
+        "image.png",
+        "42B",
+        "2020-01-01",
+        "Tx",
+        "note.md",
+        "42B",
+        "2020-01-01",
+        "Vi",
+        "video.webm",
+        "42B",
+        "2020-01-01",
+        "done",
+        "done",
+        ".. | up one level | total 210B",
+        "",
+        "Enter",
+        "Open",
+        "F3",
+        "View",
+        "Tab",
+        "Panel",
+        "Ctrl+PgUp",
+        "Up",
+        "Letters",
+        "Search",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Theme: Win-55 (Shift+F2)",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-pocket-portrait-player-off": {
+      "theme": "win-55",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1032,
+        2237
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Full",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Win-55",
+        "video",
+        "video",
+        "03:22",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "00:00",
+        "Position",
+        "00:03",
+        "|<",
+        "Prev",
+        ">",
+        "Play",
+        "[]",
+        "Stop",
+        ">|",
+        "Next",
+        "M",
+        "Mute",
+        "F",
+        "Full",
+        "<",
+        "Back",
+        "",
+        "video",
+        "ppmc"
+      ]
+    },
+    "win-55-pocket-portrait-player-on": {
+      "theme": "win-55",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1032,
+        2237
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Full",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Win-55",
+        "video",
+        "video",
+        "03:22",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "00:00",
+        "Position",
+        "00:03",
+        "|<",
+        "Prev",
+        "|",
+        "Pause",
+        "[]",
+        "Stop",
+        ">|",
+        "Next",
+        "M",
+        "Un",
+        "F",
+        "Full",
+        "<",
+        "Back",
+        "",
+        "video",
+        "ppmc"
+      ]
+    },
+    "win-55-pocket-portrait-tabs": {
+      "theme": "win-55",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1032,
+        2237
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "false"
+        },
+        {
+          "label": "ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "teaser.webm",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Down",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Win-55",
+        "ppmc",
+        "ppmc",
+        "03:22",
+        "/video/",
+        "Name",
+        "Size",
+        "Up",
+        "..",
+        "UP--DIR",
+        "Vi",
+        "teaser.webm",
+        "37K",
+        "done",
+        "done",
+        "teaser.webm | 37K | 1 files",
+        ">",
+        "Open",
+        "^",
+        "Up",
+        "v",
+        "Down",
+        "<",
+        "Back",
+        "Tap a row, tap it again to open.",
+        "video",
+        "ppmc",
+        "ppmc"
+      ]
+    },
+    "win-55-pocket-portrait-catalog-parent-selected": {
+      "theme": "win-55",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1032,
+        2237
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Down",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Win-55",
+        "ppmc",
+        "ppmc",
+        "03:22",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Up",
+        "..",
+        "UP--DIR",
+        "Ap",
+        "demo.exe",
+        "SUB-DI",
+        "Fd",
+        "folder/",
+        "SUB-DI",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "Fi",
+        "file.bin",
+        "42B",
+        "Im",
+        "image.png",
+        "42B",
+        "Tx",
+        "note.md",
+        "42B",
+        "Vi",
+        "video.webm",
+        "42B",
+        "done",
+        "done",
+        ".. | 5 files",
+        ">",
+        "Open",
+        "^",
+        "Up",
+        "v",
+        "Down",
+        "<",
+        "Back",
+        "",
+        "ppmc",
+        "ppmc"
+      ]
+    },
+    "win-55-pocket-portrait-catalog-audio-selected": {
+      "theme": "win-55",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1032,
+        2237
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Down",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Win-55",
+        "ppmc",
+        "ppmc",
+        "03:22",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Up",
+        "..",
+        "UP--DIR",
+        "Ap",
+        "demo.exe",
+        "SUB-DI",
+        "Fd",
+        "folder/",
+        "SUB-DI",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "Fi",
+        "file.bin",
+        "42B",
+        "Im",
+        "image.png",
+        "42B",
+        "Tx",
+        "note.md",
+        "42B",
+        "Vi",
+        "video.webm",
+        "42B",
+        "done",
+        "done",
+        "audio.mp3 | 42B | 5 files",
+        ">",
+        "Open",
+        "^",
+        "Up",
+        "v",
+        "Down",
+        "<",
+        "Back",
+        "Tap again to open audio.mp3.",
+        "ppmc",
+        "ppmc"
+      ]
+    },
+    "win-55-pocket-landscape-player-off": {
+      "theme": "win-55",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        852,
+        393
+      ],
+      "canvas": [
+        2237,
+        1032
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Full",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Win-55",
+        "video",
+        "video",
+        "03:22",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "00:00",
+        "Position",
+        "00:03",
+        "|<",
+        "Prev",
+        ">",
+        "Play",
+        "[]",
+        "Stop",
+        ">|",
+        "Next",
+        "M",
+        "Mute",
+        "F",
+        "Full",
+        "<",
+        "Back",
+        "",
+        "video",
+        "ppmc"
+      ]
+    },
+    "win-55-pocket-landscape-player-on": {
+      "theme": "win-55",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        852,
+        393
+      ],
+      "canvas": [
+        2237,
+        1032
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Position",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Prev",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Play/Pause",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Stop",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Next",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Mute",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Full",
+          "pressed": "false",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Open ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Win-55",
+        "video",
+        "video",
+        "03:22",
+        "teaser",
+        "WEBM | 00:03 | video | 1 of 1 | 320x180",
+        "00:00",
+        "Position",
+        "00:03",
+        "|<",
+        "Prev",
+        "|",
+        "Pause",
+        "[]",
+        "Stop",
+        ">|",
+        "Next",
+        "M",
+        "Unmute",
+        "F",
+        "Full",
+        "<",
+        "Back",
+        "",
+        "video",
+        "ppmc"
+      ]
+    },
+    "win-55-pocket-landscape-tabs": {
+      "theme": "win-55",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        852,
+        393
+      ],
+      "canvas": [
+        2237,
+        1032
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "video",
+          "pressed": null,
+          "current": null,
+          "selected": "false"
+        },
+        {
+          "label": "ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "teaser.webm",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Down",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Win-55",
+        "ppmc",
+        "ppmc",
+        "03:22",
+        "/video/",
+        "Name",
+        "Size",
+        "Up",
+        "..",
+        "UP--DIR",
+        "Vi",
+        "teaser.webm",
+        "37K",
+        "done",
+        "done",
+        "teaser.webm | 37K | 1 files",
+        ">",
+        "Open",
+        "^",
+        "Up",
+        "v",
+        "Down",
+        "<",
+        "Back",
+        "Tap a row, tap it again to open.",
+        "video",
+        "ppmc",
+        "ppmc"
+      ]
+    },
+    "win-55-pocket-landscape-catalog-parent-selected": {
+      "theme": "win-55",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        852,
+        393
+      ],
+      "canvas": [
+        2237,
+        1032
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Down",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Win-55",
+        "ppmc",
+        "ppmc",
+        "03:22",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Up",
+        "..",
+        "UP--DIR",
+        "Ap",
+        "demo.exe",
+        "SUB-DI",
+        "Fd",
+        "folder/",
+        "SUB-DI",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "Fi",
+        "file.bin",
+        "42B",
+        "Im",
+        "image.png",
+        "42B",
+        "Tx",
+        "note.md",
+        "42B",
+        "Vi",
+        "video.webm",
+        "42B",
+        "done",
+        "done",
+        ".. | 5 files",
+        ">",
+        "Open",
+        "^",
+        "Up",
+        "v",
+        "Down",
+        "<",
+        "Back",
+        "",
+        "ppmc",
+        "ppmc"
+      ]
+    },
+    "win-55-pocket-landscape-catalog-audio-selected": {
+      "theme": "win-55",
+      "ui": 4,
+      "dpr": 2.625,
+      "viewport": [
+        852,
+        393
+      ],
+      "canvas": [
+        2237,
+        1032
+      ],
+      "controls": [
+        {
+          "label": "Tiles",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "ppmc",
+          "pressed": null,
+          "current": null,
+          "selected": "true"
+        },
+        {
+          "label": "Theme: Win-55",
+          "pressed": "true",
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Parent folder",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "demo.exe",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "folder/",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "audio.mp3",
+          "pressed": null,
+          "current": "true",
+          "selected": null
+        },
+        {
+          "label": "file.bin",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "image.png",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "note.md",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "video.webm",
+          "pressed": null,
+          "current": "false",
+          "selected": null
+        },
+        {
+          "label": "Open",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Up",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Down",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        },
+        {
+          "label": "Back",
+          "pressed": null,
+          "current": null,
+          "selected": null
+        }
+      ],
+      "labels": [
+        "Theme: Win-55",
+        "ppmc",
+        "ppmc",
+        "03:22",
+        "/audit-catalog/",
+        "Name",
+        "Size",
+        "Up",
+        "..",
+        "UP--DIR",
+        "Ap",
+        "demo.exe",
+        "SUB-DI",
+        "Fd",
+        "folder/",
+        "SUB-DI",
+        "Sn",
+        "audio.mp3",
+        "42B",
+        "Fi",
+        "file.bin",
+        "42B",
+        "Im",
+        "image.png",
+        "42B",
+        "Tx",
+        "note.md",
+        "42B",
+        "Vi",
+        "video.webm",
+        "42B",
+        "done",
+        "done",
+        "audio.mp3 | 42B | 5 files",
+        ">",
+        "Open",
+        "^",
+        "Up",
+        "v",
+        "Down",
+        "<",
+        "Back",
+        "Tap again to open audio.mp3.",
+        "ppmc",
+        "ppmc"
+      ]
+    },
+    "win-55-design-system-note": {
+      "theme": "win-55",
+      "selector": "[data-demo=note] canvas",
+      "canvas": [
+        960,
+        780
+      ],
+      "labels": [
+        "^ v",
+        "Scroll",
+        "Home/End",
+        "Top/Bottom",
+        "done",
+        "done",
+        "readme.md | MD | 784B",
+        "Keyboard: -",
+        "Every block of a note",
+        "A",
+        "paragraph",
+        "is",
+        "rv_font",
+        "in",
+        "the",
+        "main",
+        "text",
+        "color.",
+        "Bold",
+        "words",
+        "are",
+        "bright",
+        "and",
+        "one",
+        "pixel",
+        "thicker",
+        ",",
+        "italic",
+        "words",
+        "lean",
+        ",",
+        "and",
+        "a",
+        "link",
+        "is",
+        "bright",
+        "with",
+        "a",
+        "dotted",
+        "brass",
+        "underline.",
+        "An",
+        "unsafe",
+        "link",
+        "stays",
+        "plain",
+        "text.",
+        "Keys",
+        "are",
+        "keycaps:",
+        "Shift",
+        "+",
+        "Enter",
+        ".",
+        "A second-level heading",
+        "A third-level heading",
+        "a",
+        "list",
+        "item",
+        "has",
+        "a",
+        "brass",
+        "square;",
+        "a",
+        "long",
+        "list",
+        "item",
+        "wraps",
+        "under",
+        "its",
+        "own",
+        "text,",
+        "not",
+        "under",
+        "the",
+        "square,",
+        "when",
+        "the",
+        "tile",
+        "is",
+        "narrower",
+        "than",
+        "the",
+        "line;",
+        "bold",
+        "and",
+        "italic",
+        "work",
+        "inside",
+        "items.",
+        "A",
+        "quote",
+        "has",
+        "a",
+        "brass",
+        "bar",
+        "on",
+        "its",
+        "left",
+        "and",
+        "wraps",
+        "like",
+        "a",
+        "paragraph.",
+        "The",
+        "font",
+        "stand",
+        "shows",
+        "box",
+        "and",
+        "rule",
+        "characters",
+        "drawn",
+        "in",
+        "the",
+        "same",
+        "cell",
+        "as",
+        "the",
+        "letters.",
+        "code is PxPlus IBM VGA 9x16 on navy",
+        "  indentation is kept",
+        "To do",
+        "Mouse",
+        "Keyboard",
+        "Go",
+        "to",
+        "another",
+        "tile",
+        "click",
+        "it",
+        "Shift",
+        "+",
+        "arrows",
+        "Open",
+        "pmc",
+        "the",
+        "Open",
+        "cell",
+        "in",
+        "the",
+        "bottom",
+        "bar",
+        "Shift",
+        "+",
+        "Enter",
+        "Move",
+        "a",
+        "tile",
+        "drag",
+        "its",
+        "title",
+        "bar",
+        "to",
+        "the",
+        "edge",
+        "of",
+        "another",
+        "Ctrl",
+        "+",
+        "Shift",
+        "+",
+        "arrows",
+        "Resize",
+        "drag",
+        "the",
+        "border",
+        "Shift",
+        "+",
+        "R",
+        ",",
+        "then",
+        "arrows;",
+        "Enter",
+        "or",
+        "Esc",
+        "-",
+        "done",
+        "Fullscreen",
+        "and",
+        "back",
+        "M",
+        "in",
+        "the",
+        "title",
+        "bar",
+        "Shift",
+        "+",
+        "F"
+      ]
+    },
+    "win-55-design-system-loadbars": {
+      "theme": "win-55",
+      "selector": "[data-demo=loadbars] canvas",
+      "canvas": [
+        960,
+        54
+      ],
+      "labels": [
+        "load",
+        "load 0",
+        "load",
+        "load",
+        "load 0.35",
+        "load",
+        "load",
+        "load 0.8",
+        "done",
+        "done",
+        "done",
+        "errr",
+        "errr",
+        "null draws nothing"
+      ]
+    },
+    "win-55-design-system-pmc-states": {
+      "theme": "win-55",
+      "selector": "[data-demo=pmc-states] canvas",
+      "canvas": [
+        1083,
+        300
+      ],
+      "labels": [
+        "/",
+        "View",
+        "/locked/",
+        "Name",
+        "Size",
+        "Modified",
+        "Up",
+        "..",
+        "UP--DIR",
+        "",
+        "Could not load this folder",
+        "errr",
+        ".. | up one level | total 0B",
+        "",
+        "/",
+        "Name",
+        "Size",
+        "Modified",
+        "Fd",
+        "empty/",
+        "SUB-DIR",
+        "2026-11-04",
+        "Fd",
+        "images/",
+        "SUB-DIR",
+        "2026-11-04",
+        "Fd",
+        "locked/",
+        "SUB-DIR",
+        "2026-11-04",
+        "Fd",
+        "music/",
+        "SUB-DIR",
+        "2026-11-04",
+        "done",
+        "done",
+        "Search: mu_",
+        "2026-11-04",
+        "Enter",
+        "Open",
+        "F3",
+        "View",
+        "Tab",
+        "Panel",
+        "Ctrl+PgUp",
+        "Up",
+        "Letters",
+        "Search"
+      ]
+    },
+    "win-55-design-system-bars-resize": {
+      "theme": "win-55",
+      "selector": "[data-demo=bars-resize] canvas",
+      "canvas": [
+        1440,
+        63
+      ],
+      "labels": [
+        "Resize: the arrows move a border; Enter or Esc - done",
+        "Shift+arrows",
+        "Focus",
+        "Shift+Enter",
+        "Open",
+        "Ctrl+Shift+arrows",
+        "Move",
+        "Shift+R",
+        "Resize",
+        "Shift+Q",
+        "Close",
+        "Shift+S",
+        "Scale"
+      ]
+    },
+    "win-55-pocket-design-system-catalog": {
+      "theme": "win-55",
+      "selector": "#s-pmc .stage:nth-of-type(1) canvas",
+      "canvas": [
+        882,
+        1320
+      ],
+      "labels": [
+        "ppmc",
+        "ppmc",
+        "03:22",
+        "/",
+        "Name",
+        "Size",
+        "Fd",
+        "apps/",
+        "SUB-DI",
+        "Fd",
+        "empty/",
+        "SUB-DI",
+        "Fd",
+        "images/",
+        "SUB-DI",
+        "Fd",
+        "locked/",
+        "SUB-DI",
+        "Fd",
+        "music/",
+        "SUB-DI",
+        "Fd",
+        "notes/",
+        "SUB-DI",
+        "Fd",
+        "video/",
+        "SUB-DI",
+        "Tx",
+        "readme.md",
+        "784B",
+        "done",
+        "done",
+        "apps | 1 files",
+        ">",
+        "Open",
+        "^",
+        "Up",
+        "v",
+        "Down",
+        "<",
+        "Back",
+        "Tap a row, tap it again to open.",
+        "note",
+        "ppmc",
+        "ppmc"
+      ]
+    },
+    "default-footer-1x": {
+      "theme": "default",
+      "ui": 1,
+      "dpr": 1.25,
+      "canvas": [
+        400,
+        66
+      ],
+      "states": [
+        "load",
+        "done",
+        "errr"
+      ],
+      "hashes": [
+        "5b4b12951280110c4abaf0ed392d29c909209e88045216030bbdf152b851a617",
+        "c8f88a273c5b603199b57a30e34fd320d6f57e1400c9382e99f79dc064753e7b",
+        "1274fb90c36333b285500188ad4724460e96d21f2e5db42f824c7940dbfdfc6a"
+      ]
+    },
+    "default-footer-1.5x": {
+      "theme": "default",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "canvas": [
+        600,
+        99
+      ],
+      "states": [
+        "load",
+        "done",
+        "errr"
+      ],
+      "hashes": [
+        "d4a1a0ade0bf6bba1c5d4c08e0cbf35aa4dd33e708e0b7d7adb719669fba2f1e",
+        "0d57b8d237c7a93c0ab778b29cd1f747f1a9486fee17822f2ab514fbb0a2ba70",
+        "16ab7c0f3880942db353aeaf1b7d69ce95a2f6f40d80f053249a6c8e39dab644"
+      ]
+    },
+    "default-footer-2x": {
+      "theme": "default",
+      "ui": 2,
+      "dpr": 1.25,
+      "canvas": [
+        800,
+        132
+      ],
+      "states": [
+        "load",
+        "done",
+        "errr"
+      ],
+      "hashes": [
+        "52c9e923c1fd8afb80d2ac43327dbd8b80d06365d6e911a4f98969e0d6489ca2",
+        "8288c814b8df5a95f74511816c4bd17064495e7eb5b76401f3a972e1613a12dc",
+        "6615045824c64a0652686b715842122483ec4c42062bf43574255869b23489fb"
+      ]
+    },
+    "win-55-footer-1x": {
+      "theme": "win-55",
+      "ui": 1,
+      "dpr": 1.25,
+      "canvas": [
+        400,
+        66
+      ],
+      "states": [
+        "load",
+        "done",
+        "errr"
+      ],
+      "hashes": [
+        "8516979b880b2dd51d1f81cea395645cc580afa9aff4725f5eafaa979c296fb6",
+        "5edc4dd2997e9d5defcfb6d1bd8c76690ca3d8c5ec8b9c1371dfc93a5e243b9e",
+        "b7c08359f49804e7f1f4d7f4f873efdfccbeee78cceeddb4450414ef514fe9d0"
+      ]
+    },
+    "win-55-footer-1.5x": {
+      "theme": "win-55",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "canvas": [
+        600,
+        99
+      ],
+      "states": [
+        "load",
+        "done",
+        "errr"
+      ],
+      "hashes": [
+        "f19b1205aa7ebd2f9ccc8fa08c6df0d34469090cdbab917a07d90d9c7b84e4f2",
+        "4eade21dbd7053e2b8883560a7a64ec6c990db6fcedfc1d260000625b31d0fbb",
+        "4a1503cc1cf3b303e047c2a88f423e8624af03c5b9416614eac33b047bda82c0"
+      ]
+    },
+    "win-55-footer-2x": {
+      "theme": "win-55",
+      "ui": 2,
+      "dpr": 1.25,
+      "canvas": [
+        800,
+        132
+      ],
+      "states": [
+        "load",
+        "done",
+        "errr"
+      ],
+      "hashes": [
+        "b51bd39c1b0ac403f1d115c5a0cc7dd0aa72364806139c73330cc4f0b7ad99c1",
+        "9d2532acc60c0c8a2931b8c398a4dda87271d726d8b5ae8157eab163084bbb6e",
+        "c502c0c9bfcb704e17d474d21710306aa9b89c966a3ea7e8a87805cce1d0e2b9"
+      ]
+    },
+    "before-default-footer-1x": {
+      "theme": "default",
+      "ui": 1,
+      "dpr": 1.25,
+      "canvas": [
+        400,
+        66
+      ],
+      "states": [
+        "load",
+        "done",
+        "errr"
+      ],
+      "hashes": [
+        "5b4b12951280110c4abaf0ed392d29c909209e88045216030bbdf152b851a617",
+        "c8f88a273c5b603199b57a30e34fd320d6f57e1400c9382e99f79dc064753e7b",
+        "1274fb90c36333b285500188ad4724460e96d21f2e5db42f824c7940dbfdfc6a"
+      ]
+    },
+    "before-default-footer-1.5x": {
+      "theme": "default",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "canvas": [
+        600,
+        99
+      ],
+      "states": [
+        "load",
+        "done",
+        "errr"
+      ],
+      "hashes": [
+        "d4a1a0ade0bf6bba1c5d4c08e0cbf35aa4dd33e708e0b7d7adb719669fba2f1e",
+        "0d57b8d237c7a93c0ab778b29cd1f747f1a9486fee17822f2ab514fbb0a2ba70",
+        "16ab7c0f3880942db353aeaf1b7d69ce95a2f6f40d80f053249a6c8e39dab644"
+      ]
+    },
+    "before-default-footer-2x": {
+      "theme": "default",
+      "ui": 2,
+      "dpr": 1.25,
+      "canvas": [
+        800,
+        132
+      ],
+      "states": [
+        "load",
+        "done",
+        "errr"
+      ],
+      "hashes": [
+        "52c9e923c1fd8afb80d2ac43327dbd8b80d06365d6e911a4f98969e0d6489ca2",
+        "8288c814b8df5a95f74511816c4bd17064495e7eb5b76401f3a972e1613a12dc",
+        "6615045824c64a0652686b715842122483ec4c42062bf43574255869b23489fb"
+      ]
+    }
+  }
+}

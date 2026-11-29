@@ -22,7 +22,7 @@ export async function until(read, reason) {
   throw new Error(reason);
 }
 
-export async function openBrowser(t, chromium, env = process.env) {
+export async function openBrowser(t, chromium, env = process.env, servedRoot = root) {
   const server = createServer(async (req, res) => {
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -33,7 +33,7 @@ export async function openBrowser(t, chromium, env = process.env) {
         res.writeHead(404).end();
         return;
       }
-      const file = new URL('.' + served.split('/').map(encodeURIComponent).join('/'), root);
+      const file = new URL('.' + served.split('/').map(encodeURIComponent).join('/'), servedRoot);
       if (path.startsWith('/content/') && path.endsWith('/')) {
         const entries = await readdir(file, { withFileTypes: true });
         res.setHeader('Content-Type', 'application/json');
