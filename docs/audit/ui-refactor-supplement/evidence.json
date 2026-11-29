@@ -1,0 +1,1008 @@
+{
+  "browser": "Chromium 156.0.8078.79 Arch Linux",
+  "platform": "linux",
+  "arch": "x64",
+  "node": "v22.18.0",
+  "records": {
+    "default-desktop-2-dpr-1": {
+      "theme": "default",
+      "mode": "Desktop",
+      "ui": 2,
+      "dpr": 1,
+      "viewport": [
+        1921,
+        1081
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1921,
+        1081
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "default-desktop-1-dpr-1": {
+      "theme": "default",
+      "mode": "Desktop",
+      "ui": 1,
+      "dpr": 1,
+      "viewport": [
+        1921,
+        1081
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1921,
+        1081
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "default-desktop-1.5-dpr-1": {
+      "theme": "default",
+      "mode": "Desktop",
+      "ui": 1.5,
+      "dpr": 1,
+      "viewport": [
+        1921,
+        1081
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1921,
+        1081
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "default-desktop-2-dpr-1.25": {
+      "theme": "default",
+      "mode": "Desktop",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1537,
+        865
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1536.796875,
+        864.796875
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "default-desktop-1-dpr-1.25": {
+      "theme": "default",
+      "mode": "Desktop",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1537,
+        865
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1536.796875,
+        864.796875
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "default-desktop-1.5-dpr-1.25": {
+      "theme": "default",
+      "mode": "Desktop",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1537,
+        865
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1536.796875,
+        864.796875
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "default-pocket-catalog-minimum-portrait": {
+      "theme": "default",
+      "mode": "Pocket",
+      "ui": 1,
+      "dpr": 1,
+      "viewport": [
+        240,
+        320
+      ],
+      "canvas": [
+        240,
+        320
+      ],
+      "canvasRect": [
+        0,
+        0,
+        240,
+        320
+      ],
+      "path": "music/ambient",
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Nested folder"
+    },
+    "default-pocket-catalog-minimum-landscape": {
+      "theme": "default",
+      "mode": "Pocket",
+      "ui": 1,
+      "dpr": 1,
+      "viewport": [
+        320,
+        240
+      ],
+      "canvas": [
+        320,
+        240
+      ],
+      "canvasRect": [
+        0,
+        0,
+        320,
+        240
+      ],
+      "path": "music/ambient",
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Same nested folder after rotation"
+    },
+    "default-pocket-catalog-minimum-back": {
+      "theme": "default",
+      "mode": "Pocket",
+      "ui": 1,
+      "dpr": 1,
+      "viewport": [
+        320,
+        240
+      ],
+      "canvas": [
+        320,
+        240
+      ],
+      "canvasRect": [
+        0,
+        0,
+        320,
+        240
+      ],
+      "path": "music",
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Parent folder after Back"
+    },
+    "default-pocket-video-native-portrait-full": {
+      "theme": "default",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "video/teaser.webm",
+      "media": {
+        "ready": true,
+        "rect": [
+          0,
+          0,
+          393,
+          852
+        ],
+        "source": "http://127.0.0.1:45361/content/video/teaser.webm"
+      },
+      "nativeFull": true,
+      "cssFullHistory": false,
+      "state": "Portrait native Full"
+    },
+    "default-pocket-video-native-portrait-return": {
+      "theme": "default",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "video/teaser.webm",
+      "media": {
+        "ready": true,
+        "rect": [
+          5.328125,
+          149.328125,
+          386.65625,
+          761.328125
+        ],
+        "source": "http://127.0.0.1:45361/content/video/teaser.webm"
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Same portrait tile after exiting Full"
+    },
+    "default-pocket-app-native-portrait-full": {
+      "theme": "default",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "games/plug-run.exe",
+      "media": {
+        "ready": true,
+        "rect": [
+          0,
+          0,
+          393,
+          852
+        ],
+        "source": "/content/games/plug-run.exe/index.html"
+      },
+      "nativeFull": true,
+      "cssFullHistory": false,
+      "state": "Portrait native Full"
+    },
+    "default-pocket-app-native-portrait-return": {
+      "theme": "default",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "games/plug-run.exe",
+      "media": {
+        "ready": true,
+        "rect": [
+          6.65625,
+          28,
+          385.3125,
+          781.328125
+        ],
+        "source": "/content/games/plug-run.exe/index.html"
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Same portrait tile after exiting Full"
+    },
+    "default-pocket-video-css-portrait-full": {
+      "theme": "default",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "video/teaser.webm",
+      "media": {
+        "ready": true,
+        "rect": [
+          0,
+          0,
+          393,
+          852
+        ],
+        "source": "http://127.0.0.1:45361/content/video/teaser.webm"
+      },
+      "nativeFull": false,
+      "cssFullHistory": true,
+      "state": "Portrait css Full"
+    },
+    "default-pocket-video-css-portrait-return": {
+      "theme": "default",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "video/teaser.webm",
+      "media": {
+        "ready": true,
+        "rect": [
+          5.328125,
+          149.328125,
+          386.65625,
+          761.328125
+        ],
+        "source": "http://127.0.0.1:45361/content/video/teaser.webm"
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Same portrait tile after exiting Full"
+    },
+    "default-design-system-settled-catalog": {
+      "theme": "default",
+      "ui": 1.5,
+      "dpr": 2,
+      "viewport": [
+        1121,
+        721
+      ],
+      "canvas": [
+        1083,
+        390
+      ],
+      "canvasRect": [
+        53,
+        7064,
+        594.5,
+        7259
+      ],
+      "selector": "[data-demo=pmc] canvas",
+      "mode": "Desktop stand",
+      "state": "Loaded root catalog"
+    },
+    "default-pocket-design-system-settled-catalog": {
+      "theme": "default",
+      "ui": 4,
+      "dpr": 2,
+      "viewport": [
+        1121,
+        721
+      ],
+      "canvas": [
+        1176,
+        1760
+      ],
+      "canvasRect": [
+        16,
+        4463.3125,
+        604,
+        5343.3125
+      ],
+      "selector": "#s-pmc canvas",
+      "mode": "Pocket stand",
+      "state": "Loaded root catalog"
+    },
+    "win-55-desktop-2-dpr-1": {
+      "theme": "win-55",
+      "mode": "Desktop",
+      "ui": 2,
+      "dpr": 1,
+      "viewport": [
+        1921,
+        1081
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1921,
+        1081
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "win-55-desktop-1-dpr-1": {
+      "theme": "win-55",
+      "mode": "Desktop",
+      "ui": 1,
+      "dpr": 1,
+      "viewport": [
+        1921,
+        1081
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1921,
+        1081
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "win-55-desktop-1.5-dpr-1": {
+      "theme": "win-55",
+      "mode": "Desktop",
+      "ui": 1.5,
+      "dpr": 1,
+      "viewport": [
+        1921,
+        1081
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1921,
+        1081
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "win-55-desktop-2-dpr-1.25": {
+      "theme": "win-55",
+      "mode": "Desktop",
+      "ui": 2,
+      "dpr": 1.25,
+      "viewport": [
+        1537,
+        865
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1536.796875,
+        864.796875
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "win-55-desktop-1-dpr-1.25": {
+      "theme": "win-55",
+      "mode": "Desktop",
+      "ui": 1,
+      "dpr": 1.25,
+      "viewport": [
+        1537,
+        865
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1536.796875,
+        864.796875
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "win-55-desktop-1.5-dpr-1.25": {
+      "theme": "win-55",
+      "mode": "Desktop",
+      "ui": 1.5,
+      "dpr": 1.25,
+      "viewport": [
+        1537,
+        865
+      ],
+      "canvas": [
+        1921,
+        1081
+      ],
+      "canvasRect": [
+        0,
+        0,
+        1536.796875,
+        864.796875
+      ],
+      "path": null,
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Startup tiles"
+    },
+    "win-55-pocket-catalog-minimum-portrait": {
+      "theme": "win-55",
+      "mode": "Pocket",
+      "ui": 1,
+      "dpr": 1,
+      "viewport": [
+        240,
+        320
+      ],
+      "canvas": [
+        240,
+        320
+      ],
+      "canvasRect": [
+        0,
+        0,
+        240,
+        320
+      ],
+      "path": "music/ambient",
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Nested folder"
+    },
+    "win-55-pocket-catalog-minimum-landscape": {
+      "theme": "win-55",
+      "mode": "Pocket",
+      "ui": 1,
+      "dpr": 1,
+      "viewport": [
+        320,
+        240
+      ],
+      "canvas": [
+        320,
+        240
+      ],
+      "canvasRect": [
+        0,
+        0,
+        320,
+        240
+      ],
+      "path": "music/ambient",
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Same nested folder after rotation"
+    },
+    "win-55-pocket-catalog-minimum-back": {
+      "theme": "win-55",
+      "mode": "Pocket",
+      "ui": 1,
+      "dpr": 1,
+      "viewport": [
+        320,
+        240
+      ],
+      "canvas": [
+        320,
+        240
+      ],
+      "canvasRect": [
+        0,
+        0,
+        320,
+        240
+      ],
+      "path": "music",
+      "media": {
+        "ready": false,
+        "rect": null
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Parent folder after Back"
+    },
+    "win-55-pocket-video-native-portrait-full": {
+      "theme": "win-55",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "video/teaser.webm",
+      "media": {
+        "ready": true,
+        "rect": [
+          0,
+          0,
+          393,
+          852
+        ],
+        "source": "http://127.0.0.1:45361/content/video/teaser.webm"
+      },
+      "nativeFull": true,
+      "cssFullHistory": false,
+      "state": "Portrait native Full"
+    },
+    "win-55-pocket-video-native-portrait-return": {
+      "theme": "win-55",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "video/teaser.webm",
+      "media": {
+        "ready": true,
+        "rect": [
+          8,
+          184,
+          384,
+          758.65625
+        ],
+        "source": "http://127.0.0.1:45361/content/video/teaser.webm"
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Same portrait tile after exiting Full"
+    },
+    "win-55-pocket-app-native-portrait-full": {
+      "theme": "win-55",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "games/plug-run.exe",
+      "media": {
+        "ready": true,
+        "rect": [
+          0,
+          0,
+          393,
+          852
+        ],
+        "source": "/content/games/plug-run.exe/index.html"
+      },
+      "nativeFull": true,
+      "cssFullHistory": false,
+      "state": "Portrait native Full"
+    },
+    "win-55-pocket-app-native-portrait-return": {
+      "theme": "win-55",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "games/plug-run.exe",
+      "media": {
+        "ready": true,
+        "rect": [
+          8,
+          29.328125,
+          384,
+          779.984375
+        ],
+        "source": "/content/games/plug-run.exe/index.html"
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Same portrait tile after exiting Full"
+    },
+    "win-55-pocket-video-css-portrait-full": {
+      "theme": "win-55",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "video/teaser.webm",
+      "media": {
+        "ready": true,
+        "rect": [
+          0,
+          0,
+          393,
+          852
+        ],
+        "source": "http://127.0.0.1:45361/content/video/teaser.webm"
+      },
+      "nativeFull": false,
+      "cssFullHistory": true,
+      "state": "Portrait css Full"
+    },
+    "win-55-pocket-video-css-portrait-return": {
+      "theme": "win-55",
+      "mode": "Pocket",
+      "ui": 4,
+      "dpr": 3,
+      "viewport": [
+        393,
+        852
+      ],
+      "canvas": [
+        1179,
+        2556
+      ],
+      "canvasRect": [
+        0,
+        0,
+        393,
+        852
+      ],
+      "path": "video/teaser.webm",
+      "media": {
+        "ready": true,
+        "rect": [
+          8,
+          184,
+          384,
+          758.65625
+        ],
+        "source": "http://127.0.0.1:45361/content/video/teaser.webm"
+      },
+      "nativeFull": false,
+      "cssFullHistory": false,
+      "state": "Same portrait tile after exiting Full"
+    },
+    "win-55-design-system-settled-catalog": {
+      "theme": "win-55",
+      "ui": 1.5,
+      "dpr": 2,
+      "viewport": [
+        1121,
+        721
+      ],
+      "canvas": [
+        1083,
+        390
+      ],
+      "canvasRect": [
+        53,
+        7076,
+        594.5,
+        7271
+      ],
+      "selector": "[data-demo=pmc] canvas",
+      "mode": "Desktop stand",
+      "state": "Loaded root catalog"
+    },
+    "win-55-pocket-design-system-settled-catalog": {
+      "theme": "win-55",
+      "ui": 4,
+      "dpr": 2,
+      "viewport": [
+        1121,
+        721
+      ],
+      "canvas": [
+        1176,
+        1760
+      ],
+      "canvasRect": [
+        16,
+        4463.3125,
+        604,
+        5343.3125
+      ],
+      "selector": "#s-pmc canvas",
+      "mode": "Pocket stand",
+      "state": "Loaded root catalog"
+    }
+  }
+}

@@ -275,11 +275,8 @@ function label(p, x, y, s, color = C.dim) { p.text(RV, x, y, s, color); }
 async function setIn(dir, kind) { return setOf(await list(dir), kind); }
 
 // Opens a folder in a pmc panel and puts the cursor on a name.
-async function cd(pmc, i, dir, name) {
-  const panel = pmc.panels[i];
-  panel.dir = dir;
-  await pmc.reload(i);
-  if (name) panel.cursor = Math.max(0, pmc.items(panel).findIndex((e) => e.name === name));
+function cd(pmc, i, dir, name) {
+  return pmc.reload(i, dir, name);
 }
 
 // The key bars of the tiles, with the keys that sink their cells. This is a copy of the cells the tiles build (the
