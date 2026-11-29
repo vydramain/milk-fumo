@@ -4,7 +4,7 @@ import { C, style } from './theme.js';
 import { RV, VGA, uiFont, charAdvance, textWidth, fitText } from './font.js';
 import { T, ERRORS } from './texts.js';
 import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, TITLE_H } from './metrics.js';
-import { centeredY, rowCell, splitRight } from './layout.js';
+import { centeredY, inside, rowCell, splitRight } from './layout.js';
 import { intersectRects, rasterRect, view } from './view.js';
 
 // The hits of one frame. A later hit is on top of an earlier one, so a widget is added after its container.
@@ -43,17 +43,16 @@ export class Hits {
   }
 
   // The topmost hit under a point, optionally requiring the handler `key`.
-  find(x, y, key) {
+  find(x, y, key, testBounds = (h) => inside(h.r, x, y)) {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const h = this.list[i];
       if (key !== undefined && !h.on[key]) continue;
-      const { x: left, y: top, w, h: height } = h.r;
-      if (x >= left && y >= top && x < left + w && y < top + height && (!h.contains || h.contains(x, y))) return h;
+      if (testBounds(h) && (!h.contains || h.contains(x, y))) return h;
     }
     return null;
   }
 
-  at(x, y) { return this.find(x, y); }
+  at(x, y, testBounds) { return this.find(x, y, undefined, testBounds); }
 }
 
 export function drawPressedHit(p, hit) {

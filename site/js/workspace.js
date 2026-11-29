@@ -9,7 +9,7 @@ import { C, style, theme } from './theme.js';
 import { RV, uiFont, textWidth, fitText } from './font.js';
 import { Hits, box, button, drawPressedHit, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel } from './widgets.js';
 import { ENV_CELLS, PLAYER_KEYS, T, TUTORIAL_ACTIONS, ERRORS, LINK_LINES } from './texts.js';
-import { replaceAddress, view } from './view.js';
+import { rasterRect, replaceAddress, view } from './view.js';
 import { HOME_NOTE } from './config.js';
 import { setOf, list, kindOf, resolveLink } from './catalog.js';
 import { PmcPane } from './pmc.js';
@@ -602,9 +602,10 @@ export class Workspace {
     if (tile) this.focusByUser(tile.id);
   }
 
-  pointerDown(x, y) {
+  pointerDown(x, y, canvasOrigin) {
     this.prepareActivation(x, y);
-    const top = this.hits.at(x, y);
+    const top = this.hits.at(x, y, ({ r, on }) =>
+      on.titleButton ? insideTitleButton(r, x, y, canvasOrigin) : L.inside(r, x, y));
     if (top && top.on.press) this.drag = normalizeDrag(top.on.press(x, y));
     else if (top && top.on.click) { this.pressed = top.r; top.on.click(x, y); }
     this.requestDraw();
@@ -804,10 +805,14 @@ export class Workspace {
   // The title bar: the drag area first, then the buttons on top of it: X and M.
   titleBar(p, id, titleR) {
     this.hits.add(titleR, { press: (x, y) => this.tileDrag(id, x, y) });
-    const labelInset = TITLE_ICON + CONTROL_GAP + TITLE_LABEL_PAD;
+    const scale = p.dpr;
+    const [left, top, width, height] = rasterRect(titleR.x, titleR.y, titleR.w, titleR.h, scale);
+    const size = Math.round(TITLE_ICON * scale);
+    const inset = Math.floor((height - size) / 2);
+    const close = { x: (left + inset) / scale, y: (top + inset) / scale, w: size / scale, h: size / scale };
+    const max = { ...close, x: (left + width - inset - size) / scale };
+    const labelInset = (inset + size) / scale + CONTROL_GAP + TITLE_LABEL_PAD;
     titleLabel(p, titleR, this.titleOf(id), labelInset, titleR.w - 2 * labelInset);
-    const close = { x: titleR.x, y: L.centeredY(titleR, TITLE_ICON), w: TITLE_ICON, h: TITLE_ICON };
-    const max = { ...close, x: titleR.x + titleR.w - close.w };
     this.iconBox(p, close, 'X', false);
     const tile = this.panes.get(id);
     const app = tile.body instanceof AppPane;
@@ -816,10 +821,12 @@ export class Workspace {
     const maxLabel = app || video ? 'Fullscreen' : 'Maximize';
     this.iconBox(p, max, 'M', pressed);
     this.hits.add(close, {
+      titleButton: true,
       click: () => { this.focusByUser(id); this.closeFocus(); this.requestDraw(); },
       accessible: { id: 'close', label: 'Close ' + tile.label },
     });
     this.hits.add(max, {
+      titleButton: true,
       click: () => { this.focusByUser(id); this.fullscreenOrMaximize(); this.requestDraw(); },
       accessible: {
         id: 'maximize', label: maxLabel + ' ' + tile.label, pressed,
@@ -829,7 +836,10 @@ export class Workspace {
 
   iconBox(p, r, label, pressed) {
     box(p, r, !pressed, pressed ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
-    p.text(RV, r.x + 3, r.y + 3, label, pressed ? C.sel : C.bright);
+    // X and M each have 5 by 7 pixels of ink in the RV bitmap.
+    const x = r.x + (r.w - 5) / 2;
+    const y = r.y + (r.h - 7) / 2;
+    p.text(RV, x, y, label, pressed ? C.sel : C.bright);
   }
 
   // The message line and the environment bar at the bottom of the window.
@@ -877,6 +887,17 @@ export class Workspace {
       });
     });
   }
+}
+
+function insideTitleButton(r, x, y, { left = 0, top = 0 } = {}) {
+  const { ui, dpr } = view;
+  const [pixelX, pixelY, width, height] = rasterRect(r.x, r.y, r.w, r.h, ui);
+  const toLayout = dpr / ui;
+  // Chromium can deliver client coordinates at float32 precision. Compare the painted
+  // edges and the pointer at that precision in the same viewport coordinate space.
+  const clientX = Math.fround(left + x / toLayout), clientY = Math.fround(top + y / toLayout);
+  return clientX >= Math.fround(left + pixelX / dpr) && clientX < Math.fround(left + (pixelX + width) / dpr)
+    && clientY >= Math.fround(top + pixelY / dpr) && clientY < Math.fround(top + (pixelY + height) / dpr);
 }
 
 function sameRect(a, b) {

@@ -266,7 +266,7 @@ function toggleTheme() {
 function pointer(e) {
   const r = canvas.getBoundingClientRect();
   const d = dpr() / view.ui;
-  return { x: (e.clientX - r.left) * d, y: (e.clientY - r.top) * d };
+  return { x: (e.clientX - r.left) * d, y: (e.clientY - r.top) * d, left: r.left, top: r.top };
 }
 
 // The pointer goes to the pocket version on a touch-first device, else to the workspace.
@@ -276,8 +276,9 @@ canvas.addEventListener('pointerdown', (e) => {
   if (!MOBILE && screenTooSmall()) return;
   canvas.focus();
   canvas.setPointerCapture(e.pointerId);
-  const { x, y } = pointer(e);
-  target().pointerDown(x, y);
+  const { x, y, left, top } = pointer(e);
+  if (pocket) pocket.pointerDown(x, y);
+  else ws.pointerDown(x, y, { left, top });
 });
 canvas.addEventListener('pointermove', (e) => {
   const { x, y } = pointer(e);
