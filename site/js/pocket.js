@@ -10,7 +10,7 @@ import {
 } from './widgets.js';
 import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, MSG_H, TILE_BORDER, TITLE_LABEL_PAD } from './metrics.js';
 import { centeredY, contentRect, equalCellGap, rowCell, splitRight, tabsRect, titleRect } from './layout.js';
-import { KIND, kindOf, list, setOf, formatSize, isApp, linkOf, resolveLink } from './catalog.js';
+import { FolderState, KIND, kindOf, setOf, formatSize, isApp, linkOf, resolveLink } from './catalog.js';
 import { layout } from './markdown.js';
 import { NoteBody } from './note.js';
 import { Player } from './media.js';
@@ -38,6 +38,8 @@ const join = (dir, name) => (dir ? dir + '/' : '') + name;
 const TILE_OF = { audio: 'Player', video: 'Video', image: 'Image', note: 'Note' };
 
 export class Pocket {
+  #navigation = 0;
+
   // `history`: Back and the system back gesture go through the browser history (the site; one screen on the page).
   // `link`: a content path to open as the only tile; `stub`: { code, line } to show instead of any tile (main.js).
   constructor(requestDraw, { history = false, link = null, stub = null, toggleTheme = null } = {}) {
@@ -61,7 +63,7 @@ export class Pocket {
     this.full = false;         // the video or the game fills the screen
     this.fullInHistory = false;
     this.note = bare ? null : new NoteBody(this, HOME_NOTE);
-    this.pmc = { dir: START_DIR, entries: null, error: false, load: null, cursor: 0, top: 0, view: 1 };
+    this.pmc = Object.assign(new FolderState(START_DIR), { cursor: 0, top: 0, view: 1 });
     this.players = { audio: null, video: null };
     this.image = null;
     this.app = null;
@@ -95,9 +97,12 @@ export class Pocket {
   // A share link: the folder is listed first, so pmc opened later starts there with the cursor on the file, then
   // exactly the linked tile opens (a folder: pmc).
   async openLink(link) {
+    const navigation = ++this.#navigation;
     const r = await resolveLink(link);
+    if (navigation !== this.#navigation) return;
     if (r.code) { this.showStub(r.code, r.name); return; }
-    await this.changeDir(r.dir, r.kind === 'folder' ? undefined : r.entry.name);
+    const applied = await this.changeDir(r.dir, r.kind === 'folder' ? undefined : r.entry.name, navigation);
+    if (!applied || navigation !== this.#navigation) return;
     const row = r.kind === 'folder' ? null : this.rows().find((e) => e.name === r.entry.name);
     if (r.kind !== 'folder' && !row) { this.showStub(404, r.entry.name); return; }
     this.loading = false;
@@ -208,28 +213,20 @@ export class Pocket {
 
   // ---- pmc: one panel ----
 
-  // Loads a folder. Only the latest load is applied: a listing that comes after pmc moved on is dropped.
-  changeDir(dir, cursorName) {
+  // Resets the viewport and puts the named row in view once the current listing arrives.
+  async changeDir(dir, cursorName, navigation = ++this.#navigation) {
     const pm = this.pmc;
-    Object.assign(pm, { dir, entries: null, error: false, cursor: 0, top: 0 });
-    const load = list(dir);
-    pm.load = load;
-    return load
-      .then((entries) => {
-        if (pm.load !== load) return;
-        pm.entries = entries;
-        const i = cursorName ? this.rows().findIndex((r) => r.name === cursorName) : -1;
-        if (i >= 0) { pm.cursor = i; pm.top = Math.max(0, i - pm.view + 1); }
-      })
-      .catch(() => { if (pm.load === load) { pm.error = true; pm.entries = []; } })
-      .then(() => this.requestDraw());
+    pm.cursor = 0;
+    pm.top = 0;
+    const applied = await pm.open(dir);
+    if (!applied || navigation !== this.#navigation) return false;
+    const i = cursorName ? pm.rows().findIndex((r) => r.name === cursorName) : -1;
+    if (i >= 0) { pm.cursor = i; pm.top = Math.max(0, i - pm.view + 1); }
+    this.requestDraw();
+    return true;
   }
 
-  rows() {
-    const pm = this.pmc;
-    const items = pm.entries || [];
-    return pm.dir ? [{ name: '..', up: true }, ...items] : items;
-  }
+  rows() { return this.pmc.rows(); }
 
   moveCursor(d) {
     const pm = this.pmc;
@@ -283,10 +280,15 @@ export class Pocket {
 
   // A state to start from, for the design system: `path` is a folder (ending in /) or a file under the content root.
   async go(path, { autoplay = true } = {}) {
+    const navigation = ++this.#navigation;
     const parts = path.split('/').filter(Boolean);
     const file = path && !path.endsWith('/') ? parts.pop() : null;
+    if (this.loading || this.stub) this.msg = '';
+    this.loading = false;
+    this.stub = null;
     this.open('pmc');
-    await this.changeDir(parts.join('/'), file);
+    const applied = await this.changeDir(parts.join('/'), file, navigation);
+    if (!applied || navigation !== this.#navigation) return;
     if (file) {
       const row = this.pmc.entries?.find((e) => e.name === file);
       if (row) await this.openRow(row, autoplay);
@@ -620,7 +622,7 @@ export class Pocket {
       const y = row.y + rowTop;
       if (cur) p.fill(row.x, row.y, row.w, row.h, C.sel);
       p.text(font, row.x + 4, y, kd.code, ink || C[kd.color]);
-      p.text(font, row.x + 20, y, fitText(font, e.name + (e.dir && !isApp(e.name) ? '/' : ''), sizeX - row.x - 24), ink || C.text);
+      p.text(font, row.x + 20, y, fitText(font, e.name + (e.dir && !e.up && !isApp(e.name) ? '/' : ''), sizeX - row.x - 24), ink || C.text);
       const size = e.up ? 'UP--DIR' : e.dir ? 'SUB-DIR' : formatSize(e.size);
       p.text(font, sizeX, y, win55 ? fitText(font, size, 6 * 7) : size, ink || (e.dir || e.up ? C.dim : C.text));
       // A tap on a row puts the cursor there; a tap on the cursor opens it.
@@ -646,8 +648,7 @@ export class Pocket {
     const e = all[pm.cursor];
     const files = (pm.entries || []).filter((x) => !x.dir).length;
     const info = e ? e.name + (e.dir || e.up ? '' : ' · ' + formatSize(e.size)) : '';
-    const state = pm.error ? 'errr' : pm.entries ? 'done' : 'load';
-    statusContents(p, status, [info, files + ' files'].filter(Boolean).join(' · '), { state, share: state === 'done' ? 1 : 0 });
+    statusContents(p, status, [info, files + ' files'].filter(Boolean).join(' · '), pm);
   }
 
   // The phone's now-playing well and Position slider sit above the playlist or fitted video frame.

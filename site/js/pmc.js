@@ -5,7 +5,7 @@ import { FIELD_TEXT_INSET, PANE_MIN, ROW } from './metrics.js';
 import { centeredY, splitRight } from './layout.js';
 import { C, theme } from './theme.js';
 import { uiFont, textWidth, fitText } from './font.js';
-import { KIND, kindOf, list, known, setOf, formatSize, formatBytes, isApp } from './catalog.js';
+import { FolderState, KIND, kindOf, known, setOf, formatSize, formatBytes, isApp } from './catalog.js';
 import { Player } from './media.js';
 import { ImageView } from './image.js';
 import { NoteBody } from './note.js';
@@ -28,7 +28,7 @@ const MC_KEYS = [
 ];
 
 function newPanel(dir) {
-  return { dir, entries: null, error: false, cursor: 0, top: 0, vis: 1, search: '' };
+  return Object.assign(new FolderState(dir), { cursor: 0, top: 0, vis: 1, search: '', selectedFolder: null });
 }
 
 export class PmcPane {
@@ -41,7 +41,7 @@ export class PmcPane {
     // The quick view (F3) is shown on panel quickIdx. It changes only by F3 or Enter, never by the cursor.
     this.quick = null; // { kind, path, view }
     this.quickIdx = 1;
-    this.panels.forEach((_, i) => this.reload(i).then((applied) => this.placeCursor(i, applied, cursorName)));
+    this.panels.forEach((_, i) => this.reload(i, dir, cursorName));
     this.lastClick = { panel: -1, row: -1, at: 0 };
   }
 
@@ -50,47 +50,47 @@ export class PmcPane {
   // The content path the address shows while this tile is focused: the active panel's folder.
   get address() { return this.panels[this.act].dir; }
 
-  // The items of a panel: the parent entry first, when there is one, then the listing.
-  items(panel) {
-    const up = panel.dir ? [{ name: '..', dir: true, up: true, size: 0, date: '' }] : [];
-    return up.concat(panel.entries || []);
-  }
+  items(panel) { return panel.rows(); }
 
   cursorItem(idx) {
     const panel = this.panels[idx];
     return this.items(panel)[panel.cursor];
   }
 
-  // Loads the listing of a panel's folder. Only the latest load of a panel is applied: a listing that arrives after
-  // the panel has moved to another folder is dropped. The promise resolves to true when this load was applied.
-  reload(idx) {
+  setCursor(idx, cursor) {
     const panel = this.panels[idx];
-    const load = list(panel.dir);
-    panel.load = load;
-    panel.error = false;
-    const latest = () => panel.load === load;
-    return load
-      .then((entries) => { if (latest()) panel.entries = entries; })
-      .catch(() => { if (latest()) { panel.error = true; panel.entries = []; } })
-      .then(() => { this.ws.requestDraw(); return latest(); });
+    const rows = this.items(panel);
+    panel.cursor = Math.max(0, Math.min(rows.length - 1, cursor));
+    const item = rows[panel.cursor];
+    if (!item || kindOf(item) !== 'folder') {
+      panel.selectedFolder = null;
+      return;
+    }
+    const path = this.pathOf(idx, item);
+    if (panel.selectedFolder?.dir === path) return;
+    const folder = panel.selectedFolder = new FolderState();
+    folder.open(path).then(() => {
+      if (panel.selectedFolder === folder) this.ws.requestDraw();
+    });
+  }
+
+  // Puts the cursor on a named row once the current listing arrives.
+  async reload(idx, dir = this.panels[idx].dir, cursorName) {
+    const panel = this.panels[idx];
+    panel.selectedFolder = null;
+    if (!await panel.open(dir)) return false;
+    const cursor = cursorName === undefined ? panel.cursor : this.items(panel).findIndex((e) => e.name === cursorName);
+    this.setCursor(idx, cursor);
+    this.ws.requestDraw();
+    return true;
   }
 
   changeDir(idx, dir, cursorName) {
     const panel = this.panels[idx];
-    panel.dir = dir;
-    panel.entries = null;
     panel.cursor = 0;
     panel.top = 0;
     panel.search = '';
-    this.reload(idx).then((applied) => this.placeCursor(idx, applied, cursorName));
-  }
-
-  // Puts a panel's cursor on a name once its listing was applied (the first row when the name is not there).
-  placeCursor(idx, applied, name) {
-    if (!applied || name === undefined) return;
-    const panel = this.panels[idx];
-    panel.cursor = Math.max(0, this.items(panel).findIndex((e) => e.name === name));
-    this.ws.requestDraw();
+    this.reload(idx, dir, cursorName);
   }
 
   // Up one level: the cursor stands on the folder that was just left, as in MC.
@@ -104,9 +104,8 @@ export class PmcPane {
 
   move(idx, d) {
     const panel = this.panels[idx];
-    const n = this.items(panel).length;
     panel.search = '';
-    panel.cursor = Math.max(0, Math.min(n - 1, panel.cursor + d));
+    this.setCursor(idx, panel.cursor + d);
     this.ws.requestDraw();
   }
 
@@ -128,7 +127,7 @@ export class PmcPane {
     const panel = this.panels[idx];
     const q = (panel.search + ch).toLowerCase();
     const i = this.items(panel).findIndex((e) => !e.up && e.name.toLowerCase().startsWith(q));
-    if (i >= 0) { panel.search = q; panel.cursor = i; }
+    if (i >= 0) { panel.search = q; this.setCursor(idx, i); }
   }
 
   // F3: closes the quick view when the focus is on it or the cursor is on the file it shows; otherwise shows the
@@ -199,8 +198,8 @@ export class PmcPane {
       else if (k === 'ArrowDown') this.move(this.act, 1);
       else if (k === 'PageUp') this.move(this.act, -(panel.vis - 1));
       else if (k === 'PageDown') this.move(this.act, panel.vis - 1);
-      else if (k === 'Home') { panel.search = ''; panel.cursor = 0; }
-      else if (k === 'End') { panel.search = ''; panel.cursor = this.items(panel).length - 1; }
+      else if (k === 'Home') { panel.search = ''; this.setCursor(this.act, 0); }
+      else if (k === 'End') { panel.search = ''; this.setCursor(this.act, this.items(panel).length - 1); }
       else if (k === 'Enter') this.enter(this.act);
       else if (e.key.length === 1 && e.key !== ' ') this.search(this.act, e.key);
       else return false;
@@ -280,8 +279,6 @@ export class PmcPane {
     const headH = font.lineHeight ?? 13;
     const statH = font.lineHeight ?? 14;
     const stat = { x: r.x, y: r.y + r.h - statH, w: r.w, h: statH };
-    // The bar shows the panel's listing: loading, failed, or done.
-    const load = panel.error ? { state: 'errr', share: 0 } : panel.entries === null ? { state: 'load', share: 0 } : { state: 'done', share: 1 };
     const well = wellFrame(p, { x: r.x, y: r.y, w: r.w, h: r.h - statH - 2 });
     const sb = { x: well.x + well.w - 14, y: well.y, w: 14, h: well.h };
     const col = { x: well.x, y: well.y, w: well.w - 14, h: well.h };
@@ -300,7 +297,7 @@ export class PmcPane {
       const view = this.quickView();
       if (view) view.draw(p, body, hits, focused);
       else p.text(font, body.x + 4, body.y + 4, T.noViewer, C.cov);
-      this.statLine(p, stat, T.quickFooter, '', load);
+      this.statLine(p, stat, T.quickFooter, '', panel);
       return;
     }
 
@@ -308,7 +305,6 @@ export class PmcPane {
     const n = items.length;
     const nameW = col.w - COL_SIZE - COL_DATE;
     panel.vis = Math.max(1, Math.floor(body.h / rowH));
-    panel.cursor = Math.min(panel.cursor, Math.max(0, n - 1));
     if (panel.cursor < panel.top) panel.top = panel.cursor;
     if (panel.cursor >= panel.top + panel.vis) panel.top = panel.cursor - panel.vis + 1;
     panel.top = Math.max(0, Math.min(panel.top, n - panel.vis));
@@ -347,7 +343,7 @@ export class PmcPane {
     const cur = items[panel.cursor];
     const total = (panel.entries || []).reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0);
     const info = panel.search ? `Search: ${panel.search}_` : cur ? `${this.describe(cur, panel)} · total ${formatSize(total)}` : '';
-    this.statLine(p, stat, info, cur && !cur.up ? cur.date : '', load);
+    this.statLine(p, stat, info, cur && !cur.up ? cur.date : '', panel);
   }
 
   // One row: the kind code and the name, the size right-aligned in its column, and the date. The cursor is brass
@@ -376,7 +372,7 @@ export class PmcPane {
     const now = Date.now();
     const last = this.lastClick;
     this.activate(idx);
-    this.panels[idx].cursor = i;
+    this.setCursor(idx, i);
     this.panels[idx].search = '';
     if (last.panel === idx && last.row === i && now - last.at < DOUBLE_MS) {
       this.lastClick = { panel: -1, row: -1, at: 0 };
@@ -392,14 +388,16 @@ export class PmcPane {
     this.ws.requestDraw();
   }
 
-  // The status text of an entry: a folder's number of items, read on demand, or a file's size in bytes.
+  // The status text of an entry: a folder's number of items or a file's size in bytes.
   describe(item, panel) {
     if (item.up) return T.pmcUpDir;
     if (item.dir) {
       if (kindOf(item) === 'app') return `${item.name}/ · app`;
       const path = (panel.dir ? panel.dir + '/' : '') + item.name;
-      const entries = known(path);
-      if (!entries) { list(path).finally(() => this.ws.requestDraw()); return `${item.name}/ · …`; }
+      const folder = panel.selectedFolder?.dir === path ? panel.selectedFolder : null;
+      if (folder?.error) return `${item.name}/ · —`;
+      const entries = folder?.entries ?? known(path);
+      if (!entries) return `${item.name}/ · …`;
       return `${item.name}/ · ${entries.length} ${entries.length === 1 ? 'item' : 'items'}`;
     }
     return `${item.name} · ${formatBytes(item.size)} bytes`;
@@ -447,19 +445,20 @@ export class PmcPane {
 // The info of a folder in the quick view: its path, its number of items and its date.
 class FolderInfo {
   constructor(ws, path, item) {
-    this.ws = ws;
-    this.path = path;
+    this.folder = new FolderState(path);
     this.item = item;
-    this.count = null;
-    list(path)
-      .then((entries) => { this.count = entries.length; })
-      .catch(() => { this.count = null; this.failed = true; })
-      .finally(() => ws.requestDraw());
+    this.folder.open(path).then(() => ws.requestDraw());
   }
 
   draw(p, r) {
     p.fill(r.x, r.y, r.w, r.h, C.win);
-    const rows = [['Path', '/' + this.path + (isApp(this.item.name) ? '' : '/')], ['Type', 'folder'], ['Items', this.failed ? '—' : this.count === null ? '…' : String(this.count)], ['Modified', this.item.date]];
+    const { dir, entries, error } = this.folder;
+    const rows = [
+      ['Path', '/' + dir + (isApp(this.item.name) ? '' : '/')],
+      ['Type', 'folder'],
+      ['Items', error ? '—' : entries === null ? '…' : String(entries.length)],
+      ['Modified', this.item.date],
+    ];
     const font = uiFont();
     const lineH = font.lineHeight ?? ROW;
     rows.forEach(([k, v], i) => {

@@ -48,6 +48,44 @@ export function list(path) {
   return cache.get(path);
 }
 
+export class FolderState {
+  entries = null;
+  error = false;
+  #request = 0;
+
+  constructor(dir = '') { this.dir = dir; }
+
+  // A cached listing can be shared by several opens. Each open has its own request number.
+  // Returns whether this open applied its result, including an error for the current folder.
+  async open(dir) {
+    const request = ++this.#request;
+    this.dir = dir;
+    this.entries = null;
+    this.error = false;
+    let entries;
+    let error = false;
+    try {
+      entries = await list(dir);
+    } catch {
+      entries = [];
+      error = true;
+    }
+    if (request !== this.#request) return false;
+    this.entries = entries;
+    this.error = error;
+    return true;
+  }
+
+  rows() {
+    const entries = this.entries || [];
+    const parent = { name: '..', dir: true, up: true, size: 0, date: '' };
+    return this.dir ? [parent, ...entries] : entries;
+  }
+
+  get state() { return this.error ? 'errr' : this.entries === null ? 'load' : 'done'; }
+  get share() { return this.state === 'done' ? 1 : 0; }
+}
+
 // The entries of a folder that has been read already, or undefined: for the status line, which cannot wait.
 const resolved = new Map();
 export function known(path) {
