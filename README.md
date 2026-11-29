@@ -19,18 +19,19 @@ The modifier key is **Shift**. Keys are matched by physical position (`KeyboardE
 | Go to another tile | click it | `Shift` + arrows |
 | Open or focus pmc | the **Open** cell of the bottom bar | `Shift+Enter` |
 | Move a tile | drag its title bar to the edge of another | `Ctrl+Shift` + arrows |
-| Stack into tabs | drop its title bar onto the tabs | `Shift+W` |
 | Resize | drag the border | `Shift+R`, then arrows; `Enter` or `Esc` to finish |
 | Fullscreen and back | `M` in the title bar (a video also: its **Full** cell, or a double click on its frame) | `Shift+F` |
 | Close a tile | `X` in the title bar | `Shift+Q`, also inside a game or app |
 | Restart an app | the **Restart** cell of its key bar | `Shift+0`, also inside the app's frame |
 | UI scale 1x, 1.5x or 2x | the **Scale** cell of the bottom bar | `Shift+S` |
-| Switch theme | the **Theme** button at the right end of the message line | `Shift+F2` |
+| Switch theme | the **Theme** button (message line in Default, bottom bar in Win-55) | `Shift+F2` |
 
 In Pocket, tap the **Theme** button next to the clock in the title bar.
 The button switches between **Default** and **Win-55**. The first visit uses the **Default** theme. The browser remembers your choice in `localStorage`.
 
 Why Shift, and what it costs: see [DESIGN.md](DESIGN.md#controls).
+
+On Desktop, each tile has its own place in the split layout. Drag a title bar to an edge of another tile to move it there; dropping in the center does nothing. Pocket keeps its bottom tabs for switching between open tiles.
 
 ## Running
 
@@ -120,3 +121,5 @@ pmc is the file manager: two panels in one tile, in the spirit of early Midnight
 ## UI refactor verification
 
 The UI refactor records 142 matching before/after captures, 34 supplementary captures and 116 passing local tests. See the [completion report](docs/audit/ui-refactor-report.md) for the acceptance criteria and remaining coverage gaps, or the [visual comparison](docs/audit/ui-refactor-after/README.md) for screenshots and frame timings.
+
+The later [UI fixes audit](docs/audit/ui-fixes/README.md) records the Desktop and Pocket fixes, 65 captures and its Chromium emulation limits.

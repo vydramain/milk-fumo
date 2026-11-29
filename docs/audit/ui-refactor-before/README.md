@@ -15,17 +15,17 @@ The capture ran in headless Chromium 156.0.8078.79 on Arch Linux x86_64, with No
 
 ## Scene inventory
 
-- Desktop app, both themes, UI 1×, 1.5× and 2×, 1121×721 CSS px at DPR 2. Startup tiles, a maximized tile, the video tile and native video Full at each scale. Ten detail crops from the 1.5× startup scene are linked below.
-- Pocket app, both themes, video and game iframe at each profile below. Starts in portrait, enters native Full, rotates to landscape while Full, then exits to the landscape tile. At 393×852 CSS px and DPR 3 it also records theme switching for both media types, game CSS Full with Back and Forward, and catalog Back from `/music/ambient/` to `/music/`.
-- Desktop design system, both themes at UI 1.5×, 1121×721 CSS px, DPR 2. Numbered captures show environment, footbars, tiles, maximized, and video Full in order. Pocket design system, both themes at stage UI 4× and the same viewport and DPR. Numbered captures show the catalog, video, and game stages in order.
+- Desktop app, both themes, UI 1x, 1.5x and 2x, 1121x721 CSS px at DPR 2. Startup tiles, a maximized tile, the video tile and native video Full at each scale. Ten detail crops from the 1.5x startup scene are linked below.
+- Pocket app, both themes, video and game iframe at each profile below. Starts in portrait, enters native Full, rotates to landscape while Full, then exits to the landscape tile. At 393x852 CSS px and DPR 3 it also records theme switching for both media types, game CSS Full with Back and Forward, and catalog Back from `/music/ambient/` to `/music/`.
+- Desktop design system, both themes at UI 1.5x, 1121x721 CSS px, DPR 2. Numbered captures show environment, footbars, tiles, maximized, and video Full in order. Pocket design system, both themes at stage UI 4x and the same viewport and DPR. Numbered captures show the catalog, video, and game stages in order.
 
 | Pocket UI scale | Portrait CSS viewport | Landscape CSS viewport | DPR |
 | --- | --- | --- | --- |
-| 1× | 240×320 | 320×240 | 1 |
-| 2× | 375×667 | 667×375 | 1.5 |
-| 3× | 375×667 | 667×375 | 2 |
-| 4× | 393×852 | 852×393 | 2.625 |
-| 5× | 430×932 | 932×430 | 3 |
+| 1x | 240x320 | 320x240 | 1 |
+| 2x | 375x667 | 667x375 | 1.5 |
+| 3x | 375x667 | 667x375 | 2 |
+| 4x | 393x852 | 852x393 | 2.625 |
+| 5x | 430x932 | 932x430 | 3 |
 
 | Area | Default | Win-55 |
 | --- | --- | --- |
@@ -37,13 +37,13 @@ The capture ran in headless Chromium 156.0.8078.79 on Arch Linux x86_64, with No
 
 ## Geometry and transitions
 
-Every app capture had an opaque bottom-right Canvas pixel. Desktop Full at UI 1.5× used a 2242×1442 device-pixel buffer and drew the video at `[0, 90, 2242, 1262]` (x, y, width, height). In Pocket Full, the DOM video and iframe bounds matched the Canvas at every recorded profile before and after rotation. At DPR 2.625 the portrait and landscape buffers were 1032×2237 and 2237×1032 device pixels.
+Every app capture had an opaque bottom-right Canvas pixel. Desktop Full at UI 1.5x used a 2242x1442 device-pixel buffer and drew the video at `[0, 90, 2242, 1262]` (x, y, width, height). In Pocket Full, the DOM video and iframe bounds matched the Canvas at every recorded profile before and after rotation. At DPR 2.625 the portrait and landscape buffers were 1032x2237 and 2237x1032 device pixels.
 
 Pocket theme switching retained the same video element, URL, and paused position at 1 s. The game kept the same iframe through theme switching and history traversal. With native Full denied, CSS Full filled the Canvas and set the Full history marker. Back restored the previous tile bounds and cleared the marker. Forward restored the marker with the tile still at its normal bounds and CSS Full inactive.
 
 ## Frame timings and operations
 
-Each row covers 20 Canvas render callbacks at Desktop UI 1.5×, 1121×721 CSS px, DPR 2. The static scene requests identical-size redraws using resize events. The video tile screenshot and its playback fields describe the scene before benchmarking. The benchmark then plays the local teaser muted from the start. Timings measure time inside the JavaScript callback. The median column uses the upper middle sample, as recorded by the capture test. Operations are totals over the 20 callbacks.
+Each row covers 20 Canvas render callbacks at Desktop UI 1.5x, 1121x721 CSS px, DPR 2. The static scene requests identical-size redraws using resize events. The video tile screenshot and its playback fields describe the scene before benchmarking. The benchmark then plays the local teaser muted from the start. Timings measure time inside the JavaScript callback. The median column uses the upper middle sample, as recorded by the capture test. Operations are totals over the 20 callbacks.
 
 | Theme | Scene | Median (ms) | Total (ms) | Canvas size writes | Transform calls | Pattern creations |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
