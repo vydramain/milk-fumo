@@ -8,7 +8,8 @@ import { C, theme } from './theme.js';
 import { CONTROL_GAP, CONTROL_ROW, PAD, PANE_MIN } from './metrics.js';
 import { uiFont, textWidth, fitText, wrapText } from './font.js';
 import { urlOf } from './catalog.js';
-import { box, wellFrame, keyBar, keyRows, loadBar, LOAD_W } from './widgets.js';
+import { centeredY } from './layout.js';
+import { box, wellFrame, keyBar, keyRows, loadBar, LOAD_W, LOAD_H } from './widgets.js';
 import { Downloads } from './download.js';
 import { readTags } from './tags.js';
 import { PLAYER_KEYS as K } from './texts.js';
@@ -389,10 +390,10 @@ export class Player {
     r = wellFrame(p, r, C.cb, win55 ? 2 : 0);
     const lenX = r.x + r.w - 40;
     const barX = lenX - 6 - LOAD_W;
-    const rowH = font.lineHeight ?? 12;
-    const headH = font.lineHeight ?? 13;
+    const { height: rowH, top: rowTop } = font.lines.listRow;
+    const { height: headH, top: headTop } = font.lines.listHeader;
     p.fill(r.x, r.y, r.w, headH, C.csurf);
-    const hy = r.y + (font.lineTop ?? 3);
+    const hy = r.y + headTop;
     const { index, count, dir } = this.snapshot();
     p.text(font, r.x + 3, hy, fitText(font, `Playlist: ${folderName(dir)}`, lenX - 6 - (r.x + 3)), C.bright);
     p.text(font, lenX, hy, 'Len.', C.bright);
@@ -403,11 +404,11 @@ export class Player {
       const current = i === index;
       const selected = current && win55;
       if (current) p.fill(row.x, row.y, selected ? r.w : row.w, row.h, selected ? C.sel : C.cur);
-      const y = row.y + (font.lineTop ?? 2);
+      const y = row.y + rowTop;
       p.text(font, r.x + 3, y, current ? '>' : String(i + 1), selected ? C.hi : current ? C.green : C.cov);
       const name = load && load.state !== 'errr' ? rowOf(entry.name, tags) : entry.name;
       p.text(font, r.x + 14, y, fitText(font, name, barX - 4 - (r.x + 14)), selected ? C.hi : C.ct);
-      loadBar(p, barX, row.y + (font.lineTop ?? 0), load);
+      loadBar(p, barX, centeredY(row, LOAD_H), load);
       p.text(font, lenX, y, timeText(duration), selected ? C.hi : C.cs);
       hits.add(row, { click: () => this.#playback.select(i) });
     }
@@ -475,9 +476,8 @@ function nowWell(p, kind, state, { entry, tags, load }, r, { phone = false, bar 
   const title = phone ? wrapText(font, head.name, tw, 2) : [fitText(font, head.name, tw, 2)];
   const art = !head.art ? [] : phone ? wrapText(font, head.art, tw) : [fitText(font, head.art, tw)];
   const meta = metaLines(kind, state, entry.name, font, bar ? tw - LOAD_W - 6 : tw, phone);
-  const lineH = font.lineHeight ?? 12;
-  const titleLine = font.lineHeight ? lineH * 2 : 18;
-  const lineTop = font.lineTop ?? 0;
+  const { height: lineH, top: lineTop } = font.lines.body;
+  const { height: titleLine, top: titleTop } = font.lines.heading;
   const artY = 10 + title.length * titleLine;
   const metaY = art.length ? artY + art.length * lineH : artY + 2;
   const h = metaY + meta.length * lineH + 4;
@@ -492,7 +492,7 @@ function nowWell(p, kind, state, { entry, tags, load }, r, { phone = false, bar 
     return compactHeight;
   }
   wellFrame(p, { ...r, h }, C.cb, theme === 'win-55' ? 2 : 0);
-  title.forEach((s, i) => p.text(font, tx, r.y + 10 + 2 * lineTop + i * titleLine, s, C.ct, 2));
+  title.forEach((s, i) => p.text(font, tx, r.y + 10 + titleTop + i * titleLine, s, C.ct, 2));
   art.forEach((s, i) => p.text(font, tx, r.y + artY + lineTop + i * lineH, s, phone ? C.cs : C.ct));
   meta.forEach((s, i) => p.text(font, tx, r.y + metaY + lineTop + i * lineH, s, C.cs));
   if (bar) loadBar(p, r.x + r.w - 8 - LOAD_W, r.y + metaY + (meta.length - 1) * lineH + lineTop - 2, load);

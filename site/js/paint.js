@@ -1,7 +1,7 @@
 // Drawing on the canvas. Coordinates are layout pixels. Rectangles snap to whole device pixels.
 // Text uses the bitmap tables or the browser font from font.js.
 import { C, theme } from './theme.js';
-import { glyphOf, textWidth } from './font.js';
+import { charAdvance, glyphOf, textGlyphs, textWidth } from './font.js';
 import { rasterRect } from './view.js';
 
 export class Paint {
@@ -79,6 +79,8 @@ export class Paint {
   // font pixel; italic shifts the upper half of the cell one font pixel right.
   text(font, x, y, s, color, scale = 1, bold = false, italic = false) {
     if (font.family) {
+      const width = textWidth(font, s);
+      if (!width) return x;
       const d = this.dpr;
       this.ctx.save();
       this.ctx.translate(Math.round(x * d), Math.round(y * d));
@@ -88,25 +90,44 @@ export class Paint {
       this.ctx.textAlign = 'left';
       this.ctx.textBaseline = 'alphabetic';
       this.ctx.fillStyle = color;
-      this.ctx.fillText(s, 0, font.ascent);
+      this.ctx.fillText(s.normalize('NFC'), 0, font.ascent, width);
       this.ctx.restore();
-      return x + textWidth(font, s, scale);
+      return x + width * scale;
     }
+    const bitmap = font.bitmap ?? font;
+    const top = y + (font.ascent - bitmap.ascent) * scale;
+    const d = this.dpr;
     let cx = x;
-    for (const ch of s) {
-      const rows = glyphOf(font, ch);
-      for (let row = 0; row < font.rows; row++) {
+    for (const ch of textGlyphs(font, s)) {
+      const advance = charAdvance(font, ch);
+      // Keep the fallback glyph in the same advance as its proportional counterpart.
+      const horizontal = Math.min(advance / bitmap.advance, 1) * scale;
+      const left = cx + Math.max(0, Math.floor((advance - bitmap.advance) / 2)) * scale;
+      const slotLeft = Math.round(cx * d);
+      const slotRight = Math.round((cx + advance * scale) * d);
+      const rows = glyphOf(bitmap, font.bitmap ? ch.normalize('NFC') : ch);
+      for (let row = 0; row < bitmap.rows; row++) {
         const bits = rows[row] || 0;
-        const dx = italic && row < font.rows / 2 ? scale : 0;
+        const dx = italic && row < bitmap.rows / 2 ? horizontal : 0;
         let c = 0;
-        while (c < font.cols) {
-          if (!font.bit(bits, c)) { c++; continue; }
+        while (c < bitmap.cols) {
+          if (!bitmap.bit(bits, c)) { c++; continue; }
           const start = c;
-          while (c < font.cols && font.bit(bits, c)) c++;
-          this.fill(cx + dx + start * scale, y + row * scale, (c - start + (bold ? 1 : 0)) * scale, scale, color);
+          while (c < bitmap.cols && bitmap.bit(bits, c)) c++;
+          let inkLeft = left + dx + start * horizontal;
+          let inkRight = left + dx + (c + (bold ? 1 : 0)) * horizontal;
+          if (font.bitmap) {
+            if (slotRight <= slotLeft) continue;
+            // At 1× a narrow run can round to zero. Keep one pixel inside its advance.
+            const first = Math.max(slotLeft, Math.min(slotRight - 1, Math.round(inkLeft * d)));
+            const last = Math.max(first + 1, Math.min(slotRight, Math.round(inkRight * d)));
+            inkLeft = first / d;
+            inkRight = last / d;
+          }
+          this.fill(inkLeft, top + row * scale, inkRight - inkLeft, scale, color);
         }
       }
-      cx += font.advance * scale;
+      cx += advance * scale;
     }
     return cx;
   }

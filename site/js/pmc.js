@@ -1,7 +1,7 @@
 // pmc, the file panel: two panels in one tile, with the keys and the look of the early Midnight Commander.
 // The panels only read: there is no copy, move or delete. F3 turns the other panel into a quick view of the cursor.
 import { START_DIR } from './config.js';
-import { FIELD_TEXT_INSET, PANE_MIN, ROW } from './metrics.js';
+import { FIELD_TEXT_INSET, PANE_MIN } from './metrics.js';
 import { centeredY, splitRight } from './layout.js';
 import { C, theme } from './theme.js';
 import { uiFont, textWidth, fitText } from './font.js';
@@ -275,9 +275,9 @@ export class PmcPane {
     const font = uiFont();
     const active = idx === this.act;
     const quick = !!this.quick && idx === this.quickIdx;
-    const rowH = font.lineHeight ?? ROW;
-    const headH = font.lineHeight ?? 13;
-    const statH = font.lineHeight ?? 14;
+    const { height: rowH, top: rowTop } = font.lines.listRow;
+    const { height: headH, top: headTop } = font.lines.listHeader;
+    const statH = font.lines.catalogStatus.height;
     const stat = { x: r.x, y: r.y + r.h - statH, w: r.w, h: statH };
     const well = wellFrame(p, { x: r.x, y: r.y, w: r.w, h: r.h - statH - 2 });
     const sb = { x: well.x + well.w - 14, y: well.y, w: 14, h: well.h };
@@ -287,7 +287,7 @@ export class PmcPane {
     p.fill(pathBar.x, pathBar.y + headH - 1, pathBar.w, 1, C.lo);
     const label = quick ? 'View: ' + this.quick.path.split('/').pop() : '/' + panel.dir + (panel.dir ? '/' : '');
     const shown = fitText(font, label, pathBar.w - 8);
-    p.text(font, pathBar.x + Math.floor((pathBar.w - textWidth(font, shown)) / 2), pathBar.y + (font.lineTop ?? 3),
+    p.text(font, pathBar.x + Math.floor((pathBar.w - textWidth(font, shown)) / 2), pathBar.y + headTop,
       shown, active ? (win55 ? C.hi : C.dark) : C.text);
     hits.add(pathBar, { click: () => this.activate(idx) });
     const body = { x: col.x, y: col.y + 2 * headH, w: col.w, h: col.h - 2 * headH };
@@ -312,7 +312,7 @@ export class PmcPane {
     // The header: the three column names, with the lines between them.
     p.fill(col.x, col.y + headH, col.w, headH, C.win);
     p.fill(col.x, body.y - 1, col.w, 1, C.lo);
-    const hy = col.y + headH + (font.lineTop ?? 3);
+    const hy = col.y + headH + headTop;
     p.text(font, col.x + 4, hy, 'Name', C.bright);
     p.text(font, col.x + nameW + 4, hy, 'Size', C.bright);
     p.text(font, col.x + nameW + COL_SIZE + 4, hy, 'Modified', C.bright);
@@ -334,7 +334,7 @@ export class PmcPane {
     p.fill(body.x + nameW, body.y, 1, body.h, C.lo);
     p.fill(body.x + nameW + COL_SIZE, body.y, 1, body.h, C.lo);
     // The error stands in the row after the items, under "..".
-    if (panel.error) p.text(font, body.x + 4, body.y + (n - panel.top) * rowH + (font.lineTop ?? 2), T.folderError, C.red);
+    if (panel.error) p.text(font, body.x + 4, body.y + (n - panel.top) * rowH + rowTop, T.folderError, C.red);
     scrollbar(p, hits, sb, {
       top: panel.top, view: panel.vis, total: n,
       onTop: (t) => { panel.top = t; this.ws.requestDraw(); },
@@ -351,7 +351,7 @@ export class PmcPane {
   row(p, hits, idx, item, i, r, nameW, focused, active) {
     const win55 = theme === 'win-55';
     const font = uiFont();
-    const y = r.y + (font.lineTop ?? 2);
+    const y = r.y + font.lines.listRow.top;
     const cursor = i === this.panels[idx].cursor;
     const dark = cursor && focused;
     const ink = dark ? (win55 ? C.hi : C.dark) : win55 && cursor && active ? C.text : null;
@@ -460,7 +460,7 @@ class FolderInfo {
       ['Modified', this.item.date],
     ];
     const font = uiFont();
-    const lineH = font.lineHeight ?? ROW;
+    const lineH = font.lines.listRow.height;
     rows.forEach(([k, v], i) => {
       const y = r.y + 8 + i * lineH;
       p.text(font, r.x + 8, y, k, C.dim);

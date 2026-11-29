@@ -6,9 +6,6 @@ import { VGA, uiFont, textWidth } from './font.js';
 import { C, theme } from './theme.js';
 import { TUTORIAL_ACTIONS } from './texts.js';
 
-const LINE = 12;
-const KEYCAP_H = 10;
-
 export function parse(text) {
   const blocks = [];
   let para = null, list = null, code = null;
@@ -114,17 +111,17 @@ function wrapWords(font, text, width, scale = 1) {
 function emitLine(L, line, x, y, color) {
   const font = uiFont();
   const win55 = theme === 'win-55';
-  const lineH = font.lineHeight ?? LINE;
-  const textY = y + (font.lineTop ?? 0);
+  const { height: lineH, top: lineTop } = font.lines.body;
+  const textY = y + lineTop;
   let cx = x;
   for (const t of line) {
     const w = tokenWidth(font, t);
     if (t.kind === 'space') { cx += w; continue; }
     if (t.kind === 'key') {
-      const h = font.lineHeight ?? KEYCAP_H;
+      const { height: h, top } = font.lines.noteKeycap;
       L.ops.push({ op: 'rect', x: cx, y, w, h, color: C.btn });
       L.ops.push({ op: 'bevel', x: cx, y, w, h, width: 1, raised: true });
-      L.ops.push({ op: 'text', x: cx + 3, y: y + (font.lineTop ?? 1), font, scale: 1, color: C.bright, s: t.text });
+      L.ops.push({ op: 'text', x: cx + 3, y: y + top, font, scale: 1, color: C.bright, s: t.text });
       cx += w;
       continue;
     }
@@ -132,7 +129,7 @@ function emitLine(L, line, x, y, color) {
     const bold = t.style === 'b', italic = t.style === 'i';
     L.ops.push({ op: 'text', x: cx, y: textY, font, scale: 1, color: link && win55 ? C.blue : link || bold ? C.bright : color, s: t.text, bold, italic });
     if (link) {
-      for (let i = 0; i < w; i += 2) L.ops.push({ op: 'rect', x: cx + i, y: y + (font.lineHeight ? lineH - 1 : 9), w: 1, h: 1, color: C.sel });
+      for (let i = 0; i < w; i += 2) L.ops.push({ op: 'rect', x: cx + i, y: y + (win55 ? lineH - 1 : 9), w: 1, h: 1, color: C.sel });
       L.hits.push({ x: cx, y, w, h: lineH, href: t.href });
     }
     cx += w;
@@ -149,15 +146,14 @@ export function layout(blocks, width, progress = () => 'none', actions = TUTORIA
   const L = { ops: [], hits: [] };
   const font = uiFont();
   const win55 = theme === 'win-55';
-  const lineH = font.lineHeight ?? LINE;
-  const lineTop = font.lineTop ?? 0;
-  const headingLine = font.lineHeight ? 2 * lineH : 18;
+  const { height: lineH, top: lineTop } = font.lines.body;
+  const { height: headingLine, top: headingTop } = font.lines.heading;
   const headingRule = headingLine + 3;
   let y = 0;
   for (const b of blocks) {
     if (b.type === 'h1') {
       const lines = wrapWords(font, b.text, width, 2);
-      lines.forEach((s, i) => L.ops.push({ op: 'text', x: 0, y: y + 2 * lineTop + i * headingLine, font, scale: 2, color: C.bright, s }));
+      lines.forEach((s, i) => L.ops.push({ op: 'text', x: 0, y: y + headingTop + i * headingLine, font, scale: 2, color: C.bright, s }));
       y += (lines.length - 1) * headingLine;
       L.ops.push({ op: 'rect', x: 0, y: y + headingRule, w: width, h: 1, color: C.lo });
       L.ops.push({ op: 'rect', x: 0, y: y + headingRule + 1, w: width, h: 1, color: C.hi });
@@ -219,8 +215,8 @@ const MIN_COLUMN = 90;
 // The tutorial's table: a mark column, the action, the mouse way and the keyboard way.
 function layoutActions(L, width, y0, progress) {
   const font = uiFont();
-  const lineH = font.lineHeight ?? LINE;
-  const headH = font.lineHeight ?? 13;
+  const { height: lineH } = font.lines.body;
+  const { height: headH, top: headTop } = font.lines.listHeader;
   const mark = 14;
   const todo = Math.max(...TUTORIAL_ACTIONS.map((a) => textWidth(font, a.todo))) + 10;
   const mouse = Math.floor((width - mark - todo) * 0.45);
@@ -229,7 +225,7 @@ function layoutActions(L, width, y0, progress) {
   const at = { todo: mark, mouse: mark + todo, keys: mark + todo + mouse };
   let y = y0;
   L.ops.push({ op: 'rect', x: 0, y, w: width, h: headH, color: C.win });
-  const hy = y + (font.lineTop ?? 3);
+  const hy = y + headTop;
   L.ops.push({ op: 'text', x: at.todo + 3, y: hy, font, scale: 1, color: C.bright, s: 'To do' });
   L.ops.push({ op: 'text', x: at.mouse + 3, y: hy, font, scale: 1, color: C.bright, s: 'Mouse' });
   L.ops.push({ op: 'text', x: at.keys + 3, y: hy, font, scale: 1, color: C.bright, s: 'Keyboard' });
@@ -259,7 +255,7 @@ function layoutActions(L, width, y0, progress) {
 const DESK_WAYS = (a) => ['Mouse: ' + a.mouse, 'Keyboard: ' + a.keys];
 function layoutActionsStacked(L, width, y0, progress, actions = TUTORIAL_ACTIONS, waysOf = DESK_WAYS) {
   const mark = 14, indent = 14;
-  const lineH = uiFont().lineHeight ?? LINE;
+  const lineH = uiFont().lines.body.height;
   let y = y0;
   for (const action of actions) {
     const state = progress(action);

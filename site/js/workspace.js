@@ -7,7 +7,7 @@ import {
 import * as L from './layout.js';
 import { C, theme } from './theme.js';
 import { RV, uiFont, textWidth, fitText } from './font.js';
-import { Hits, box, button, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel, tileTab } from './widgets.js';
+import { Hits, box, button, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel, tileTab, tabWidth } from './widgets.js';
 import { ENV_CELLS, T, TUTORIAL_ACTIONS, ERRORS, LINK_LINES } from './texts.js';
 import { view } from './view.js';
 import { HOME_NOTE } from './config.js';
@@ -818,7 +818,8 @@ export class Workspace {
     const win55 = theme === 'win-55';
     let x = strip.x + TABS_LEFT;
     const labels = node.tabs.map((id) => this.tabLabel(id));
-    const widths = labels.map((label) => textWidth(RV, label) + 18);
+    const font = uiFont();
+    const widths = labels.map((label) => tabWidth(font, label));
     const available = strip.w - TABS_LEFT;
     const packed = win55 && widths.reduce((sum, w) => sum + w + 4, 0) > available;
     node.tabs.forEach((id, i) => {

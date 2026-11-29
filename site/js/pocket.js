@@ -6,7 +6,7 @@
 import { C, theme } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText, wrapText } from './font.js';
 import {
-  Hits, box, button, wellFrame, keyBar, loadBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab,
+  Hits, box, button, wellFrame, keyBar, loadBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab, tabWidth,
 } from './widgets.js';
 import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, MSG_H, TILE_BORDER, TITLE_LABEL_PAD } from './metrics.js';
 import { centeredY, contentRect, equalCellGap, rowCell, splitRight, tabsRect, titleRect } from './layout.js';
@@ -21,7 +21,7 @@ import { POCKET_ACTIONS, P, T, ERRORS, LINK_LINES } from './texts.js';
 import { placeOverlay } from './view.js';
 
 export const POCKET_W = 240;   // the layout width of a Pocket PC screen; the scale is the largest whole one that fits
-export const ROW = 16;         // a list row: pmc's 12 grown for a finger
+export const ROW = RV.lines.pocketListRow.height; // Default list row sized for touch
 export const BAR = CONTROL_ROW;
 export const SLOTS = 4;        // key-bar cells in a row; Back is always the last slot of the last row
 const KEYCOL = 64;             // the key column of the landscape layout
@@ -486,9 +486,11 @@ export class Pocket {
     // Too many tabs for the strip: all get the same narrower width and a cut name, so every tile keeps a tab.
     const names = this.tiles.map((id) => (id === 'pmc' ? P.ppmc : T.tile[id] || id));
     const fit = Math.floor((cell.x - 6 - x) / names.length) - 4;
-    const full = names.reduce((s, n) => s + textWidth(RV, n) + 22, 0) <= cell.x - 6 - x;
+    const font = uiFont();
+    const widths = names.map((label) => tabWidth(font, label));
+    const full = widths.reduce((s, w) => s + w + 4, 0) <= cell.x - 6 - x;
     for (const [i, id] of this.tiles.entries()) {
-      const w = full ? textWidth(RV, names[i]) + 18 : fit;
+      const w = full ? widths[i] : fit;
       const active = id === this.active;
       const tab = { x, y: r.y, w, h: r.h };
       const rows = tileTab(p, tab, names[i], active);
@@ -597,9 +599,8 @@ export class Pocket {
     const pm = this.pmc;
     const win55 = theme === 'win-55';
     const font = uiFont();
-    const rowH = font.lineHeight ?? ROW;
-    const headH = font.lineHeight ?? 12;
-    const rowTop = font.lineTop ?? 4;
+    const { height: rowH, top: rowTop } = font.lines.pocketListRow;
+    const { height: headH, top: headTop, fillHeight } = font.lines.pocketListHeader;
     const field = { ...r, h: CONTROL_H };
     box(p, field, false, C.inset, win55 ? 2 : 1);
     p.text(font, field.x + 4, centeredY(field, font.rows),
@@ -607,8 +608,8 @@ export class Pocket {
 
     const well = wellFrame(p, { ...r, y: r.y + BAR, h: r.h - 2 * BAR }, C.inset);
     const sizeX = well.x + well.w - 6 * 7 - 4;
-    p.fill(well.x, well.y, well.w, font.lineHeight ?? 11, C.win);
-    const hy = well.y + (font.lineTop ?? 2);
+    p.fill(well.x, well.y, well.w, fillHeight, C.win);
+    const hy = well.y + headTop;
     p.text(font, well.x + 4, hy, 'Name', C.bright);
     p.text(font, sizeX, hy, 'Size', C.bright);
     const all = this.rows();
@@ -655,9 +656,9 @@ export class Pocket {
   drawMedia(p, hits, r, pl) {
     const win55 = theme === 'win-55';
     const font = uiFont();
-    const lineH = font.lineHeight ?? 12;
+    const { listHeader, listRow } = font.lines;
     // Reserve 46 px for the Position slider and its margins, then the playlist header, two rows, frame and separator.
-    const playlistH = (font.lineHeight ?? 13) + 2 * lineH + 5;
+    const playlistH = listHeader.height + 2 * listRow.height + 5;
     const maxHeight = win55 && pl.kind === 'audio' ? r.h - 46 - playlistH : Infinity;
     const h = pl.nowPlaying(p, r, { phone: true, maxHeight });
     const below = pl.seekBar(p, hits, { x: r.x + 2, y: r.y + h + 6, w: r.w - 4 }, true);
@@ -725,7 +726,7 @@ export class Pocket {
   wheel(x, y, dy) {
     const h = this.hits.find(x, y, 'scroll');
     if (!h) return false;
-    const rowH = this.active === 'pmc' ? (uiFont().lineHeight ?? ROW) : ROW;
+    const rowH = this.active === 'pmc' ? uiFont().lines.pocketListRow.height : ROW;
     h.on.scroll(-Math.sign(dy) * rowH * 3);
     return true;
   }

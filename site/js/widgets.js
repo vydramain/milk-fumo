@@ -1,7 +1,7 @@
 // Widgets of the immediate-mode UI. A widget draws itself and, in the same call, registers its rectangle
 // with the frame's hit list. A click is checked against the list from the top down.
 import { C, theme } from './theme.js';
-import { RV, VGA, uiFont, textWidth, fitText } from './font.js';
+import { RV, VGA, uiFont, charAdvance, textWidth, fitText } from './font.js';
 import { T, ERRORS } from './texts.js';
 import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, TITLE_H, TITLE_LABEL_PAD } from './metrics.js';
 import { centeredY, rowCell, splitRight } from './layout.js';
@@ -100,6 +100,10 @@ export function titleLabel(p, r, title, left, width) {
     p.fill(x - TITLE_LABEL_PAD, r.y, textWidth(font, label) + 2 * TITLE_LABEL_PAD, r.h, C.win);
     p.text(font, x, y, label, C.bright);
   }
+}
+
+export function tabWidth(font, label) {
+  return textWidth(font, label) + 18;
 }
 
 // A tab's visible shape. Slanted tabs return the left edge of each row for callers that need the contour.
@@ -341,7 +345,7 @@ export function keyBar(p, hits, r, cells, held, whole = false) {
       let label = k.label;
       if (textWidth(font, label) > w - textWidth(font, key) - 16) {
         label = [...label].slice(0, 2).join('');
-        key = fitText(font, k.key, Math.max(RV.advance, w - 16 - textWidth(font, label)));
+        key = fitText(font, k.key, Math.max(charAdvance(font, [...k.key][0] || ' '), w - 16 - textWidth(font, label)));
       }
       const keyW = textWidth(font, key);
       p.fill(cell.x + 4, cell.y + 2, keyW + 6, 10, C.dark);
