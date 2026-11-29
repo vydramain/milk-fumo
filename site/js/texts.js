@@ -108,7 +108,7 @@ export const PMC_KEYS = [
 // (play and pause stay for the design system's sheet); Loop and Full are the video's only.
 export const PLAYER_KEYS = {
   prev: { key: 'P', label: 'Prev' },
-  play: { key: 'Space', label: 'Play' },
+  play: { key: 'Space', label: 'Play', accessibleLabel: 'Play/Pause' },
   pause: { key: 'Space', label: 'Pause' },
   stop: { key: 'S', label: 'Stop' },
   next: { key: 'N', label: 'Next' },
@@ -116,7 +116,7 @@ export const PLAYER_KEYS = {
   loop: { key: 'L', label: 'Loop' },
   seek: { key: '<- ->', label: 'Seek' },
   volume: { key: '^ v', label: 'Volume' },
-  full: { key: 'Shift+F', label: 'Full' },
+  full: { key: 'Shift+F', label: 'Full', accessibleLabel: 'Fullscreen' },
 };
 
 // The key bars of the picture and of the note.

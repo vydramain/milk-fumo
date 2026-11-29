@@ -4,7 +4,7 @@
 import { C, style, theme, catalogMarkerInk } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText, wrapText } from './font.js';
 import {
-  Hits, box, button, wellFrame, keyBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab, tabWidth,
+  Hits, box, button, drawPressedHit, wellFrame, keyBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab, tabWidth,
 } from './widgets.js';
 import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, MSG_H, TILE_BORDER, TITLE_LABEL_PAD } from './metrics.js';
 import { centeredY, contentRect, equalCellGap, rowCell, splitRight, tabsRect, titleRect } from './layout.js';
@@ -14,7 +14,7 @@ import { Player } from './media.js';
 import { ImageView } from './image.js';
 import { AppPane } from './app.js';
 import { HOME_NOTE, START_DIR } from './config.js';
-import { POCKET_ACTIONS, P, T, ERRORS, LINK_LINES } from './texts.js';
+import { POCKET_ACTIONS, PLAYER_KEYS, P, T, ERRORS, LINK_LINES } from './texts.js';
 import { placeOverlay, replaceAddress } from './view.js';
 
 export const POCKET_W = 240;   // the layout width of a Pocket PC screen; the scale is the largest whole one that fits
@@ -417,8 +417,7 @@ export class Pocket {
     const held = pr && hits.list.find((h) => h.on.click && h.r.x === pr.x && h.r.y === pr.y && h.r.w === pr.w && h.r.h === pr.h);
     const shape = held && this.shapes.find((q) => q.r.x === held.r.x && q.r.y === held.r.y && q.r.w === held.r.w && q.r.h === held.r.h);
     if (shape) shape.sunk(p);
-    else if (held?.on.drawPressed) held.on.drawPressed(p);
-    else if (held) p.bevel(held.r, 2, false);
+    else if (held) drawPressedHit(p, held);
   }
 
   applyOverlays() {
@@ -487,7 +486,9 @@ export class Pocket {
     if (this.toggleTheme) {
       const [leading, control] = splitRight(beforeClock, textWidth(RV, T.theme.default) + 2 * FIELD_TEXT_INSET);
       title = leading;
-      button(p, this.hits, control, T.theme[theme], { id: 'theme', click: this.toggleTheme });
+      button(p, this.hits, control, T.theme[theme], {
+        id: 'theme', pressed: style.themeTogglePressed, accessibleLabel: T.theme['win-55'], click: this.toggleTheme,
+      });
     }
     const inset = TITLE_LABEL_PAD + CONTROL_GAP;
     titleLabel(p, r, this.title(), inset, title.w - inset - TITLE_LABEL_PAD);
@@ -538,7 +539,7 @@ export class Pocket {
     }
     const here = this.active === 'pmc';
     const launcherButton = style.catalog.launcher === 'button';
-    if (launcherButton) button(p, hits, cell, P.ppmc, { on: here });
+    if (launcherButton) button(p, hits, cell, P.ppmc, { pressed: here });
     else {
       box(p, cell, !here, here ? C.inset : C.btn, 1);
       p.fill(cell.x + 3, cell.y + 2, textWidth(RV, P.ppmc) + 6, 10, C.dark);
@@ -556,7 +557,7 @@ export class Pocket {
         accessible: this.tiles.includes('pmc') ? undefined : { id: 'open-pmc', label: 'Open ' + P.ppmc },
       });
       this.shapes.push({ r: cellHit, sunk: (q) => {
-        if (launcherButton) button(q, hits, cell, P.ppmc, { on: true });
+        if (launcherButton) button(q, hits, cell, P.ppmc, { pressed: true });
         else q.bevel(cell, 2, false);
       } });
     }
@@ -566,7 +567,10 @@ export class Pocket {
   // No volume and no seek cells: the phone has volume buttons, and the position slider seeks under the finger.
   // The players put their transport keys above Mute, Full (video) and Back.
   keysOf(id) {
-    const c = (key, label, click, id = label) => ({ key, label, id, codes: [], click: () => { click(); this.requestDraw(); } });
+    const c = (key, label, click, { id = label, pressed, accessibleLabel } = {}) => ({
+      key, label, id, pressed, accessibleLabel, codes: [], click: () => { click(); this.requestDraw(); },
+    });
+    const full = () => c('F', 'Full', () => this.fullscreen(true), { pressed: this.full });
     const BACK = c('<', 'Back', () => this.back());
     if (id === 'pmc') {
       const cur = () => this.rows()[this.pmc.cursor];
@@ -576,14 +580,17 @@ export class Pocket {
     if ((id === 'Player' || id === 'Video') && this.players[id === 'Player' ? 'audio' : 'video']) {
       const pl = this.players[id === 'Player' ? 'audio' : 'video'];
       const { muted, playing } = pl.snapshot();
-      const mute = c('M', muted ? 'Unmute' : 'Mute', () => pl.toggleMute(), 'mute');
-      const full = id === 'Video' ? c('F', 'Full', () => this.fullscreen(true)) : null;
+      const mute = c('M', muted ? 'Unmute' : PLAYER_KEYS.mute.label, () => pl.toggleMute(), {
+        id: 'mute', pressed: muted, accessibleLabel: PLAYER_KEYS.mute.label,
+      });
       return [
         c('|<', 'Prev', () => pl.step(-1)),
-        c(playing ? '|' : '>', playing ? 'Pause' : 'Play', () => pl.toggle(), 'play'),
+        c(playing ? '|' : '>', playing ? 'Pause' : 'Play', () => pl.toggle(), {
+          id: 'play', pressed: playing, accessibleLabel: PLAYER_KEYS.play.accessibleLabel,
+        }),
         c('[]', 'Stop', () => pl.stop()),
         c('>|', 'Next', () => pl.step(1)),
-        mute, full, null, BACK,
+        mute, id === 'Video' ? full() : null, null, BACK,
       ];
     }
     if (id === 'Image' && this.image) {
@@ -591,8 +598,7 @@ export class Pocket {
     }
     if (id === 'App' && this.app) {
       // Full only while the app loads or runs: a failed app has nothing to show.
-      const full = this.app.status !== 'error' ? c('F', 'Full', () => this.fullscreen(true)) : null;
-      return [c('0', 'Restart', () => this.app.restart()), full, null, BACK];
+      return [c('0', 'Restart', () => this.app.restart()), this.app.status !== 'error' ? full() : null, null, BACK];
     }
     // A note scrolls under the finger: Back alone.
     return [null, null, null, BACK];
@@ -709,13 +715,18 @@ export class Pocket {
   pointerUp(x, y) {
     const d = this.down;
     this.down = null;
-    if (!d || d.moved || d.drag) return;
-    const h = this.hits.find(x, y, 'click');
-    if (h) { h.on.click(x, y); this.requestDraw(); }
+    if (!d) return;
+    const h = !d.moved && !d.drag && this.hits.find(x, y, 'click');
+    if (h) h.on.click(x, y);
+    if (h || d.pressed) this.requestDraw();
   }
 
   // The browser took the touch (a system gesture, a second finger): nothing is clicked.
-  cancel() { this.down = null; }
+  cancel() {
+    const pressed = this.down?.pressed;
+    this.down = null;
+    if (pressed) this.requestDraw();
+  }
 
   // A mouse wheel, for a desktop that is shown the pocket version (the design system): it scrolls like a drag.
   wheel(x, y, dy) {

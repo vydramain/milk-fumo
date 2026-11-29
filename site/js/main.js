@@ -3,7 +3,7 @@
 import { Workspace } from './workspace.js';
 import { Pocket, layoutOf } from './pocket.js';
 import { Paint } from './paint.js';
-import { messageScreen } from './widgets.js';
+import { drawPressedHit, messageScreen } from './widgets.js';
 import { T, ERRORS } from './texts.js';
 import { linkPath } from './catalog.js';
 import { SCREEN_MIN, VIEWPORT_MIN } from './metrics.js';
@@ -25,6 +25,7 @@ let pocket = null;
 let queued = false;
 let started = false;
 let canvasDpr;
+let keyboardPressed = null;
 const THEME_KEY = 'milk-fumo-theme';
 
 // The layout's unit is a UI pixel: view.ui device pixels, 1, 1.5 or 2 by Shift+S. The canvas buffer is the window in
@@ -73,6 +74,7 @@ function draw() {
     const p = new Paint(ctx, L.k);
     const layout = pocket.prepareFrame(L.w, L.h);
     pocket.render(p, L.w, L.h, p.bounds(), layout);
+    drawKeyboardPress(p, pocket.hits.list);
     pocket.applyOverlays();
     syncControls(pocket.hits.list);
     if (pocket.animated()) requestDraw();
@@ -86,12 +88,28 @@ function draw() {
   fitCanvas(small || ws.fullVideo ? { w: Math.round(innerWidth * d), h: Math.round(innerHeight * d) } : canvasSize(), d);
   const size = { w: canvas.width, h: canvas.height };
   if (small) messageScreen(new Paint(ctx, 1), size, T.tooSmallTitle, [`${T.tooSmallNeeds} ${SCREEN_MIN.w}×${SCREEN_MIN.h}`, `${T.tooSmallNow} ${screen.width}×${screen.height}`, T.tooSmallHint]);
-  else ws.render(new Paint(ctx, view.ui), Math.floor(size.w / view.ui), Math.floor(size.h / view.ui));
+  else {
+    const p = new Paint(ctx, view.ui);
+    ws.render(p, Math.floor(size.w / view.ui), Math.floor(size.h / view.ui));
+    drawKeyboardPress(p, ws.hits.list);
+  }
   ws.applyOverlays(!small);
   syncControls(small ? [] : ws.hits.list);
   if (!small && ws.animated()) requestDraw();
   const cursor = ws.cursorHidden() ? 'none' : '';
   if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+}
+
+function drawKeyboardPress(p, hits) {
+  if (!keyboardPressed || keyboardPressed !== document.activeElement) return;
+  const held = hits.find((hit) => hit.on.click && controlNodes.get(hit.accessible?.id)?.element === keyboardPressed);
+  if (held) drawPressedHit(p, held);
+}
+
+function releaseKeyboardPress() {
+  if (!keyboardPressed) return;
+  keyboardPressed = null;
+  requestDraw();
 }
 
 // The transparent controls follow the Canvas hit rectangles so a keyboard focus ring lands on the painted control.
@@ -204,10 +222,21 @@ function focusFullPanel(focused) {
 }
 
 controls?.addEventListener('focusin', () => focusFullPanel(true));
-controls?.addEventListener('focusout', (e) => focusFullPanel(controls.contains(e.relatedTarget)));
+controls?.addEventListener('focusout', (e) => {
+  if (e.target === keyboardPressed) releaseKeyboardPress();
+  focusFullPanel(controls.contains(e.relatedTarget));
+});
 
 controls?.addEventListener('keydown', (e) => {
-  if (e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || e.target.getAttribute('role') !== 'tab') return;
+  if (e.altKey || e.ctrlKey || e.shiftKey || e.metaKey) return;
+  if (e.target.getAttribute('role') !== 'tab') {
+    // Space activates the native button on release. Paint the hold without taking over the click.
+    if (e.code === 'Space' && !e.repeat && !e.defaultPrevented && !ws?.mode && e.target instanceof HTMLButtonElement) {
+      keyboardPressed = e.target;
+      requestDraw();
+    }
+    return;
+  }
   const tabs = [...e.target.parentElement.children];
   const i = tabs.indexOf(e.target);
   let next;
@@ -295,12 +324,14 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') releaseKeyboardPress();
   if (MOBILE) return;
   if (ws.held.delete(e.code) | ws.held.delete('Ctrl+' + e.code)) requestDraw();
 });
 
 // A click that goes into an app's frame gives the focus to that app's tile. Keys released outside the window are lost.
 window.addEventListener('blur', () => {
+  releaseKeyboardPress();
   if (MOBILE) return;
   ws.held.clear();
   requestDraw();

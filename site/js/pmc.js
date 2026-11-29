@@ -271,7 +271,7 @@ export class PmcPane {
     const path = '/' + panel.dir + (panel.dir ? '/' : '');
     p.text(font, field.x + 4, field.y + style.fieldTextTop, fitText(font, path, field.w - 8), C.bright);
     if (style.catalog.viewButton === 'standard') {
-      button(p, hits, view, 'View', { on: quick, pressed: quick, click: () => this.f3() });
+      button(p, hits, view, 'View', { pressed: quick, click: () => this.f3() });
     } else {
       box(p, view, !quick, quick ? C.inset : C.btn, 2);
       p.text(font, view.x + 6, view.y + 3, 'View', quick ? C.bright : C.text);
@@ -450,6 +450,7 @@ export class PmcPane {
   keyBar(p, hits, r, held) {
     const cells = MC_KEYS.map((k, i) => ({
       ...PMC_KEYS[i], codes: k.codes,
+      pressed: k.action === 'quick' ? !!this.quick : undefined,
       click: () => (k.action ? this.mcKey(k.action) : this.activate(this.listIdx)),
     }));
     keyBar(p, hits, r, cells, held);

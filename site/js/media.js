@@ -300,20 +300,21 @@ export class Player {
   // Seek or Volume steps forward or up, as Right and Up do. A video in a tile has Loop before Seek and Full last.
   cells() {
     const video = this.kind === 'video';
-    const { muted, loop } = this.snapshot();
+    const { playing, muted, loop } = this.snapshot();
     // In a quick view Shift+F belongs to pmc (it maximizes the pmc tile), so the Player gets no Full cell there.
     const tile = !this.ws.tileOf || !!this.ws.tileOf(this);
+    const full = this.ws.fullVideo === this;
     return [
       { ...K.prev, codes: ['KeyP'], click: () => this.step(-1) },
-      { ...K.play, label: this.playing ? K.pause.label : K.play.label, wide: K.pause.label, codes: ['Space'], click: () => this.toggle() },
+      { ...K.play, label: playing ? K.pause.label : K.play.label, pressed: playing, wide: K.pause.label,
+        codes: ['Space'], click: () => this.toggle() },
       { ...K.stop, codes: ['KeyS'], click: () => this.stop() },
       { ...K.next, codes: ['KeyN'], click: () => this.step(1) },
       { ...K.mute, pressed: muted, codes: ['KeyM'], click: () => this.toggleMute() },
       ...(video ? [{ ...K.loop, pressed: loop, codes: ['KeyL'], click: () => this.#playback.toggleLoop() }] : []),
       { ...K.seek, codes: ['ArrowRight', 'ArrowLeft'], click: () => this.#playback.seekBy(5) },
       { ...K.volume, codes: ['ArrowUp', 'ArrowDown'], click: () => this.#playback.volumeBy(0.05) },
-      ...(video && tile ? [{ ...K.full, accessibleLabel: this.ws.fullVideo === this ? 'Exit fullscreen' : 'Fullscreen',
-        codes: ['KeyF'], click: () => this.fullscreen() }] : []),
+      ...(video && tile ? [{ ...K.full, pressed: full, codes: ['KeyF'], click: () => this.fullscreen() }] : []),
     ];
   }
 

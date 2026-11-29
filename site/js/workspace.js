@@ -7,8 +7,8 @@ import {
 import * as L from './layout.js';
 import { C, style, theme } from './theme.js';
 import { RV, uiFont, textWidth, fitText } from './font.js';
-import { Hits, box, button, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel } from './widgets.js';
-import { ENV_CELLS, T, TUTORIAL_ACTIONS, ERRORS, LINK_LINES } from './texts.js';
+import { Hits, box, button, drawPressedHit, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel } from './widgets.js';
+import { ENV_CELLS, PLAYER_KEYS, T, TUTORIAL_ACTIONS, ERRORS, LINK_LINES } from './texts.js';
 import { replaceAddress, view } from './view.js';
 import { HOME_NOTE } from './config.js';
 import { setOf, list, kindOf, resolveLink } from './catalog.js';
@@ -693,11 +693,7 @@ export class Workspace {
     }
     // Repaint the held control with its pressed appearance.
     const held = this.pressed && this.hits.list.find((h) => h.on.click && sameRect(h.r, this.pressed));
-    if (held?.on.drawPressed) {
-      p.clip(held.r);
-      held.on.drawPressed(p);
-      p.unclip();
-    } else if (held) p.bevel(held.r, 2, false);
+    if (held) drawPressedHit(p, held);
   }
 
   // An app whose tile has no rectangle in the current frame is hidden.
@@ -713,7 +709,7 @@ export class Workspace {
     v.drawFrame(p, frame);
     if (!this.panelShown()) {
       this.hits.add(frame, { accessible: {
-        id: 'key:Shift+F', label: 'Exit fullscreen', activate: () => v.fullscreen(),
+        id: 'key:Shift+F', label: PLAYER_KEYS.full.accessibleLabel, pressed: true, activate: () => v.fullscreen(),
       } });
       return;
     }
@@ -792,10 +788,12 @@ export class Workspace {
     const close = { x: titleR.x, y: L.centeredY(titleR, TITLE_ICON), w: TITLE_ICON, h: TITLE_ICON };
     const max = { ...close, x: titleR.x + titleR.w - close.w };
     this.iconBox(p, close, 'X', false);
-    this.iconBox(p, max, 'M', this.L.max === id);
     const tile = this.panes.get(id);
-    const fullscreen = tile.body instanceof AppPane || (tile.body instanceof Player && tile.body.kind === 'video');
-    const maxLabel = fullscreen ? 'Fullscreen' : this.L.max === id ? 'Restore' : 'Maximize';
+    const app = tile.body instanceof AppPane;
+    const video = tile.body instanceof Player && tile.body.kind === 'video';
+    const pressed = app ? tile.body.fullscreenActive : video ? this.fullVideo === tile.body : this.L.max === id;
+    const maxLabel = app || video ? 'Fullscreen' : 'Maximize';
+    this.iconBox(p, max, 'M', pressed);
     this.hits.add(close, {
       click: () => { this.focusByUser(id); this.closeFocus(); this.requestDraw(); },
       accessible: { id: 'close', label: 'Close ' + tile.label },
@@ -803,7 +801,7 @@ export class Workspace {
     this.hits.add(max, {
       click: () => { this.focusByUser(id); this.fullscreenOrMaximize(); this.requestDraw(); },
       accessible: {
-        id: 'maximize', label: maxLabel + ' ' + tile.label, pressed: fullscreen ? undefined : this.L.max === id,
+        id: 'maximize', label: maxLabel + ' ' + tile.label, pressed,
       },
     });
   }
@@ -822,7 +820,9 @@ export class Workspace {
       const w = textWidth(RV, T.themeWithShortcut(T.theme.default)) + 2 * FIELD_TEXT_INSET;
       const [leading, control] = L.splitRight(message, w);
       msg = leading;
-      button(p, this.hits, control, label, { id: 'theme', click: () => this.command('theme') });
+      button(p, this.hits, control, label, {
+        id: 'theme', pressed: style.themeTogglePressed, accessibleLabel: T.theme['win-55'], click: () => this.command('theme'),
+      });
     }
     const font = uiFont();
     box(p, msg, false, C.inset, style.fieldBorder);
@@ -835,16 +835,15 @@ export class Workspace {
     cells.forEach((c, i) => {
       const r = L.rowCell(commands, cells.length, i);
       const { w } = r;
-      const down = has('ShiftLeft', 'ShiftRight') && has(...c.codes) && has('ControlLeft', 'ControlRight') === !!c.ctrl;
-      const on = down || (c.command === 'resize' && this.mode === 'resize') || (c.command === 'move' && this.mode === 'move');
-      box(p, r, !on, on ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
+      const pressed = c.command === 'resize' || c.command === 'move' ? this.mode === c.command : undefined;
+      const down = pressed || (has('ShiftLeft', 'ShiftRight') && has(...c.codes) && has('ControlLeft', 'ControlRight') === !!c.ctrl);
+      box(p, r, !down, down ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
       // The key and the label are cut to the cell, so a narrow window (or UI scale 2x) never runs one into the next.
       const key = fitText(font, c.key, w - 8);
       const kw = textWidth(font, key);
       const y = L.centeredY(r, font.rows);
       p.text(font, r.x + 4, y, key, C.sel);
       p.text(font, r.x + 6 + kw, y, fitText(font, c.label, Math.max(0, w - kw - 12)), C.text);
-      const pressed = c.command === 'resize' || c.command === 'move' ? this.mode === c.command : undefined;
       this.hits.add(r, {
         click: () => this.command(c.command),
         accessible: { id: 'command:' + c.command, label: c.label, pressed },

@@ -56,6 +56,14 @@ export class Hits {
   at(x, y) { return this.find(x, y); }
 }
 
+export function drawPressedHit(p, hit) {
+  if (hit.on.drawPressed) {
+    p.clip(hit.r);
+    hit.on.drawPressed(p);
+    p.unclip();
+  } else p.bevel(hit.r, 2, false);
+}
+
 // A raised or sunken box with a bevel `width` px wide: 1 px for small boxes, 2 px for buttons and fields.
 export function box(p, r, raised, color = C.btn, width = 1) {
   p.fill(r.x, r.y, r.w, r.h, color);
@@ -185,17 +193,20 @@ export function centerText(font, r, s, scale = 1) {
   };
 }
 
-// A button: a raised box with a label. `on` makes it pressed.
-export function button(p, hits, r, label, { on = false, color = C.text, click, id = label, pressed } = {}) {
-  const accessible = { id, label, pressed };
+// A button: `pressed` is the toggle state, or undefined for a momentary command.
+export function button(p, hits, r, label, { color = C.text, click, id = label, pressed, accessibleLabel = label } = {}) {
+  const accessible = { id, label: accessibleLabel, pressed };
   const { pressedFill, pressOffset, trimLabel, redrawPressed } = style.button;
-  box(p, r, !on, on ? pressedFill ?? C.btn : C.btn, 2);
   const font = uiFont();
   if (trimLabel) label = fitText(font, label, r.w - 6);
   const at = centerText(font, r, label);
-  const offset = on ? pressOffset : 0;
-  p.text(font, at.x + offset, at.y + offset, label, on ? C.bright : color);
-  if (click) hits.add(r, { click, accessible, drawPressed: redrawPressed ? (q) => button(q, hits, r, label, { on: true, color }) : undefined });
+  const draw = (q, down) => {
+    box(q, r, !down, down ? pressedFill ?? C.btn : C.btn, 2);
+    const offset = down ? pressOffset : 0;
+    q.text(font, at.x + offset, at.y + offset, label, down ? C.bright : color);
+  };
+  draw(p, pressed);
+  if (click) hits.add(r, { click, accessible, drawPressed: redrawPressed ? (q) => draw(q, true) : undefined });
 }
 
 // A scroll bar at the right of a rectangle: arrows at both ends, a dithered track, a thumb.
@@ -311,8 +322,8 @@ export function loadBar(p, x, y, load, h = LOAD_H) {
 }
 
 // The key bar: evenly spaced cells with the key in a dark box and the name after it. A cell with `click` is a button;
-// it is drawn sunken while one of its `codes` is in `held`.
-// The held set of a tile that is not focused: its cells never sink.
+// it is drawn sunken while its toggle is `pressed` or one of its `codes` is in `held`.
+// An unfocused tile has no held keys.
 export const NO_KEYS = Object.freeze(new Set());
 
 // The fewest rows in which every cell holds its key and its whole name (`wide`, when a cell has one, is the longest
@@ -344,7 +355,8 @@ export function keyBar(p, hits, r, cells, held, whole = false) {
     const row = { ...r, y: r.y + Math.floor(i / cols) * CONTROL_ROW, h: ch };
     const cell = rowCell(row, cols, i % cols);
     const { w } = cell;
-    const down = shift === k.key.startsWith('Shift+') && k.codes.some((c) => held.has(c) && (c.startsWith('Ctrl+') || !ctrl));
+    const down = k.pressed || (shift === k.key.startsWith('Shift+') &&
+      k.codes.some((c) => held.has(c) && (c.startsWith('Ctrl+') || !ctrl)));
     const { clip, labelEndInset } = style.keyBar;
     const font = uiFont();
     const y = centeredY(cell, font.rows);

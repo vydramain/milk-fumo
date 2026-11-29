@@ -133,10 +133,10 @@ test('Desktop exposes named buttons while mouse, tile focus shortcuts and iframe
   await key(browser, 'ArrowRight', 'ArrowRight', 8);
   await pathIs(browser, '');
   await control(browser, 'button', /maximize|full\s*screen/i);
-  const theme = await control(browser, 'button', /theme.*default/i);
+  const theme = await control(browser, 'button', /^Theme: Win-55$/);
   await activate(browser, theme);
   await themeIs(browser, 'win-55');
-  await control(browser, 'button', /theme.*win-55/i);
+  await control(browser, 'button', /^Theme: Win-55$/);
 });
 
 test('Pocket exposes command buttons and tab selection by touch and accessible activation in both orientations', async (t) => {
@@ -153,7 +153,7 @@ test('Pocket exposes command buttons and tab selection by touch and accessible a
 
     const catalog = await control(browser, 'tab', /^ppmc$/i, false);
     await control(browser, 'tab', /^note$/i, true);
-    await control(browser, 'button', /theme.*default/i);
+    await control(browser, 'button', /^Theme: Win-55$/);
     await activate(browser, catalog);
     await pathIs(browser, '');
     await control(browser, 'tab', /^ppmc$/i, true);
@@ -305,17 +305,21 @@ test('Desktop video Full exposes playback controls in the keyboard focus order',
 
   await browser.open('/?open=video/teaser.webm', 1121, 721, 2);
   await pressEnter(browser, await control(browser, 'button', /^stop$/i));
-  await control(browser, 'button', /^play$/i);
+  const playName = /^play\/pause$/i;
+  await control(browser, 'button', playName);
   await pressEnter(browser, await control(browser, 'button', /^fullscreen(?: video)?$/i));
   await until(() => browser.evaluate(() => Boolean(document.fullscreenElement)),
     'The keyboard command did not enter native fullscreen');
-  await control(browser, 'button', /exit fullscreen/i);
+  await control(browser, 'button', /^Fullscreen$/);
 
   const play = await tabUntil(browser, async () => {
     const focus = await focusedControl(browser);
-    return focus?.role.value === 'button' && /^play$/i.test(focus.name?.value);
+    return focus?.role.value === 'button' && playName.test(focus.name?.value);
   }, 12);
-  assert.ok(play, 'Tab can focus the Play button while the video is fullscreen');
+  assert.ok(play, 'Tab can focus the Play/Pause button while the video is fullscreen');
   await nativeKey(browser, 'Enter', 13, { text: '\r' });
-  await control(browser, 'button', /^pause$/i);
+  await until(async () => {
+    const node = await control(browser, 'button', playName);
+    return node.properties?.some(({ name, value }) => name === 'pressed' && value.value === 'true');
+  }, 'Enter did not set Play/Pause to pressed');
 });

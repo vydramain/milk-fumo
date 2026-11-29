@@ -154,6 +154,7 @@ export class AppPane {
   get address() { return this.#session.address; }
   get status() { return this.#session.snapshot().status; }
   get error() { return this.#session.snapshot().error; }
+  get fullscreenActive() { return this.ownsFrame(document.fullscreenElement); }
 
   ownsFrame(frame) { return this.#session.ownsFrame(frame); }
   message(event) { this.#session.message(event); }
@@ -177,7 +178,7 @@ export class AppPane {
     return [
       { ...K.close, codes: ['KeyQ'], click: () => this.#session.close() },
       { ...K.restart, codes: ['Digit0'], click: () => this.restart() },
-      { ...K.full, codes: ['KeyF'], click: () => this.fullscreen() },
+      { ...K.full, pressed: this.fullscreenActive, codes: ['KeyF'], click: () => this.fullscreen() },
     ];
   }
 

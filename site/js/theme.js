@@ -67,6 +67,7 @@ export const WIN55 = {
 
 // Component colors, metrics and drawing styles shared by Desktop and Pocket.
 const DEFAULT_STYLE = {
+  themeTogglePressed: false,
   font: 'bitmap',
   bevel: { shadow: DEFAULT.lo },
   title: {
@@ -103,6 +104,7 @@ const DEFAULT_STYLE = {
 };
 
 const WIN55_STYLE = {
+  themeTogglePressed: true,
   font: 'proportional',
   bevel: { shadow: WIN55.blue, inner: { raised: WIN55.lo, sunken: WIN55.text } },
   title: {
