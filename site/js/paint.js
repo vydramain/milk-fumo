@@ -230,7 +230,7 @@ export class Paint {
           let inkRight = left + dx + (c + (bold ? 1 : 0)) * horizontal;
           if (font.bitmap) {
             if (slotRight <= slotLeft) continue;
-            // At 1× a narrow run can round to zero. Keep one pixel inside its advance.
+            // At 1x a narrow run can round to zero. Keep one pixel inside its advance.
             const first = Math.max(slotLeft, Math.min(slotRight - 1, Math.round(inkLeft * d)));
             const last = Math.max(first + 1, Math.min(slotRight, Math.round(inkRight * d)));
             inkLeft = first / d;

@@ -366,21 +366,23 @@ const DEMOS = {
     }
   }) },
   'type-rv': { w: 336, h: 30 + Math.ceil(RV_CODES.length / PER_ROW) * 12 + 70, make: drawing((p) => {
-    label(p, 6, 6, `rv_font 5x7 in an 8x8 cell, advance 6 · ${RV_CODES.length} glyphs`, C.bright);
+    label(p, 6, 6, `rv_font 5x7 in an 8x8 cell, advance 6 | ${RV_CODES.length} glyphs`, C.bright);
     RV_CODES.forEach((code, i) => p.text(RV, 6 + (i % PER_ROW) * 10, 22 + Math.floor(i / PER_ROW) * 12, String.fromCodePoint(code), C.text));
     let y = 26 + Math.ceil(RV_CODES.length / PER_ROW) * 12;
     p.text(RV, 6, y, 'Regular', C.text);
     p.text(RV, 60, y, 'Bold', C.bright, 1, true);
     p.text(RV, 100, y, 'Italic', C.text, 1, false, true);
-    p.text(RV, 150, y, 'Rules: a·b│c─d—e', C.text);
+    p.text(RV, 150, y, 'Rules:', C.text);
+    const rules = '\u00b7\u2502\u2500\u2014';
+    [...rules].forEach((glyph, i) => p.text(RV, 198 + i * 12, y, glyph, C.text));
     y += 14;
     p.text(RV, 6, y, 'Heading 2x', C.bright, 2);
     y += 22;
-    p.text(RV, 6, y, 'No glyph: “quotes” → × …  (drawn as their ASCII forms)', C.dim);
+    p.text(RV, 6, y, 'ASCII fallbacks: "quotes", >, x, .', C.dim);
   }) },
   'type-vga': { w: 6 + PER_ROW * 10 + 6, h: 30 + Math.ceil(VGA_CODES.length / PER_ROW) * 18 + 50, make: drawing((p, hits, W, H) => {
     p.fill(0, 0, W, H, C.cb);
-    label(p, 6, 6, `PxPlus IBM VGA 9x16 · ${VGA_CODES.length} glyphs, drawn 9 px apart here`, C.ct);
+    label(p, 6, 6, `PxPlus IBM VGA 9x16 | ${VGA_CODES.length} glyphs, drawn 9 px apart here`, C.ct);
     VGA_CODES.forEach((code, i) => p.text(VGA, 6 + (i % PER_ROW) * 10, 20 + Math.floor(i / PER_ROW) * 18, String.fromCodePoint(code), C.ct));
     const y = 26 + Math.ceil(VGA_CODES.length / PER_ROW) * 18;
     p.text(VGA, 6, y, '00:42', C.green, 2);
@@ -491,12 +493,12 @@ const DEMOS = {
     }
   }) },
   footbars: { w: 600, h: 70, make: drawing((p, hits, W) => {
-    footBar(p, { x: 6, y: 6, w: W - 12, h: 14 }, 'testcard-1280.png · PNG · 93K · 3 of 3', { state: 'load', share: 0.4 }, false);
+    footBar(p, { x: 6, y: 6, w: W - 12, h: 14 }, 'testcard-1280.png | PNG | 93K | 3 of 3', { state: 'load', share: 0.4 }, false);
     footBar(p, { x: 6, y: 26, w: W - 12, h: 14 }, 'index.html', { state: 'done', share: 1 }, true);
     footBar(p, { x: 6, y: 46, w: W - 12, h: 14 }, 'without a download, the keys with the tile', null, false);
   }) },
   'screen-small': { w: 400, h: 110, make: drawing((p, hits, W, H) => {
-    messageScreen(p, { w: W, h: H }, T.tooSmallTitle, [`${T.tooSmallNeeds} ${M.SCREEN_MIN.w}×${M.SCREEN_MIN.h}`, `${T.tooSmallNow} 800×600`, T.tooSmallHint]);
+    messageScreen(p, { w: W, h: H }, T.tooSmallTitle, [`${T.tooSmallNeeds} ${M.SCREEN_MIN.w}x${M.SCREEN_MIN.h}`, `${T.tooSmallNow} 800x600`, T.tooSmallHint]);
   }) },
 
   // The error screen, a stage per code and per link line: Enter sinks the cell while the stage is focused, a click only redraws.

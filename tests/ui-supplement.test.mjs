@@ -136,7 +136,7 @@ async function catalog(browser, records, theme) {
   const parent = await waitApp(browser, ({ labels }) => labels.includes('/music/') && labels.includes('done'),
     'Catalog Back did not reopen the parent folder');
   assert.equal(parent.path, 'music');
-  assert.ok(parent.labels.some((label) => label.startsWith('ambient · ')), 'Back reselects the folder it left');
+  assert.ok(parent.labels.some((label) => label.startsWith('ambient | ')), 'Back reselects the folder it left');
   await save(browser, records, theme + '-pocket-catalog-minimum-back', parent, 'Parent folder after Back');
 }
 

@@ -69,7 +69,7 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <div class="scroll"><div class="stage" data-demo="palette"></div></div>
 
 <h3>Type</h3>
-<p>Default text is drawn from bitmap tables; Win-55 uses Canvas 2D. <code>rv_font</code> is the interface and note text; PxPlus IBM VGA is used in navy wells. Bold widens each run by one font pixel, italic shifts its upper half one pixel right. At 1.5×, a bitmap font pixel spans one or two device pixels. See <code>font.js</code>, <code>font_data.js</code> and <code>Paint.text</code>.</p>
+<p>Default text is drawn from bitmap tables; Win-55 uses Canvas 2D. <code>rv_font</code> is the interface and note text; PxPlus IBM VGA is used in navy wells. Bold widens each run by one font pixel, italic shifts its upper half one pixel right. At 1.5x, a bitmap font pixel spans one or two device pixels. See <code>font.js</code>, <code>font_data.js</code> and <code>Paint.text</code>.</p>
 <div class="scroll"><div class="stage" data-demo="type-rv"></div></div>
 <div class="scroll"><div class="stage" data-demo="type-vga"></div></div>
 
@@ -112,7 +112,7 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <div class="scroll"><div class="stage" data-demo="scrollbars"></div></div>
 
 <h3>Load bar</h3>
-<p>A 37 x 11 sunken well with a dithered brass fill of <code>floor(share × 35)</code> px. The word is bright over the empty part and dark over the fill. <code>done</code> is full, <code>errr</code> empty.</p>
+<p>A 37 x 11 sunken well with a dithered brass fill of <code>floor(share * 35)</code> px. The word is bright over the empty part and dark over the fill. <code>done</code> is full, <code>errr</code> empty.</p>
 <div class="scroll"><div class="stage" data-demo="loadbars"></div></div>
 
 <h3>Key bar</h3>
@@ -237,7 +237,7 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
   <tr><td>Position</td><td>each <code>timeupdate</code> of a playing track</td><td><code>Player.transport</code></td><td><a href="#tiles">Player</a></td></tr>
   <tr><td>Video frames</td><td>every animation frame while a video plays</td><td><code>Player.animated</code></td><td><a href="#tiles">Video</a></td></tr>
   <tr><td>Fullscreen panel and cursor</td><td>shown on a pointer move or a player key, hidden 3 s later; kept while the pointer is over it</td><td><code>Workspace.showPanel</code></td><td><a href="#tiles">Video</a></td></tr>
-  <tr><td>Tutorial marks</td><td>✓ beside an action once it is done, › beside the next one</td><td><code>Workspace.progressOf</code>, <code>markdown.js</code></td><td><a href="#environment">Environment</a></td></tr>
+  <tr><td>Tutorial marks</td><td>A check mark beside a completed action and an arrow beside the next one</td><td><code>Workspace.progressOf</code>, <code>markdown.js</code></td><td><a href="#environment">Environment</a></td></tr>
 </table>
 <p class="cap">A load bar on a loop: 2 s from empty to full, then 1 s of <code>done</code>. It is drawn with the state the downloads give it.</p>
 <div class="scroll"><div class="stage" data-demo="loadbar-motion"></div></div>

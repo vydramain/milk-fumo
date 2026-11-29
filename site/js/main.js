@@ -87,7 +87,7 @@ function draw() {
   // The fullscreen video is drawn at the window's size, so its panel is always on screen.
   fitCanvas(small || ws.fullVideo ? { w: Math.round(innerWidth * d), h: Math.round(innerHeight * d) } : canvasSize(), d);
   const size = { w: canvas.width, h: canvas.height };
-  if (small) messageScreen(new Paint(ctx, 1), size, T.tooSmallTitle, [`${T.tooSmallNeeds} ${SCREEN_MIN.w}×${SCREEN_MIN.h}`, `${T.tooSmallNow} ${screen.width}×${screen.height}`, T.tooSmallHint]);
+  if (small) messageScreen(new Paint(ctx, 1), size, T.tooSmallTitle, [`${T.tooSmallNeeds} ${SCREEN_MIN.w}x${SCREEN_MIN.h}`, `${T.tooSmallNow} ${screen.width}x${screen.height}`, T.tooSmallHint]);
   else {
     const p = new Paint(ctx, view.ui);
     ws.render(p, Math.floor(size.w / view.ui), Math.floor(size.h / view.ui));

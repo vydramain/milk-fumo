@@ -132,8 +132,8 @@ export class ImageView {
 
     const { entry, size, image, index, count, progress } = this.state;
     const type = entry.name.includes('.') ? entry.name.split('.').pop().toUpperCase() : '';
-    const line = [entry.name, type, image ? `${image.naturalWidth}×${image.naturalHeight}` : '',
-      size ? formatSize(size) : '', `${index + 1} of ${count}`].filter(Boolean).join(' · ');
+    const line = [entry.name, type, image ? `${image.naturalWidth}x${image.naturalHeight}` : '',
+      size ? formatSize(size) : '', `${index + 1} of ${count}`].filter(Boolean).join(' | ');
     footBar(p, foot, line, progress, false);
   }
 

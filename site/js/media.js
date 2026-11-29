@@ -399,7 +399,7 @@ export class Player {
     this.playlist(p, hits, { x: r.x, y: end + 6, w: r.w, h: Math.max(0, bottom - (end + 6)) });
   }
 
-  // A row: its number, `Artist — Title` once its download is under way, its load bar, its length.
+  // A row: its number, `Artist - Title` once its download is under way, its load bar, its length.
   playlist(p, hits, r) {
     const { wellBorder, currentRow, currentInk, fullWidthHighlight } = style.media;
     const font = uiFont();
@@ -475,10 +475,10 @@ const folderName = (dir) => (dir ? dir.split('/').pop() : '/');
 // wrapped by words; otherwise cut.
 function metaLines(kind, state, name, font, tw, phone, compact = false) {
   const { dir, index, count, duration, videoWidth, videoHeight } = state;
-  const size = videoWidth ? `${videoWidth}×${videoHeight}` : '—';
-  const a = `${name.split('.').pop().toUpperCase()} · ${timeText(duration)}`;
-  const b = `${folderName(dir)} · ${index + 1} of ${count}${kind === 'video' ? ` · ${size}` : ''}`;
-  const whole = `${a} · ${b}`;
+  const size = videoWidth ? `${videoWidth}x${videoHeight}` : '-';
+  const a = `${name.split('.').pop().toUpperCase()} | ${timeText(duration)}`;
+  const b = `${folderName(dir)} | ${index + 1} of ${count}${kind === 'video' ? ` | ${size}` : ''}`;
+  const whole = `${a} | ${b}`;
   if (compact) return [fitText(font, whole, tw)];
   if (textWidth(font, whole) <= tw) return [whole];
   return [a, b].flatMap((s) => (phone ? wrapText(font, s, tw) : [fitText(font, s, tw)]));
@@ -504,7 +504,7 @@ function nowWell(p, kind, state, { entry, tags, load }, r, { phone = false, bar 
     const showMeta = 2 * lineH + 4 <= maxHeight;
     const compactHeight = (showMeta ? 2 : 1) * lineH + 4;
     const y = r.y + 2 + lineTop;
-    const name = head.art ? head.name + ' · ' + head.art : head.name;
+    const name = head.art ? head.name + ' | ' + head.art : head.name;
     wellFrame(p, { ...r, h: compactHeight }, C.cb);
     p.text(font, tx, y, fitText(font, name, tw), C.ct);
     if (showMeta) p.text(font, tx, y + lineH, metaLines(kind, state, entry.name, font, tw, false, true)[0], C.cs);
@@ -518,15 +518,15 @@ function nowWell(p, kind, state, { entry, tags, load }, r, { phone = false, bar 
   return h;
 }
 
-// The header: with tags, the title large and "Artist — Album (Year)" under it, missing parts left out; without tags,
+// The header: with tags, the title large and "Artist - Album (Year)" under it, missing parts left out; without tags,
 // the file name without its extension large and no second line.
 export function headerOf(fileName, tags) {
   const t = tags || {};
-  const art = ([t.artist, t.album].filter(Boolean).join(' — ') + (t.year ? ' (' + t.year + ')' : '')).trim();
+  const art = ([t.artist, t.album].filter(Boolean).join(' - ') + (t.year ? ' (' + t.year + ')' : '')).trim();
   return { name: t.title || fileName.replace(/\.[^.]+$/, ''), art };
 }
 
-// A playlist row: "Artist — Title", the title alone without an artist, the file name without tags.
+// A playlist row: "Artist - Title", the title alone without an artist, the file name without tags.
 export function rowOf(fileName, tags) {
-  return tags && tags.title ? (tags.artist ? tags.artist + ' — ' : '') + tags.title : fileName;
+  return tags && tags.title ? (tags.artist ? tags.artist + ' - ' : '') + tags.title : fileName;
 }

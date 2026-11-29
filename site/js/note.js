@@ -116,7 +116,7 @@ export class NoteBody {
     const foot = { x: r.x, y: bar.y - 4 - BAR_H, w: r.w, h: BAR_H };
     const { size, progress } = this.state;
     const name = this.address.split('/').pop();
-    footBar(p, foot, [name, T.noteType, size ? formatSize(size) : ''].filter(Boolean).join(' · '), progress, false);
+    footBar(p, foot, [name, T.noteType, size ? formatSize(size) : ''].filter(Boolean).join(' | '), progress, false);
     this.page = 0;
     this.maxTop = null;
     this.#drawContent(p, { ...r, h: Math.max(0, foot.y - 4 - r.y) }, hits);

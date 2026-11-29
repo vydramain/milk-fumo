@@ -468,9 +468,9 @@ export class Pocket {
     if (this.stub) return `${this.stub.code} ${ERRORS[this.stub.code].name}`;
     if (this.loading) return T.tile.File;
     const a = this.active;
-    if (a === 'Note') return T.tile.Note + ' · ' + this.note.address.split('/').pop();
-    if (a === 'Image' && this.image) return T.tile.Image + ' · ' + this.image.entry.name;
-    if (a === 'App' && this.app) return T.tile.App + ' · ' + this.app.name;
+    if (a === 'Note') return T.tile.Note + ' | ' + this.note.address.split('/').pop();
+    if (a === 'Image' && this.image) return T.tile.Image + ' | ' + this.image.entry.name;
+    if (a === 'App' && this.app) return T.tile.App + ' | ' + this.app.name;
     if (a === 'pmc') return P.ppmc;
     return T.tile[a] || a;
   }
@@ -670,8 +670,8 @@ export class Pocket {
     box(p, status, false, C.inset, style.fieldBorder);
     const e = all[pm.cursor];
     const files = (pm.entries || []).filter((x) => !x.dir).length;
-    const info = e ? e.name + (e.dir || e.up ? '' : ' · ' + formatSize(e.size)) : '';
-    statusContents(p, status, [info, files + ' files'].filter(Boolean).join(' · '), pm);
+    const info = e ? e.name + (e.dir || e.up ? '' : ' | ' + formatSize(e.size)) : '';
+    statusContents(p, status, [info, files + ' files'].filter(Boolean).join(' | '), pm);
   }
 
   // The phone's now-playing well and Position slider sit above the playlist or fitted video frame.

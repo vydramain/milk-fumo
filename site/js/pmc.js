@@ -356,7 +356,7 @@ export class PmcPane {
 
     const cur = items[panel.cursor];
     const total = (panel.entries || []).reduce((sum, e) => sum + (e.dir ? 0 : e.size), 0);
-    const info = panel.search ? `Search: ${panel.search}_` : cur ? `${this.describe(cur, panel)} · total ${formatSize(total)}` : '';
+    const info = panel.search ? `Search: ${panel.search}_` : cur ? `${this.describe(cur, panel)} | total ${formatSize(total)}` : '';
     this.statLine(p, stat, info, cur && !cur.up ? cur.date : '', panel);
   }
 
@@ -418,15 +418,15 @@ export class PmcPane {
   describe(item, panel) {
     if (item.up) return T.pmcUpDir;
     if (item.dir) {
-      if (kindOf(item) === 'app') return `${item.name}/ · app`;
+      if (kindOf(item) === 'app') return `${item.name}/ | app`;
       const path = (panel.dir ? panel.dir + '/' : '') + item.name;
       const folder = panel.selectedFolder?.dir === path ? panel.selectedFolder : null;
-      if (folder?.error) return `${item.name}/ · —`;
+      if (folder?.error) return `${item.name}/ | -`;
       const entries = folder?.entries ?? known(path);
-      if (!entries) return `${item.name}/ · …`;
-      return `${item.name}/ · ${entries.length} ${entries.length === 1 ? 'item' : 'items'}`;
+      if (!entries) return `${item.name}/ | ...`;
+      return `${item.name}/ | ${entries.length} ${entries.length === 1 ? 'item' : 'items'}`;
     }
-    return `${item.name} · ${formatBytes(item.size)} bytes`;
+    return `${item.name} | ${formatBytes(item.size)} bytes`;
   }
 
   // The status line under a panel: what the cursor is on and the load bar at the end of that box, and the date in a
@@ -483,7 +483,7 @@ class FolderInfo {
     const rows = [
       ['Path', '/' + dir + (isApp(this.item.name) ? '' : '/')],
       ['Type', 'folder'],
-      ['Items', error ? '—' : entries === null ? '…' : String(entries.length)],
+      ['Items', error ? '-' : entries === null ? '...' : String(entries.length)],
       ['Modified', this.item.date],
     ];
     const font = uiFont();

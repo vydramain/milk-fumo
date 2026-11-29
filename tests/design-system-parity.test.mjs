@@ -68,8 +68,8 @@ for (const theme of themes) {
       const labels = window.stageLabels.get(document.querySelector(selector)) || [];
       if (labels.includes('done') && labels.includes('View: apps')) return labels;
     }, canvas), 'Desktop folder stage did not load its root listing');
-    const status = labels.find((label) => label.startsWith('apps/ · '));
-    assert.match(status, /^apps\/ · — · total /, 'the selected folder status reflects the failed listing');
+    const status = labels.find((label) => label.startsWith('apps/ '));
+    assert.match(status, /^apps\/ \| - \| total /, 'the selected folder status reflects the failed listing');
   });
 
   test(`Pocket stand shows its advertised catalog Back and Full scenes in ${theme}`, async (t) => {
@@ -95,10 +95,12 @@ for (const theme of themes) {
       const stage = document.querySelector('#s-pmc > div:nth-child(4)');
       const labels = window.stageLabels.get(stage.querySelector('canvas')) || [];
       const path = labels.find((label) => label.startsWith('/'));
-      if (path && labels.includes('done') && labels.some((label) => label.startsWith('music · '))) {
-        return { path, caption: stage.querySelector('.cap').textContent };
+      const row = labels.find((label) => label.startsWith('music '));
+      if (path && labels.includes('done') && row) {
+        return { path, row, caption: stage.querySelector('.cap').textContent };
       }
     }), 'Pocket Back stage did not paint the folder path and the row for the folder it left');
     assert.equal(back.path, back.caption.match(/^Back in (\/[^\s:]*):/)?.[1], 'the painted Back destination matches the caption');
+    assert.match(back.row, /^music \| /, 'the selected folder status uses the ASCII field separator');
   });
 }

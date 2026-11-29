@@ -483,7 +483,7 @@ export class Workspace {
       next = SCALES[(SCALES.indexOf(next) + 1) % SCALES.length];
       if (this.fitsScale(next)) break;
       const m = this.minimum();
-      skipped = `${T.scaleNeeds(next)} ${Math.ceil(m.w * next / view.dpr)}×${Math.ceil(m.h * next / view.dpr)}`;
+      skipped = `${T.scaleNeeds(next)} ${Math.ceil(m.w * next / view.dpr)}x${Math.ceil(m.h * next / view.dpr)}`;
     } while (next !== 1);
     view.ui = next;
     this.msg = skipped || `${T.scaleNow} ${next}x`;

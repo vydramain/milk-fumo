@@ -209,7 +209,7 @@ test('Desktop requests the selected folder count before rendering the status lin
 
   assert.deepEqual(calls, requestsBeforeFrame, 'building the status line cannot start a folder request');
   assert.ok(requestsBeforeFrame.includes('/content/catalog-status-ready/child/'));
-  assert.ok(first.some((label) => label.includes('child/ · 1 item')));
+  assert.ok(first.some((label) => label.includes('child/ | 1 item')));
   assert.deepEqual(second, first);
 });
 

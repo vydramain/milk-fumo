@@ -117,8 +117,8 @@ test('theme hierarchy in comparable Desktop and Pocket Canvas frames', { timeout
           well: scene.label('readme.md').background,
           control: control.background,
           controlEdge: scene.color(edge.x, edge.y + Math.floor(edge.h / 2)),
-          status: scene.label(/^.+ · total /),
-          keyboard: scene.label('Keyboard: —'),
+          status: scene.label(/^.+ \| total /),
+          keyboard: scene.label('Keyboard: -'),
           address: scene.label('File address'),
         };
       },
