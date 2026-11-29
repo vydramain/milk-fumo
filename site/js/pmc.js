@@ -3,7 +3,7 @@
 import { START_DIR } from './config.js';
 import { FIELD_TEXT_INSET, PANE_MIN } from './metrics.js';
 import { centeredY, splitRight } from './layout.js';
-import { C, style } from './theme.js';
+import { C, style, catalogMarkerInk } from './theme.js';
 import { uiFont, textWidth, fitText } from './font.js';
 import { FolderState, KIND, kindOf, known, setOf, formatSize, formatBytes, isApp } from './catalog.js';
 import { Player } from './media.js';
@@ -369,11 +369,11 @@ export class PmcPane {
     const selected = cursor && focused;
     const ink = selected ? style.catalog.selectionInk : cursor && active ? style.catalog.idleCursorInk : null;
     if (cursor && active) p.fill(r.x, r.y, r.w, r.h, focused ? C.sel : style.catalog.idleCursor);
-    const kind = item.up ? 'up' : kindOf(item);
+    const kind = kindOf(item);
     const dim = cursor && !active;
     const name = item.dir && !item.up && kind !== 'app' ? item.name + '/' : item.name;
     const size = item.up ? 'UP--DIR' : item.dir ? (kind === 'app' ? 'APP-DIR' : 'SUB-DIR') : formatSize(item.size);
-    p.text(font, r.x + 4, y, KIND[kind].code, ink || C[KIND[kind].color]);
+    p.text(font, r.x + 4, y, KIND[kind].code, catalogMarkerInk(kind, ink, selected));
     p.text(font, r.x + 22, y, fitText(font, name, nameW - 26), ink || (dim ? C.dim : item.dir ? C.bright : C.text));
     p.text(font, r.x + nameW + COL_SIZE - 4 - textWidth(font, size), y, size, ink || (item.dir ? C.dim : C.text));
     const date = item.date || '';

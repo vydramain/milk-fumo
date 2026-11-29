@@ -1,7 +1,7 @@
 // The design system: every drawing component of the site on its own canvas, drawn by the site's own modules.
 // Nothing here draws a component itself. This file only gives each component a canvas, the pointer and the keys,
 // a network it can slow down, and fixtures in place of the published content.
-import { C, theme, setTheme } from '../../site/js/theme.js';
+import { C, style, theme, setTheme, catalogMarkerInk } from '../../site/js/theme.js';
 import * as M from '../../site/js/metrics.js';
 import { Paint } from '../../site/js/paint.js';
 import { RV, VGA, win55FontReady } from '../../site/js/font.js';
@@ -382,9 +382,10 @@ const DEMOS = {
     p.fill(0, 0, W, H, C.inset);
     Object.entries(KIND).forEach(([kind, k], i) => {
       const x = 6 + i * 68;
-      p.text(RV, x, 6, k.code, C[k.color]);
+      const ink = catalogMarkerInk(kind);
+      p.text(RV, x, 6, k.code, ink);
       label(p, x + 16, 6, kind, C.text);
-      label(p, x, 17, 'C.' + k.color);
+      label(p, x, 17, style.catalog.markerInk ? ink : 'C.' + k.color);
     });
   }) },
   // The same bar at the three UI scales; 1.5x drops or doubles font pixels.

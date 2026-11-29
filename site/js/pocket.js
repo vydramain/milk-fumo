@@ -1,7 +1,7 @@
 // The pocket version: the site on a touch-first device (DESIGN.md, Pocket version). One tile fills the screen, as one
 // program on a Pocket PC; the open tiles are slanted tabs at the bottom; Back closes the current tile.
 // Pocket shares the tile bodies and adds its title bar, touch controls, message line and tab strip.
-import { C, style, theme } from './theme.js';
+import { C, style, theme, catalogMarkerInk } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText, wrapText } from './font.js';
 import {
   Hits, box, button, wellFrame, keyBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab, tabWidth,
@@ -624,13 +624,13 @@ export class Pocket {
     const view = this.catalogPageSize(r);
     const top = catalogTop(pm.top, all.length, view);
     for (let i = 0; i < view && top + i < all.length; i++) {
-      const n = top + i, e = all[n], kd = KIND[kindOf(e)];
+      const n = top + i, e = all[n], kind = kindOf(e);
       const row = { x: well.x, y: well.y + headH + i * rowH, w: well.w, h: rowH };
       const cur = n === pm.cursor;
       const ink = cur ? style.catalog.selectionInk : null;
       const y = row.y + rowTop;
       if (cur) p.fill(row.x, row.y, row.w, row.h, C.sel);
-      p.text(font, row.x + 4, y, kd.code, ink || C[kd.color]);
+      p.text(font, row.x + 4, y, KIND[kind].code, catalogMarkerInk(kind, ink, cur));
       p.text(font, row.x + 20, y, fitText(font, e.name + (e.dir && !e.up && !isApp(e.name) ? '/' : ''), sizeX - row.x - 24), ink || C.text);
       const size = e.up ? 'UP--DIR' : e.dir ? 'SUB-DIR' : formatSize(e.size);
       p.text(font, sizeX, y, style.catalog.trimColumn ? fitText(font, size, 6 * 7) : size, ink || (e.dir || e.up ? C.dim : C.text));

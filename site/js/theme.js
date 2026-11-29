@@ -1,4 +1,5 @@
 import { TITLE_LABEL_PAD } from './metrics.js';
+import { KIND } from './catalog.js';
 
 export let theme = 'default';
 
@@ -125,6 +126,17 @@ const WIN55_STYLE = {
   },
   catalog: {
     selectionInk: WIN55.hi, idleCursor: WIN55.cur, idleCursorInk: WIN55.text, trimColumn: true,
+    markerInk: {
+      // The darker inks work on both the white field and the gray idle cursor.
+      regular: {
+        up: '#444444', folder: WIN55.sel, app: '#773800', audio: '#005555',
+        image: WIN55.green, video: '#800080', note: WIN55.text, other: '#484800',
+      },
+      selected: {
+        up: WIN55.cur, folder: '#8888FF', app: '#FFB36B', audio: '#55FFFF',
+        image: '#55FF55', video: '#FF66FF', note: WIN55.hi, other: WIN55.yellow,
+      },
+    },
     viewButton: 'standard', launcher: 'button', statusFill: WIN55.inset, statusBorder: 2, statusInk: WIN55.dim,
   },
   keyboard: { ink: WIN55.cov, appInk: WIN55.sel },
@@ -135,3 +147,8 @@ const THEMES = { default: [DEFAULT, DEFAULT_STYLE], 'win-55': [WIN55, WIN55_STYL
 
 export let C = DEFAULT;
 export let style = DEFAULT_STYLE;
+
+export function catalogMarkerInk(kind, rowInk = null, selected = false) {
+  const palette = style.catalog.markerInk;
+  return palette ? palette[selected ? 'selected' : 'regular'][kind] : rowInk || C[KIND[kind].color];
+}
