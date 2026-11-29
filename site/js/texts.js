@@ -127,7 +127,7 @@ export const IMAGE_KEYS = {
   next: { key: 'Right/N', label: 'Next' },
 };
 export const NOTE_KEYS = {
-  scroll: { key: 'U/D', label: 'Scroll' },
+  scroll: { key: '^ v', label: 'Scroll' },
   edge: { key: 'Home/End', label: 'Top/Bottom' },
 };
 
