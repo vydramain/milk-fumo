@@ -97,7 +97,7 @@ async function measureFontLoad(outcome) {
   const [noteId, catalogId] = workspace.panes.keys();
   const desktopVideo = new Player(workspace, 'video', 'video', [{ name: 'Test clip.webm' }], 0);
   workspace.panes.set('video', { label: 'Test clip', tab: 'Video', body: desktopVideo });
-  workspace.L = newLayout(split('h', leaf([noteId]), leaf([catalogId, 'video'])));
+  workspace.L = newLayout(split('h', leaf([noteId]), split('v', leaf([catalogId]), leaf(['video']))));
   const pocket = new Pocket(() => {}, { toggleTheme() {} });
   for (const tab of ['pmc', 'Video', 'App']) pocket.open(tab);
   const pocketVideo = pocket.players.video = new Player(pocket, 'video', 'video', [{ name: 'Test clip.webm' }], 0);

@@ -96,7 +96,7 @@ async function activate(browser, node) {
   assert.equal(exceptionDetails, undefined, 'The control exposed by the accessibility tree can be activated');
 }
 
-test('Desktop exposes named buttons and selected tabs while mouse, shortcuts and iframe focus still work', async (t) => {
+test('Desktop exposes named buttons while mouse, tile focus shortcuts and iframe focus still work', async (t) => {
   const browser = await openAppBrowser(t);
   if (!browser) return;
 
@@ -128,16 +128,10 @@ test('Desktop exposes named buttons and selected tabs while mouse, shortcuts and
   await themeIs(browser, 'win-55');
   await key(browser, 'F2', 'F2', 8);
   await themeIs(browser, 'default');
-  await key(browser, 'KeyW', 'W', 8);
-  await click(browser, await canvasPoint(browser, 'note'));
+  await key(browser, 'ArrowLeft', 'ArrowLeft', 8);
   await pathIs(browser, 'readme.md');
-
-  const pmc = await control(browser, 'tab', /^pmc$/i, false);
-  await control(browser, 'tab', /^note$/i, true);
-  await activate(browser, pmc);
+  await key(browser, 'ArrowRight', 'ArrowRight', 8);
   await pathIs(browser, '');
-  await control(browser, 'tab', /^pmc$/i, true);
-  await control(browser, 'tab', /^note$/i, false);
   await control(browser, 'button', /maximize|full\s*screen/i);
   const theme = await control(browser, 'button', /theme.*default/i);
   await activate(browser, theme);
@@ -145,29 +139,31 @@ test('Desktop exposes named buttons and selected tabs while mouse, shortcuts and
   await control(browser, 'button', /theme.*win-55/i);
 });
 
-test('Pocket exposes command buttons and tab selection and accessible activation matches a touch', async (t) => {
+test('Pocket exposes command buttons and tab selection by touch and accessible activation in both orientations', async (t) => {
   const browser = await openAppBrowser(t);
   if (!browser) return;
 
-  await browser.open('/', 393, 852, 3, true);
-  await pathIs(browser, 'readme.md');
-  await tap(browser, await canvasPoint(browser, 'ppmc'));
-  await pathIs(browser, '');
-  await tap(browser, await canvasPoint(browser, 'note'));
-  await pathIs(browser, 'readme.md');
+  for (const [width, height] of [[393, 852], [852, 393]]) {
+    await browser.open('/', width, height, 3, true);
+    await pathIs(browser, 'readme.md');
+    await tap(browser, await canvasPoint(browser, 'ppmc'));
+    await pathIs(browser, '');
+    await tap(browser, await canvasPoint(browser, 'note'));
+    await pathIs(browser, 'readme.md');
 
-  const catalog = await control(browser, 'tab', /^ppmc$/i, false);
-  await control(browser, 'tab', /^note$/i, true);
-  await control(browser, 'button', /theme.*default/i);
-  await activate(browser, catalog);
-  await pathIs(browser, '');
-  await control(browser, 'tab', /^ppmc$/i, true);
-  await control(browser, 'tab', /^note$/i, false);
-  await control(browser, 'button', /\bopen\b/i);
-  const back = await control(browser, 'button', /\bback\b/i);
-  await activate(browser, back);
-  await pathIs(browser, 'readme.md');
-  await control(browser, 'tab', /^note$/i, true);
+    const catalog = await control(browser, 'tab', /^ppmc$/i, false);
+    await control(browser, 'tab', /^note$/i, true);
+    await control(browser, 'button', /theme.*default/i);
+    await activate(browser, catalog);
+    await pathIs(browser, '');
+    await control(browser, 'tab', /^ppmc$/i, true);
+    await control(browser, 'tab', /^note$/i, false);
+    await control(browser, 'button', /\bopen\b/i);
+    const back = await control(browser, 'button', /\bback\b/i);
+    await activate(browser, back);
+    await pathIs(browser, 'readme.md');
+    await control(browser, 'tab', /^note$/i, true);
+  }
 });
 
 async function nativeKey(browser, key, windowsVirtualKeyCode, { text, modifiers } = {}) {

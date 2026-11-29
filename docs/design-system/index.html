@@ -147,19 +147,16 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <h2 id="workspace">Workspace</h2>
 <p><code>workspace.js</code> on a layout tree from <code>layout.js</code>. These stages are real workspaces: click to focus, drag a title bar or a border, press X or M.</p>
 
-<h3>Tiles, title bars and tabs</h3>
-<p>A raised frame, the brass ring around the focused tile, the dithered title bar with X on the left and M on the right, the title cut to the bar. Tabs are slanted folder tabs at the bottom; the front one is brass.</p>
+<h3>Tiles and title bars</h3>
+<p>Each tile has a raised frame and a dithered title bar with X on the left and M on the right. A brass ring surrounds the focused tile. Long titles are clipped to fit the bar.</p>
 <div class="scroll"><div class="stage" data-demo="tiles"></div></div>
 
 <h3>Maximized</h3>
 <div class="scroll"><div class="stage" data-demo="maximized"></div></div>
 
 <h3>Drop preview</h3>
-<p>While a title bar is dragged, the place it would land is dithered brass: half of a tile near its edge, the whole tile in its middle or on its tabs.</p>
-<div class="row">
-  <div class="scroll"><div class="stage" data-demo="drop-edge"></div></div>
-  <div class="scroll"><div class="stage" data-demo="drop-stack"></div></div>
-</div>
+<p>Drag a title bar near the edge of another tile to preview the new position. Dithered brass marks the half of the target tile next to that edge.</p>
+<div class="scroll"><div class="stage" data-demo="drop-edge"></div></div>
 
 <h3>Message line and environment bar</h3>
 <p>Always at the bottom. Every cell is a button. A cell sinks while Shift and its key are held, with Ctrl only for Move. Resize and Move stay sunk while their mode is on. The four bars: a message; Shift+R held; Ctrl+Shift+Left held; the resize mode.</p>

@@ -177,10 +177,10 @@ function syncControls(hits) {
   }
   orderChildren(controls, [...lists, ...standalone]);
   if (hadFocus && document.activeElement !== focused) {
-    const activeTab = controlNodes.get('tab:' + (ws?.focus ?? pocket?.active))?.element;
+    const activeControl = controlNodes.get(ws ? ws.focus + ':maximize' : 'tab:' + pocket.active)?.element;
     const fallback = controlNodes.get(fallbackId)?.element;
     const next = controls.contains(focused) ? focused
-      : fallback ?? activeTab ?? lists[0]?.querySelector('[aria-selected="true"]') ?? standalone[0];
+      : fallback ?? activeControl ?? lists[0]?.querySelector('[aria-selected="true"]') ?? standalone[0];
     next?.focus({ preventScroll: true });
   }
 }

@@ -203,9 +203,9 @@ function tileBody(make, { focused = true, margin = 4, ws: extra } = {}) {
 class DemoWorkspace extends Workspace { setup() {} }
 
 let tiles = 0;
-function addTile(ws, body, label, tab = label) {
+function addTile(ws, body, label, type = label) {
   const id = 'd' + ++tiles;
-  ws.panes.set(id, { id, body, label, tab });
+  ws.panes.set(id, { id, body, label, type });
   return id;
 }
 
@@ -503,13 +503,14 @@ const DEMOS = {
   // The workspace
   tiles: { w: 720, h: 150, make: workspace((ws) => {
     const a = addTile(ws, new Blank('focused'), 'Note');
-    const b1 = addTile(ws, new Blank('a tab behind'), 'Image');
-    const b2 = addTile(ws, new Blank('the front tab'), 'Player');
-    const b3 = addTile(ws, new Blank('a tab behind'), 'Video');
-    const c = addTile(ws, new Blank('the title is cut to the bar'), 'a-very-long-application-name.exe', 'App');
-    ws.L = L.newLayout(L.split('h', L.leaf([a]), L.split('h', L.leaf([b1, b2, b3]), L.leaf([c]))));
-    ws.L.root.ratio = 0.3;
-    ws.setFocus(b2);
+    const b = addTile(ws, new Blank(''), 'Image');
+    const c = addTile(ws, new Blank(''), 'Player');
+    const d = addTile(ws, new Blank(''), 'Video');
+    const e = addTile(ws, new Blank('the title is cut to the bar'), 'a-very-long-application-name.exe', 'App');
+    const left = L.split('h', L.leaf([b]), L.leaf([c]));
+    const right = L.split('h', L.leaf([d]), L.leaf([e]));
+    ws.L = L.newLayout(L.split('h', L.leaf([a]), L.split('h', left, right)));
+    ws.L.root.ratio = 0.2;
     ws.setFocus(a);
   }, { tilesOnly: true }) },
   maximized: { w: 360, h: 110, make: workspace((ws) => {
@@ -520,7 +521,6 @@ const DEMOS = {
     ws.L.max = a;
   }, { tilesOnly: true, fixed: true }) },
   'drop-edge': { w: 360, h: 120, make: dropAt(0.95, 0.5) },
-  'drop-stack': { w: 360, h: 120, make: dropAt(0.75, 0.97) },
   'bars-message': { w: 960, h: 42, make: workspace((ws) => { ws.msg = T.minWidth('pmc', 540); }, { bars: true, fixed: true }) },
   'bars-shift': { w: 960, h: 42, make: workspace((ws) => { ws.held = new Set(['ShiftLeft', 'KeyR']); }, { bars: true, fixed: true }) },
   'bars-move': { w: 960, h: 42, make: workspace((ws) => { ws.held = new Set(['ShiftLeft', 'ControlLeft', 'ArrowLeft']); ws.msg = T.moveHint; }, { bars: true, fixed: true }) },

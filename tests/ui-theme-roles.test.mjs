@@ -90,10 +90,9 @@ test('theme hierarchy in comparable Desktop and Pocket Canvas frames', { timeout
         const sample = () => {
           const frame = new Frame(960, 540);
           workspace.render(frame, 960, 540);
-          return workspace.tiles.map(({ id, r }) => ({
+          return workspace.tiles.map(({ r }) => ({
             title: frame.signature(titleRect(r)),
             rim: frame.color(r.x + Math.floor(r.w / 2), r.y - 1),
-            tab: frame.label(id === 'left' ? 'Left' : 'Right').background,
           }));
         };
         const before = sample();
@@ -191,15 +190,13 @@ test('theme hierarchy in comparable Desktop and Pocket Canvas frames', { timeout
     };
   });
 
-  await t.test('Win-55 focus follows the Desktop pointer independently of the selected tabs', async () => {
+  await t.test('Win-55 tile focus follows the Desktop pointer', async () => {
     const { before: [left, right], after: [nextLeft, nextRight] } =
       await browser.evaluate(() => window.themeRoleScenes.desktopFocus());
     const changedTitle = left.title !== nextLeft.title && right.title !== nextRight.title;
     const movedRim = left.rim !== nextLeft.rim && right.rim !== nextRight.rim
       && left.rim === nextRight.rim && right.rim === nextLeft.rim;
     assert.ok(changedTitle || movedRim, 'the visual focus indicator follows the focused tile');
-    assert.ok(changedTitle || (right.rim !== right.tab && nextLeft.rim !== nextLeft.tab),
-      'Win-55 distinguishes window focus from a selected tab in the same frame');
   });
 
   await t.test('Default retains its hint palette and Win-55 separates fields, controls and secondary status', async () => {

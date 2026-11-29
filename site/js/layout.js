@@ -1,13 +1,13 @@
 // The tile layout: a tree, with no DOM. A split node divides its rectangle between a and b:
-// axis 'h' puts a left of b, axis 'v' puts a above b. A leaf holds tabs (pane ids), one of them active.
+// axis 'h' puts a left of b, axis 'v' puts a above b. A leaf holds one pane id.
 // Tiles never overlap. The minimum sizes come from the panes through minOf(paneId) -> {w, h}.
 import {
   CHROME, CONTROL_GAP, DESKTOP_BARS_H, EDGE_SHARE, ENV_H, MSG_H, PAD,
   SPLITTER, TABS_H, TILE_INSET, TILE_TOP, TITLE_H,
 } from './metrics.js';
 
-export function leaf(tabs) {
-  return { tabs, active: 0 };
+export function leaf([id]) {
+  return { id };
 }
 
 export function split(axis, a, b) {
@@ -20,7 +20,7 @@ export function newLayout(root) {
 
 function parentOf(node, target, parent = null) {
   if (node === target) return parent;
-  if (node.tabs) return undefined;
+  if (node.id !== undefined) return undefined;
   return parentOf(node.a, target, node) ?? parentOf(node.b, target, node);
 }
 
@@ -34,8 +34,9 @@ function replaceNode(L, old, neu) {
 // The path from the root to the leaf that holds the pane, or null.
 export function pathToPane(root, id) {
   const walk = (n, path) => {
+    if (!n) return null;
     path.push(n);
-    if (n.tabs ? n.tabs.includes(id) : walk(n.a, path) || walk(n.b, path)) return path;
+    if (n.id !== undefined ? n.id === id : walk(n.a, path) || walk(n.b, path)) return path;
     path.pop();
     return null;
   };
@@ -49,13 +50,13 @@ export function leafOf(root, id) {
 
 export function leavesOf(node, out = []) {
   if (!node) return out;
-  if (node.tabs) out.push(node);
+  if (node.id !== undefined) out.push(node);
   else { leavesOf(node.a, out); leavesOf(node.b, out); }
   return out;
 }
 
 export function paneIds(node) {
-  return leavesOf(node).flatMap((l) => l.tabs);
+  return leavesOf(node).map((l) => l.id);
 }
 
 // Puts `newLeaf` beside `target` (after it, or before it), in a split of the given axis.
@@ -64,48 +65,30 @@ export function addBeside(L, target, axis, newLeaf, after) {
   replaceNode(L, target, node);
 }
 
-// Removes a pane. An empty leaf goes, and its sibling takes the whole space of the parent.
+// Removes the pane's leaf. Its sibling takes the whole space of the parent.
 export function removePane(L, id) {
-  const path = pathToPane(L.root, id);
-  if (!path) return;
-  const target = path[path.length - 1];
-  target.tabs.splice(target.tabs.indexOf(id), 1);
-  target.active = Math.min(target.active, Math.max(0, target.tabs.length - 1));
+  const target = leafOf(L.root, id);
+  if (!target) return;
   if (L.max === id) L.max = null;
-  if (target.tabs.length === 0) removeLeaf(L, target);
-}
-
-function removeLeaf(L, target) {
   if (L.root === target) { L.root = null; return; }
   const p = parentOf(L.root, target);
   replaceNode(L, p, p.a === target ? p.b : p.a);
 }
 
-function addTab(target, id) {
-  target.tabs.push(id);
-  target.active = target.tabs.length - 1;
-}
-
-// Moves a pane onto a target leaf: as a tab, or into a new tile beside the target at a side.
+// Moves a pane into a separate tile beside the target.
 export function movePane(L, id, target, side) {
   const source = leafOf(L.root, id);
-  if (source === target && (side === 'stack' || source.tabs.length === 1)) return false;
+  if (!source || source === target) return false;
   removePane(L, id);
-  if (side === 'stack') { addTab(target, id); return true; }
   const axis = side === 'left' || side === 'right' ? 'h' : 'v';
-  addBeside(L, target, axis, leaf([id]), side === 'right' || side === 'bottom' || side === 'down');
+  addBeside(L, target, axis, source, side === 'right' || side === 'down');
   return true;
 }
 
-// The minimum size of a node: a tile holds the largest minimum of its tabs plus its chrome, the tab strip included.
+// The minimum size of a node is the pane's minimum plus its Desktop frame and title bar.
 export function minSize(node, minOf) {
-  if (node.tabs) {
-    let w = 0, h = 0;
-    for (const id of node.tabs) {
-      const m = minOf(id);
-      w = Math.max(w, m.w);
-      h = Math.max(h, m.h);
-    }
+  if (node.id !== undefined) {
+    const { w, h } = minOf(node.id);
     return { w: w + CHROME.w, h: h + CHROME.h };
   }
   const a = minSize(node.a, minOf), b = minSize(node.b, minOf);
@@ -119,7 +102,7 @@ export function minSize(node, minOf) {
 export function place(root, rect, minOf) {
   const out = { leaves: [], splitters: [], splits: [] };
   const walk = (node, r) => {
-    if (node.tabs) { out.leaves.push({ node, rect: r }); return; }
+    if (node.id !== undefined) { out.leaves.push({ node, rect: r }); return; }
     const h = node.axis === 'h';
     const avail = (h ? r.w : r.h) - SPLITTER;
     const minA = minSize(node.a, minOf)[h ? 'w' : 'h'];
@@ -173,7 +156,7 @@ export function desktopRects(w, h) {
   return { tiles, message, commands };
 }
 
-// The inside of a tile: between the title bar and the tab strip.
+// The inside of a Desktop tile, below its title bar.
 export function contentRect(tile) {
   return { x: tile.x + TILE_INSET, y: tile.y + TILE_TOP, w: tile.w - CHROME.w, h: tile.h - CHROME.h };
 }
@@ -182,7 +165,7 @@ export function titleRect(tile) {
   return { x: tile.x + TILE_INSET, y: tile.y + TILE_INSET, w: tile.w - CHROME.w, h: TITLE_H };
 }
 
-// The tab strip: the bottom 14 px of the tile, inside its 2 px of padding and frame.
+// The Pocket navigation strip, inside the tile's bottom padding and frame.
 export function tabsRect(tile) {
   return { x: tile.x + TILE_INSET, y: tile.y + tile.h - TILE_INSET - TABS_H, w: tile.w - CHROME.w, h: TABS_H };
 }
@@ -211,27 +194,25 @@ export function neighborIn(leaves, from, dir) {
   return best;
 }
 
-// Where a dropped title bar lands: a side of a tile near its edge, or stacked into its tabs.
+// A title bar can be dropped near the edge of another tile.
 export function dropTarget(leaves, x, y) {
   for (const l of leaves) {
     const r = l.rect;
     if (!inside(r, x, y)) continue;
-    if (inside(tabsRect(r), x, y)) return { leaf: l.node, side: 'stack', rect: r };
     const fx = (x - r.x) / r.w, fy = (y - r.y) / r.h;
-    const dists = { left: fx, right: 1 - fx, top: fy, bottom: 1 - fy };
+    const dists = { left: fx, right: 1 - fx, up: fy, down: 1 - fy };
     const side = Object.keys(dists).reduce((a, b) => (dists[b] < dists[a] ? b : a));
-    return { leaf: l.node, side: dists[side] < EDGE_SHARE ? side : 'stack', rect: r };
+    return dists[side] < EDGE_SHARE ? { leaf: l.node, side, rect: r } : null;
   }
   return null;
 }
 
-// The rectangle a drop would fill: a half of the tile for a side, the whole tile for a stack.
+// The rectangle a drop would fill: the half of the tile nearest that edge.
 export function dropPreview(drop) {
   const r = drop.rect;
-  if (drop.side === 'stack') return r;
   if (drop.side === 'left') return { x: r.x, y: r.y, w: r.w / 2, h: r.h };
   if (drop.side === 'right') return { x: r.x + r.w / 2, y: r.y, w: r.w / 2, h: r.h };
-  if (drop.side === 'top') return { x: r.x, y: r.y, w: r.w, h: r.h / 2 };
+  if (drop.side === 'up') return { x: r.x, y: r.y, w: r.w, h: r.h / 2 };
   return { x: r.x, y: r.y + r.h / 2, w: r.w, h: r.h / 2 };
 }
 

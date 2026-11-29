@@ -9,8 +9,7 @@ export const CONTROL_ROW = CONTROL_H + CONTROL_GAP;
 export const FIELD_TEXT_INSET = 6;
 export const FRAME = FONT + 2 * PAD;    // title bar height with its padding: 16
 
-// A tile: a raised 2 px frame, 2 px of padding, the title bar (14 px and 2 px below it), the content,
-// the tab strip (2 px above it, 14 px high) and 2 px of padding and frame at the bottom.
+// A tile has a raised 2 px frame, 2 px of padding, and a 14 px title bar with a gap below it.
 export const TILE_BORDER = 2;
 export const TILE_PAD = 2;
 export const TILE_INSET = TILE_BORDER + TILE_PAD;   // 4: from the tile's edge to its title bar and content
@@ -18,13 +17,10 @@ export const TITLE_H = CONTROL_H;
 export const TITLE_ICON = 12;
 export const TITLE_LABEL_PAD = FIELD_TEXT_INSET;
 export const TITLE_GAP = CONTROL_GAP;
-export const TABS_H = CONTROL_H;
-export const TABS_GAP = CONTROL_GAP;
+export const TABS_H = CONTROL_H;         // Pocket navigation tabs
 export const TILE_TOP = TILE_INSET + TITLE_H + TITLE_GAP;      // 20: the content starts here
-export const TILE_BOTTOM = TABS_GAP + TABS_H + TILE_INSET;     // 20: the content ends this far above the bottom
-// The chrome of a tile, around its content: 8 px across and 40 px down.
-export const CHROME = { w: 2 * TILE_INSET, h: TILE_TOP + TILE_BOTTOM };
-export const TABS_LEFT = 6;             // the first tab starts this far from the tile's inner edge
+// The Desktop frame and title bar around a pane: 8 px across and 24 px down.
+export const CHROME = { w: 2 * TILE_INSET, h: TILE_TOP + TILE_INSET };
 export const SPLITTER = 4;
 export const EDGE_SHARE = 0.25;         // a drop nearer than this share of a tile to its edge makes a neighbor
 export const ROW = 12;                  // pmc row height

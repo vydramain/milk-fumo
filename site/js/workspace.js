@@ -2,12 +2,12 @@
 // bar. Keys, pointers and the bar's cells all lead to the same commands here.
 import {
   CONTROL_GAP, CONTROL_H, CONTROL_ROW, DESKTOP_BARS_H, DRAG_START, FIELD_TEXT_INSET,
-  FRAME, PAD, PANE_MIN, TABS_LEFT, TILE_BORDER, TITLE_ICON, TITLE_LABEL_PAD, VIEWPORT_MIN,
+  FRAME, PAD, PANE_MIN, TILE_BORDER, TITLE_ICON, TITLE_LABEL_PAD, VIEWPORT_MIN,
 } from './metrics.js';
 import * as L from './layout.js';
 import { C, style, theme } from './theme.js';
 import { RV, uiFont, textWidth, fitText } from './font.js';
-import { Hits, box, button, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel, tileTab, tabWidth } from './widgets.js';
+import { Hits, box, button, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel } from './widgets.js';
 import { ENV_CELLS, T, TUTORIAL_ACTIONS, ERRORS, LINK_LINES } from './texts.js';
 import { replaceAddress, view } from './view.js';
 import { HOME_NOTE } from './config.js';
@@ -21,13 +21,13 @@ import { AppPane } from './app.js';
 // The UI scales Shift+S cycles through.
 export const SCALES = [1, 1.5, 2];
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-const KEYS_MENU = { Enter: 'open-pmc', KeyW: 'stack', KeyR: 'resize', KeyF: 'maximize', KeyQ: 'close', KeyS: 'scale', F2: 'theme' };
+const KEYS_MENU = { Enter: 'open-pmc', KeyR: 'resize', KeyF: 'maximize', KeyQ: 'close', KeyS: 'scale', F2: 'theme' };
 const TILE_MIN = PANE_MIN.generic;
 const PANEL_INSET = 6;
 const PANEL_H = PANEL_INSET + 30 + PAD + CONTROL_H + PAD; // position, gap, first command row and bottom padding
 const PANEL_MS = 3000;     // the panel and the cursor hide after 3 s without movement or a player key
-// The tab and title of the tile that shows each kind of file: at most one tile of each.
-const TYPE_OF = { audio: 'Player', video: 'Video', image: 'Image', note: 'Note' };  // tab ids; the names are T.tile
+// The tile type for each kind of file: at most one tile of each.
+const TYPE_OF = { audio: 'Player', video: 'Video', image: 'Image', note: 'Note' };  // the names are T.tile
 
 // A file that is still loading, or a list that could not be read.
 export class LoadingBody {
@@ -48,10 +48,10 @@ export class MessageBody {
   dispose() {}
 }
 
-// A tile: a body in the layout, with its label, and its tab name.
+// A tile: a body in the layout, with its label and type.
 let nextId = 1;
-function makeTile(body, label, tab) {
-  return { id: 'p' + nextId++, body, label, tab };
+function makeTile(body, label, type) {
+  return { id: 'p' + nextId++, body, label, type };
 }
 
 export class Workspace {
@@ -122,17 +122,14 @@ export class Workspace {
     return t ? t.label : '';
   }
 
-  // The one tile of a type, by its tab name; an app's tile is found by the app's name too.
-  tileOfType(tab, name) {
-    for (const t of this.panes.values()) if (t.tab === tab && (tab !== 'App' || t.body.name === name)) return t;
+  // Find a tile by type. Apps also match by name.
+  tileOfType(type, name) {
+    for (const t of this.panes.values()) if (t.type === type && (type !== 'App' || t.body.name === name)) return t;
     return null;
   }
 
   setFocus(id) {
-    const leaf = L.leafOf(this.L.root, id);
-    if (!leaf) return;
-    leaf.active = leaf.tabs.indexOf(id);
-    this.focus = id;
+    if (L.leafOf(this.L.root, id)) this.focus = id;
   }
 
   // Focuses a tile that is opened again: a maximized other tile would hide it, so the layout is restored first.
@@ -171,10 +168,10 @@ export class Workspace {
     return this.placed().leaves.find((l) => l.node === leaf);
   }
 
-  // The tab name of a leaf's pane, for messages.
+  // The title of the first pane in a subtree, for messages.
   firstTitle(node) {
     const leaves = L.leavesOf(node);
-    return leaves.length ? this.titleOf(leaves[0].tabs[leaves[0].active]) : '';
+    return this.titleOf(leaves[0]?.id);
   }
 
   // ---- commands ----------------------------------------------------------------------------
@@ -184,14 +181,14 @@ export class Workspace {
     const from = this.leafRectOf(this.focus);
     const next = L.neighborIn(this.placed().leaves, from, dir);
     if (!next) { this.msg = T.noTileThere; return; }
-    this.focusByUser(next.node.tabs[next.node.active]);
+    this.focusByUser(next.node.id);
   }
 
   focusNext() {
     const leaves = L.leavesOf(this.L.root);
-    const at = leaves.findIndex((l) => l.tabs.includes(this.focus));
+    const at = leaves.findIndex((l) => l.id === this.focus);
     const next = leaves[(at + 1) % leaves.length];
-    this.focusByUser(next.tabs[next.active]);
+    this.focusByUser(next.id);
   }
 
   // pmc in a new tile; it starts in `dir` with the cursor on `name` when they are given.
@@ -225,7 +222,7 @@ export class Workspace {
         return;
       }
       const type = TYPE_OF[r.kind];
-      Object.assign(tile, { label: T.tile[type], tab: type });
+      Object.assign(tile, { label: T.tile[type], type });
       this.showFile(tile, type, r.kind, r.dir, r.entry, true);
     });
   }
@@ -257,10 +254,10 @@ export class Workspace {
     this.progress.add('open');
   }
 
-  fillTile(tile, body, tab) {
+  fillTile(tile, body, type) {
     if (tile.body && tile.body.dispose) tile.body.dispose();
     tile.body = body;
-    tile.tab = tab;
+    tile.type = type;
     if (body instanceof PmcPane) body.id = tile.id;
     this.requestDraw();
   }
@@ -280,16 +277,6 @@ export class Workspace {
     if (this.panes.size < 2) { this.msg = T.onlyOneTile; return; }
     this.mode = 'move';
     this.msg = T.moveHint;
-  }
-
-  // Shift+W: the focused tile is stacked into the tile on its right, or on its left when there is none.
-  stackFocus() {
-    if (this.L.max) { this.msg = T.maximized; return; }
-    const from = this.leafRectOf(this.focus);
-    const leaves = this.placed().leaves;
-    const target = L.neighborIn(leaves, from, 'right') || L.neighborIn(leaves, from, 'left');
-    if (!target) { this.msg = T.noTileThere; return; }
-    if (L.movePane(this.L, this.focus, target.node, 'stack')) this.progress.add('stack');
   }
 
   startResize() {
@@ -384,22 +371,14 @@ export class Workspace {
   closeFocus() {
     if (this.panes.size === 1) { this.msg = T.onlyOneTile; return; }
     const id = this.focus;
-    const leaf = L.leafOf(this.L.root, id);
-    let next = null;
-    if (leaf.tabs.length > 1) {
-      const at = leaf.tabs.indexOf(id);
-      next = leaf.tabs[at > 0 ? at - 1 : 1];
-    } else {
-      const from = this.leafRectOf(id);
-      const leaves = this.placed().leaves;
-      const n = ['right', 'left', 'down', 'up'].map((d) => L.neighborIn(leaves, from, d)).find(Boolean);
-      next = n ? n.node.tabs[n.node.active] : null;
-    }
+    const from = this.leafRectOf(id);
+    const leaves = this.placed().leaves;
+    const next = ['right', 'left', 'down', 'up'].map((dir) => L.neighborIn(leaves, from, dir)).find(Boolean);
     const tile = this.panes.get(id);
     L.removePane(this.L, id);
     this.panes.delete(id);
     if (tile.body.dispose) tile.body.dispose();
-    this.focus = next || this.firstId();
+    this.focus = next?.node.id ?? this.firstId();
     this.setFocus(this.focus);
     this.progress.add('close');
   }
@@ -604,7 +583,6 @@ export class Workspace {
   command(name) {
     const actions = {
       'open-pmc': () => this.openPmcHere(),
-      'stack': () => this.stackFocus(),
       'resize': () => this.startResize(),
       'maximize': () => this.fullscreenOrMaximize(),
       'close': () => this.closeFocus(),
@@ -660,13 +638,13 @@ export class Workspace {
     return true;
   }
 
-  // A title bar or a tab: a click focuses, a drag past DRAG_START moves the tile to where it is dropped.
+  // A title bar: a click focuses, a drag past DRAG_START moves the tile to where it is dropped.
   tileDrag(id, x0, y0) {
     let moved = false;
     return {
       move: (x, y) => {
         if (!moved && Math.hypot(x - x0, y - y0) > DRAG_START) { moved = true; this.msg = T.dragHint; }
-        if (moved) this.dropAt = L.dropTarget(this.lastLeaves || [], x, y);
+        if (moved) this.dropAt = L.dropTarget((this.lastLeaves || []).filter(({ node }) => node.id !== id), x, y);
       },
       up: () => {
         if (!moved) { this.focusByUser(id); return; }
@@ -674,7 +652,7 @@ export class Workspace {
         this.dropAt = null;
         this.msg = '';
         if (drop && L.leavesOf(this.L.root).includes(drop.leaf) && L.movePane(this.L, id, drop.leaf, drop.side)) {
-          this.progress.add(drop.side === 'stack' ? 'stack' : 'move');
+          this.progress.add('move');
           this.setFocus(id);
         }
       },
@@ -755,10 +733,10 @@ export class Workspace {
     p.fill(bounds.x, bounds.y, bounds.w, bounds.h, C.dark);
     this.resize(W, H);
     const placed = L.place(this.L.root, this.area, (id) => this.minOf(id));
-    this.lastLeaves = placed.leaves;
     this.layoutSplits = placed.splits;
     const maxed = this.L.max && this.panes.has(this.L.max) ? this.L.max : null;
-    const leaves = maxed ? placed.leaves.filter((l) => l.node.tabs.includes(maxed)).map((l) => ({ ...l, rect: this.area })) : placed.leaves;
+    const leaves = maxed ? placed.leaves.filter((l) => l.node.id === maxed).map((l) => ({ ...l, rect: this.area })) : placed.leaves;
+    this.lastLeaves = leaves;
     for (const l of leaves) this.drawLeaf(p, l.node, l.rect);
     if (!maxed) {
       for (const s of placed.splitters) {
@@ -772,22 +750,20 @@ export class Workspace {
     }
   }
 
-  // A tile is drawn in order: its frame, the click that focuses it, the title bar, the tabs, and its body.
+  // A tile is drawn in order: its frame, the click that focuses it, the title bar, then its body.
   // A hit added later lies on top, so the focusing click comes before everything inside the tile.
   drawLeaf(p, node, rect) {
-    const id = node.tabs[node.active];
+    const id = node.id;
     const tile = this.panes.get(id);
     this.tiles.push({ id, r: rect });
     box(p, rect, true, C.win, TILE_BORDER);
     if (id === this.focus) this.focusRing(p, rect);
     this.hits.add(rect, { click: () => this.focusByUser(id) });
-    // The title bar and the tab strip are inside the tile, and their hits stay inside it too.
     this.hits.clip(rect);
     const titleR = L.titleRect(rect);
     titleBackdrop(p, titleR);
     this.hits.scope = id;
     this.titleBar(p, id, titleR);
-    this.tabStrip(p, node, rect);
     this.hits.unclip();
     const content = L.contentRect(rect);
     p.clip(content);
@@ -835,34 +811,6 @@ export class Workspace {
   iconBox(p, r, label, pressed) {
     box(p, r, !pressed, pressed ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
     p.text(RV, r.x + 3, r.y + 3, label, pressed ? C.sel : C.bright);
-  }
-
-  // The tab strip is always drawn, even for one tab.
-  tabStrip(p, node, rect) {
-    const strip = L.tabsRect(rect);
-    let x = strip.x + TABS_LEFT;
-    const labels = node.tabs.map((id) => this.tabLabel(id));
-    const font = uiFont();
-    const widths = labels.map((label) => tabWidth(font, label));
-    const available = strip.w - TABS_LEFT;
-    const packed = style.tab.compact && widths.reduce((sum, w) => sum + w + 4, 0) > available;
-    node.tabs.forEach((id, i) => {
-      const label = labels[i];
-      const w = packed ? Math.floor(available / labels.length) - 4 : widths[i];
-      const active = i === node.active;
-      tileTab(p, { x, y: strip.y, w, h: strip.h }, label, active);
-      const select = () => this.focusByUser(id);
-      this.hits.add({ x, y: strip.y, w: w + style.tab.hitOverhang, h: strip.h }, {
-        press: (px, py) => { select(); return this.tileDrag(id, px, py); },
-        accessible: { id: 'tab:' + id, label, group: node, selected: active, activate: select },
-      });
-      x += w + 4;
-    });
-  }
-
-  tabLabel(id) {
-    const t = this.panes.get(id);
-    return t ? T.tile[t.tab] || t.tab || '' : '';
   }
 
   // The message line and the environment bar at the bottom of the window.

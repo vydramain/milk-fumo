@@ -18,6 +18,7 @@ const { leaf, newLayout, split } = await import('../site/js/layout.js');
 const { PmcPane } = await import('../site/js/pmc.js');
 const { Pocket } = await import('../site/js/pocket.js');
 const { Player } = await import('../site/js/media.js');
+const { layout, parse } = await import('../site/js/markdown.js');
 const { footBar } = await import('../site/js/widgets.js');
 const { setTheme } = await import('../site/js/theme.js');
 await win55FontReady;
@@ -169,6 +170,80 @@ test('foot panel aligns done and Keyboard on one row and contains both at a narr
       for (const box of frame.boxes) inside(panel, box, theme + ' the foot panel draws only contained fields');
     }
   }
+});
+
+function drawDesktop(workspace) {
+  const frame = new Frame(960, 540);
+  workspace.render(frame, 960, 540);
+  return frame;
+}
+
+function beginDesktopDrag(workspace, destination) {
+  const title = drawDesktop(workspace).label('Note');
+  const target = workspace.tiles.find(({ id }) => id === 'right').r;
+  const { x, y } = destination(target);
+  workspace.pointerDown(title.x, title.y);
+  workspace.pointerMove(x, y);
+  return () => workspace.pointerUp(x, y);
+}
+
+test('Desktop Shift+W leaves both tiles visible after keyboard movement', () => {
+  const workspace = desktop();
+  workspace.setFocus('left');
+  drawDesktop(workspace);
+  workspace.key({ code: 'ArrowRight', shiftKey: true, ctrlKey: true });
+  drawDesktop(workspace);
+  assert.deepEqual(workspace.tiles.map(({ id }) => id), ['right', 'left'],
+    'Ctrl+Shift+Right moves the focused tile past its neighbor');
+  const before = workspace.tiles;
+  workspace.key({ code: 'KeyW', shiftKey: true });
+  drawDesktop(workspace);
+  assert.deepEqual(workspace.tiles, before, 'Shift+W leaves both tile rectangles in place');
+});
+
+test('Desktop title drag into the middle of another tile keeps both tiles visible', () => {
+  const workspace = desktop();
+  const drop = beginDesktopDrag(workspace, (r) => ({ x: r.x + r.w / 2, y: middle(r) }));
+  drop();
+  drawDesktop(workspace);
+  assert.deepEqual(workspace.tiles.map(({ id }) => id).sort(), ['left', 'right'],
+    'dropping in the middle does not merge the tiles');
+});
+
+test('Desktop title drag onto the bottom edge creates a separate tile below the target', () => {
+  const workspace = desktop();
+  const drop = beginDesktopDrag(workspace, (r) => ({ x: r.x + r.w / 2, y: bottom(r) - 10 }));
+  drop();
+  drawDesktop(workspace);
+  assert.equal(workspace.tiles.length, 2, 'an edge drop keeps both tiles visible');
+  const [upper, lower] = workspace.tiles;
+  assert.deepEqual([upper.id, lower.id], ['right', 'left'], 'the dragged tile moves below its neighbor');
+  assert.ok(lower.r.y >= bottom(upper.r), 'the moved tile has its own rectangle below the target');
+});
+
+test('Desktop excludes the Tabs command and tile tab controls from its drawing and input', () => {
+  const workspace = desktop();
+  const frame = drawDesktop(workspace);
+  const painted = frame.labels.filter(({ label }) => /^(Tabs|Shift\+W|pmc)$/.test(label)).map(({ label }) => label);
+  const controls = workspace.hits.list.flatMap(({ on: { accessible } }) =>
+    accessible && (accessible.group || accessible.label === 'Tabs') ? [accessible.label] : []);
+  assert.deepEqual({ painted, controls }, { painted: [], controls: [] },
+    'Desktop has no grouping command or separate controls for selecting tile tabs');
+});
+
+test('Desktop tutorial and title drag hint omit grouping while teaching edge movement', () => {
+  const workspace = desktop();
+  const initialLabels = new Set(drawDesktop(workspace).labels.map(({ label }) => label));
+  const drop = beginDesktopDrag(workspace, (r) => ({ x: r.x + r.w / 2, y: r.y + 2 }));
+  const dragLabels = drawDesktop(workspace).labels.map(({ label }) => label).filter((label) => !initialLabels.has(label));
+  drop();
+  assert.ok(dragLabels.some((label) => /\bedge\b/i.test(label)), 'the drag hint still describes edge drops');
+  const dragHint = dragLabels.filter((label) => /\bstack\b|\btabs?\b/i.test(label));
+  const tutorial = layout(parse('{{actions}}'), 960).ops
+    .map(({ s }) => s)
+    .filter((label) => /^(stack|tabs?|W)$/i.test(label));
+  assert.deepEqual({ dragHint, tutorial }, { dragHint: [], tutorial: [] },
+    'the drag hint and tutorial only teach separate tile movement');
 });
 
 test('Desktop title keeps X and M aligned and reserves a gutter on both edges of a clipped title', (t) => {

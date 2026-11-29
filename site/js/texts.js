@@ -5,7 +5,6 @@ export const ENV_CELLS = [
   { key: 'Shift+arrows', label: 'Focus', command: 'focus', codes: ARROW_CODES },
   { key: 'Shift+Enter', label: 'Open', command: 'open-pmc', codes: ['Enter', 'NumpadEnter'] },
   { key: 'Ctrl+Shift+arrows', label: 'Move', command: 'move', codes: ARROW_CODES, ctrl: true },
-  { key: 'Shift+W', label: 'Tabs', command: 'stack', codes: ['KeyW'] },
   { key: 'Shift+R', label: 'Resize', command: 'resize', codes: ['KeyR'] },
   { key: 'Shift+Q', label: 'Close', command: 'close', codes: ['KeyQ'] },
   { key: 'Shift+S', label: 'Scale', command: 'scale', codes: ['KeyS'] },
@@ -17,7 +16,6 @@ export const TUTORIAL_ACTIONS = [
   { done: 'focus', todo: 'Go to another tile', mouse: 'click it', keys: '[Shift] + [arrows]' },
   { done: 'open', todo: 'Open pmc', mouse: 'the Open cell in the bottom bar', keys: '[Shift] + [Enter]' },
   { done: 'move', todo: 'Move a tile', mouse: 'drag its title bar to the edge of another', keys: '[Ctrl] + [Shift] + [arrows]' },
-  { done: 'stack', todo: 'Stack into tabs', mouse: 'drop its title bar onto the tabs', keys: '[Shift] + [W]' },
   { done: 'resize', todo: 'Resize', mouse: 'drag the border', keys: '[Shift] + [R], then arrows; [Enter] or [Esc] — done' },
   { done: 'maximize', todo: 'Fullscreen and back', mouse: 'M in the title bar', keys: '[Shift] + [F]' },
   { done: 'close', todo: 'Close a tile', mouse: 'X in the title bar', keys: '[Shift] + [Q], also inside a game or app' },
@@ -85,7 +83,7 @@ export const T = {
   moveHint: 'Move: the arrows move the tile; Enter or Esc — done',
   noTileThere: 'No tile in that direction.',
   noBorderThere: 'No border to move in that direction.',
-  dragHint: 'Drop the tile on another tile: at its edge to split, in its middle to stack.',
+  dragHint: 'Drop the tile at the edge of another tile to split.',
   minWidth: (title, px) => `Minimum width of "${title}": ${px} px`,
   minHeight: (title, px) => `Minimum height of "${title}": ${px} px`,
   quickFooter: 'F3 on a file of this type opens it here · F3 or Esc — close',
@@ -93,7 +91,7 @@ export const T = {
   pmcUpDir: '.. · up one level',
   keyboardApp: 'Keyboard: app',
   keyboardNone: 'Keyboard: —',
-  // The title and the tab of a tile, by its tab id; an app's title is its folder name.
+  // Tile names by type; an app's title is its folder name.
   tile: { pmc: 'pmc', Player: 'player', Video: 'video', Image: 'image', Note: 'note', File: 'file', App: 'app' },
 };
 
