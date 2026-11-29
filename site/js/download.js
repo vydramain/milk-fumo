@@ -86,6 +86,12 @@ export class Downloads {
 
   peek(path) { return this.#map.get(path); }
 
+  discard(path, download) {
+    if (this.#map.get(path) !== download) return;
+    download.abort();
+    this.#map.delete(path);
+  }
+
   dispose() {
     for (const d of this.#map.values()) d.abort();
     this.#map.clear();

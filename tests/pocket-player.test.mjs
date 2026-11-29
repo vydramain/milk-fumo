@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 
 class MediaElement extends EventTarget {
   currentTime = 0;
@@ -20,6 +21,7 @@ globalThis.document = {
   createElement: (tag) => tag === 'video' ? new MediaElement() : { getContext: () => ({}) },
 };
 
+const { NoteBody } = await import('../site/js/note.js');
 const { Pocket } = await import('../site/js/pocket.js');
 const { Player } = await import('../site/js/media.js');
 const { Paint } = await import('../site/js/paint.js');
@@ -86,10 +88,13 @@ for (const theme of ['default', 'win-55']) {
   });
 }
 
-test('Pocket Default taps the visible tab under a slanted seam', (t) => {
+test('Pocket Default taps the visible tab under a slanted seam', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 404 }));
   const pocket = new Pocket(() => {}, { stub: {} });
   pocket.stub = null;
-  pocket.note = { path: 'note.md', error: true };
+  const note = pocket.note = new NoteBody(pocket, 'note.md');
+  t.after(() => note.dispose());
+  await setImmediate();
   for (const id of ['Note', 'Image', 'Player', 'Video', 'File', 'App']) pocket.open(id);
   pocket.activate('Note');
   const activate = t.mock.method(pocket, 'activate');

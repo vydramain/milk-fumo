@@ -1,17 +1,14 @@
 // The pocket version: the site on a touch-first device (DESIGN.md, Pocket version). One tile fills the screen, as one
 // program on a Pocket PC; the open tiles are slanted tabs at the bottom; Back closes the current tile.
-// The tiles' bodies are the desktop's (note.js, media.js, image.js, app.js). Their draw() lays out keyboard key bars
-// and foot panels, so this module draws their pocket layout from their parts, and its own chrome: the title bar,
-// a key bar of touch cells, the message line and the tab strip with ppmc.
+// Pocket shares the tile bodies and adds its title bar, touch controls, message line and tab strip.
 import { C, style, theme } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText, wrapText } from './font.js';
 import {
-  Hits, box, button, wellFrame, keyBar, loadBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab, tabWidth,
+  Hits, box, button, wellFrame, keyBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab, tabWidth,
 } from './widgets.js';
 import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, MSG_H, TILE_BORDER, TITLE_LABEL_PAD } from './metrics.js';
 import { centeredY, contentRect, equalCellGap, rowCell, splitRight, tabsRect, titleRect } from './layout.js';
 import { FolderState, KIND, kindOf, setOf, formatSize, isApp, linkOf, resolveLink } from './catalog.js';
-import { layout } from './markdown.js';
 import { NoteBody } from './note.js';
 import { Player } from './media.js';
 import { ImageView } from './image.js';
@@ -357,11 +354,11 @@ export class Pocket {
     p.clip(body);
     hits.clip(body);
     if (start) this.drawStart(p, body);
-    else if (this.active === 'Note') this.drawNote(p, hits, body);
+    else if (this.active === 'Note') this.note.drawPocket(p, body, hits);
     else if (this.active === 'pmc') this.drawPmc(p, hits, body);
     else if (this.active === 'Player') this.drawMedia(p, hits, body, this.players.audio);
     else if (video) this.drawMedia(p, hits, body, video);
-    else if (this.active === 'Image') this.drawImage(p, body);
+    else if (this.active === 'Image') this.image.drawPocket(p, body);
     else if (this.active === 'App') this.app.drawPocket(p, body);
     hits.unclip();
     p.unclip();
@@ -444,7 +441,7 @@ export class Pocket {
     if (this.stub) return `${this.stub.code} ${ERRORS[this.stub.code].name}`;
     if (this.loading) return T.tile.File;
     const a = this.active;
-    if (a === 'Note') return T.tile.Note + ' · ' + this.note.path.split('/').pop();
+    if (a === 'Note') return T.tile.Note + ' · ' + this.note.address.split('/').pop();
     if (a === 'Image' && this.image) return T.tile.Image + ' · ' + this.image.entry.name;
     if (a === 'App' && this.app) return T.tile.App + ' · ' + this.app.name;
     if (a === 'pmc') return P.ppmc;
@@ -556,7 +553,7 @@ export class Pocket {
       ];
     }
     if (id === 'Image' && this.image) {
-      return [c('<', 'Prev', () => this.image.load(this.image.index - 1)), c('>', 'Next', () => this.image.load(this.image.index + 1)), null, BACK];
+      return [c('<', 'Prev', () => this.image.step(-1)), c('>', 'Next', () => this.image.step(1)), null, BACK];
     }
     if (id === 'App' && this.app) {
       // Full only while the app loads or runs: a failed app has nothing to show.
@@ -565,30 +562,6 @@ export class Pocket {
     }
     // A note scrolls under the finger: Back alone.
     return [null, null, null, BACK];
-  }
-
-  // The note: the desktop's Markdown layout in a sunken well, with the pocket tutorial in place of {{actions}}.
-  drawNote(p, hits, r) {
-    const well = wellFrame(p, r, C.inset);
-    const n = this.note;
-    const view = { x: well.x + 6, y: well.y + 6, w: well.w - 12, h: well.h - 12 };
-    if (n.error) {
-      const font = uiFont();
-      p.text(font, view.x, view.y, fitText(font, T.loadError + n.path, view.w), C.red);
-      return;
-    }
-    if (!n.blocks) { loadBar(p, view.x, view.y, n.download); return; }
-    const lay = layout(n.blocks, view.w, (a) => this.progressOf(a), POCKET_ACTIONS);
-    n.top = Math.max(0, Math.min(n.top, lay.height - view.h));
-    hits.add(view, { scroll: (dy) => { n.top -= dy; } });
-    p.clip(view);
-    for (const op of lay.ops) n.drawOp(p, op, view, n.top);
-    p.unclip();
-    for (const h of lay.hits) {
-      const y = view.y + h.y - n.top;
-      if (y < view.y || y + h.h > view.y + view.h) continue;
-      hits.add({ x: view.x + h.x, y, w: h.w, h: h.h }, { click: () => window.open(h.href, '_blank', 'noopener,noreferrer') });
-    }
   }
 
   // pmc: the path, the list well with its columns, the status line with the folder's load bar.
@@ -662,26 +635,6 @@ export class Pocket {
     if (pl.kind === 'audio') { pl.playlist(p, hits, rest); return; }
     const frame = wellFrame(p, rest, C.crust, style.media.wellBorder);
     this.placeVideo(frame.h > 0 ? frame : null);
-  }
-
-  // The picture: fitted into the navy area and never enlarged, as image.js draws it; its name is in the title.
-  // ponytail: the lines of ImageView.draw without its key bar and foot panel.
-  drawImage(p, r) {
-    const im = this.image;
-    r = wellFrame(p, r, C.cb, style.imageWellBorder);
-    const path = im.path(im.index);
-    const d = im.downloads.peek(path);
-    const img = im.img;
-    if (d.state === 'done' && im.shown === path && img.complete && img.naturalWidth) {
-      const s = Math.min(1, r.w / img.naturalWidth, r.h / img.naturalHeight);
-      const w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
-      p.image(img, r.x + Math.floor((r.w - w) / 2), r.y + Math.floor((r.h - h) / 2), w, h);
-    } else if (d.state === 'errr' || (im.shown === path && img.complete)) {
-      const font = uiFont();
-      p.text(font, r.x + 6, r.y + 6, fitText(font, T.loadError + im.entry.name, r.w - 12), C.red);
-    } else {
-      loadBar(p, r.x + 6, r.y + 6, d);
-    }
   }
 
   // ---- input: a tap clicks, a drag scrolls, a press (the Position slider) follows the finger ----

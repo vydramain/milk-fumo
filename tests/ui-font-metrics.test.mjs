@@ -106,7 +106,7 @@ async function measureFontLoad(outcome) {
   await pocket.changeDir('');
   app.message({ source: iframeWindow, data: { type: 'APP_READY' } });
   assert.equal(app.status, 'ready', 'the Pocket app fixture is ready');
-  assert.ok(workspace.panes.get(noteId).body.blocks, 'the Desktop note fixture is ready');
+  assert.equal(workspace.panes.get(noteId).body.state.status, 'ready', 'the Desktop note fixture is ready');
   assert.ok(pocket.pmc.entries.length, 'the Pocket catalog fixture is ready');
 
   function scene(shell, w, h, scale, dpr) {
