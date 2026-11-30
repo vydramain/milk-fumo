@@ -2,7 +2,7 @@
 import { parse, layout } from './markdown.js';
 import { urlOf, formatSize } from './catalog.js';
 import { uiFont, fitText } from './font.js';
-import { C } from './theme.js';
+import { C, style } from './theme.js';
 import { bitmap, scrollbar, footBar, keyBar, loadBar, wellFrame } from './widgets.js';
 import { Download } from './download.js';
 import { NOTE_KEYS as K, POCKET_ACTIONS, T } from './texts.js';
@@ -113,7 +113,8 @@ export class NoteBody {
   draw(p, r, hits) {
     const bar = { x: r.x, y: r.y + r.h - BAR_H, w: r.w, h: BAR_H };
     keyBar(p, hits, bar, this.cells(), this.ws.drawHeld);
-    const foot = { x: r.x, y: bar.y - 4 - BAR_H, w: r.w, h: BAR_H };
+    const footHeight = Math.max(BAR_H, style.load.height);
+    const foot = { x: r.x, y: bar.y - 4 - footHeight, w: r.w, h: footHeight };
     const { size, progress } = this.state;
     const name = this.address.split('/').pop();
     footBar(p, foot, [name, T.noteType, size ? formatSize(size) : ''].filter(Boolean).join(' | '), progress, false);

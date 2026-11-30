@@ -127,7 +127,8 @@ export class ImageView {
   draw(p, r, hits) {
     const bar = { x: r.x, y: r.y + r.h - BAR, w: r.w, h: BAR };
     keyBar(p, hits, bar, this.cells(), this.ws.drawHeld);
-    const foot = { x: r.x, y: bar.y - 4 - BAR, w: r.w, h: BAR };
+    const footHeight = Math.max(BAR, style.load.height);
+    const foot = { x: r.x, y: bar.y - 4 - footHeight, w: r.w, h: footHeight };
     this.#drawContent(p, { ...r, h: Math.max(0, foot.y - 4 - r.y) });
 
     const { entry, size, image, index, count, progress } = this.state;

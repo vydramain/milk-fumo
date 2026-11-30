@@ -186,7 +186,8 @@ export class AppPane {
   draw(p, r, hits, focused = false) {
     const bar = { x: r.x, y: r.y + r.h - BAR, w: r.w, h: BAR };
     keyBar(p, hits, bar, this.cells(), this.ws.drawHeld);
-    const foot = { x: r.x, y: bar.y - 4 - BAR, w: r.w, h: BAR };
+    const footHeight = Math.max(BAR, style.load.height);
+    const foot = { x: r.x, y: bar.y - 4 - footHeight, w: r.w, h: footHeight };
     const state = this.#session.snapshot();
     footBar(p, foot, 'index.html', state.load, focused && state.status === 'ready');
 

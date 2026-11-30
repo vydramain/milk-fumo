@@ -493,9 +493,11 @@ const DEMOS = {
     }
   }) },
   footbars: { w: 600, h: 70, make: drawing((p, hits, W) => {
-    footBar(p, { x: 6, y: 6, w: W - 12, h: 14 }, 'testcard-1280.png | PNG | 93K | 3 of 3', { state: 'load', share: 0.4 }, false);
-    footBar(p, { x: 6, y: 26, w: W - 12, h: 14 }, 'index.html', { state: 'done', share: 1 }, true);
-    footBar(p, { x: 6, y: 46, w: W - 12, h: 14 }, 'without a download, the keys with the tile', null, false);
+    const h = Math.max(M.CONTROL_H, style.load.height);
+    const row = (index) => ({ x: 6, y: 6 + index * (h + 2), w: W - 12, h });
+    footBar(p, row(0), 'testcard-1280.png | PNG | 93K | 3 of 3', { state: 'load', share: 0.4 }, false);
+    footBar(p, row(1), 'index.html', { state: 'done', share: 1 }, true);
+    footBar(p, row(2), 'without a download, the keys with the tile', null, false);
   }) },
   'screen-small': { w: 400, h: 110, make: drawing((p, hits, W, H) => {
     messageScreen(p, { w: W, h: H }, T.tooSmallTitle, [`${T.tooSmallNeeds} ${M.SCREEN_MIN.w}x${M.SCREEN_MIN.h}`, `${T.tooSmallNow} 800x600`, T.tooSmallHint]);
