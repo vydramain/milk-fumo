@@ -150,22 +150,22 @@ async function desktopScale(browser, scale) {
 }
 
 function pressed(state, label, value) {
-  return state.controls.some((control) => control.label === label && control.pressed === String(value));
+  return state.controls.some((control) => control.label === label && control.pressed === (value === null ? null : String(value)));
 }
 
 async function player(browser, snap, prefix, theme, viewport, mobile, scale) {
   await openApp(browser, video, theme, viewport, mobile);
   if (!mobile) await desktopScale(browser, scale);
   await activate(browser, /^Stop$/, mobile);
-  await expectFrame(browser, (state) => pressed(state, 'Play/Pause', false) && pressed(state, 'Mute', false),
-    'Stopped player should have inactive Play/Pause and Mute controls');
+  await expectFrame(browser, (state) => pressed(state, 'Play', null) && pressed(state, 'Mute', false),
+    'Stopped player should expose a momentary Play button and a released Mute toggle');
   await snap(prefix + '-player-off', await frame(browser));
 
   await activate(browser, /^Mute$/, mobile);
   if (!mobile) await activate(browser, /^Loop$/, false);
-  await activate(browser, /^Play\/Pause$/, mobile);
-  const active = await expectFrame(browser, (state) => pressed(state, 'Play/Pause', true) &&
-    pressed(state, 'Mute', true) && (mobile || pressed(state, 'Loop', true)), 'Player toggles did not stay active');
+  await activate(browser, /^Play$/, mobile);
+  const active = await expectFrame(browser, (state) => pressed(state, 'Pause', null) &&
+    pressed(state, 'Mute', true) && (mobile || pressed(state, 'Loop', true)), 'Pause should be momentary while the active player toggles stay pressed');
   await snap(prefix + '-player-on', active);
 }
 

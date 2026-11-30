@@ -593,22 +593,24 @@ export class Workspace {
 
   // A press inside a tile focuses it first, whatever widget of the tile takes the press; a border or the bars focus
   // nothing. Then the press goes to the topmost widget under the point: its press handler starts a drag, or its
-  // click runs at once. A press anywhere also ends a resize or move mode.
-  prepareActivation(x, y) {
+  // click runs at once unless it is marked for release. A press anywhere also ends a resize or move mode.
+  prepareActivation(x, y, keepMessage = false) {
     this.mode = null;
-    this.msg = '';
+    if (!keepMessage) this.msg = '';
     const tile = this.tiles.find(({ r }) => L.inside(r, x, y));
     if (tile) this.focusByUser(tile.id);
   }
 
   pointerDown(x, y, canvasOrigin) {
-    this.prepareActivation(x, y);
     const top = this.hits.at(x, y, ({ r, on }) =>
       on.rasterBounds ? insideRasterBounds(r, x, y, canvasOrigin) : L.inside(r, x, y));
+    // The message row changes the tile bounds, so keep it while waiting for release.
+    this.prepareActivation(x, y, top?.on.clickOnRelease);
     if (top && top.on.press) this.drag = normalizeDrag(top.on.press(x, y));
     else if (top && top.on.click) {
-      this.pressed = { ...top.r, controlId: top.accessible?.id };
-      top.on.click(x, y);
+      const release = top.on.clickOnRelease ? top.on.click : null;
+      this.pressed = { ...top.r, controlId: top.accessible?.id, release };
+      if (!release) top.on.click(x, y);
     }
     this.requestDraw();
   }
@@ -621,10 +623,16 @@ export class Workspace {
     this.requestDraw();
   }
 
-  pointerUp(x, y) {
+  pointerUp(x, y, canceled = false) {
     if (this.drag && this.drag.up) this.drag.up(x, y);
+    const pressed = this.pressed;
     this.drag = null;
     this.pressed = null;
+    if (pressed?.release) {
+      this.msg = '';
+      const hit = canceled ? null : this.hits.at(x, y);
+      if (hit?.on.clickOnRelease && hit.accessible?.id === pressed.controlId) pressed.release(x, y);
+    }
     this.requestDraw();
   }
 

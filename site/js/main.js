@@ -291,7 +291,7 @@ canvas.addEventListener('pointerup', (e) => {
 canvas.addEventListener('pointercancel', (e) => {
   if (pocket) { pocket.cancel(); return; }
   const { x, y } = pointer(e);
-  ws.pointerUp(x, y);
+  ws.pointerUp(x, y, true);
 });
 // A double click on a video's frame, or anywhere in its fullscreen, toggles the fullscreen.
 canvas.addEventListener('dblclick', (e) => {

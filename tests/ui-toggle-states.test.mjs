@@ -7,7 +7,8 @@ const chromium = process.env.CHROMIUM || 'chromium';
 const video = '/?open=video/teaser.webm';
 const audio = '/?open=music/ambient/track_01.mp3';
 const play = /^(?:Play(?:\/Pause)?|Pause)$/;
-const playName = { name: 'Play/Pause' };
+const stoppedPlay = { name: 'Play', momentary: true };
+const activePause = { name: 'Pause', momentary: true };
 const mute = /^(Mute|Unmute)$/;
 const muteName = { name: 'Mute' };
 const momentary = { momentary: true };
@@ -115,7 +116,7 @@ function checkControls(browser) {
 }
 
 for (const theme of ['default', 'win-55']) {
-  test('Desktop video playback modes remain pressed between activations in ' + theme, async (t) => {
+  test('Desktop video Mute and Loop stay pressed and transport commands are momentary in ' + theme, async (t) => {
     const browser = await openShell(t, video, { theme, viewport: [1121, 721, 1.5] });
     if (!browser) return;
     const { check, done } = checkControls(browser);
@@ -136,11 +137,11 @@ for (const theme of ['default', 'win-55']) {
     await check(loop, true, 'Loop after releasing L');
 
     await mouse(browser, /^Stop$/);
-    await check(play, false, 'Play after Stop', playName);
+    await check(play, false, 'Play after Stop', stoppedPlay);
     await enter(browser, play);
-    await check(play, true, 'Play after activating its accessible button', playName);
+    await check(play, false, 'Play after activating its accessible button', activePause);
     await key(browser, 'Space', ' ');
-    await check(play, false, 'Playback after pressing Space to pause', playName);
+    await check(play, false, 'Playback after pressing Space to pause', stoppedPlay);
 
     const stop = /^Stop$/;
     const point = await control(browser, stop);
@@ -202,7 +203,7 @@ for (const [path, viewport, theme] of [
   [audio, [393, 852, 3], 'default'],
   [video, [852, 393, 2.625], 'win-55'],
 ]) {
-  test('Pocket keeps player toggles pressed and Stop momentary in ' + theme, async (t) => {
+  test('Pocket keeps Mute pressed and transport commands momentary in ' + theme, async (t) => {
     const browser = await openShell(t, path, { theme, viewport, mobile: true });
     if (!browser) return;
     const { check, done } = checkControls(browser);
@@ -212,15 +213,15 @@ for (const [path, viewport, theme] of [
     await enter(browser, mute);
     await check(mute, false, 'Mute after activating the accessible button', muteName);
     await touch(browser, /^Stop$/);
-    await check(play, false, 'Play after Stop', playName);
+    await check(play, false, 'Play after Stop', stoppedPlay);
     await touch(browser, play);
-    await check(play, true, 'Play after tapping', playName);
+    await check(play, false, 'Play after tapping', activePause);
 
     const stop = /^Stop$/;
     await check(stop, false, 'Stop before tapping', momentary);
     await touch(browser, stop, () => check(stop, true, 'Stop before lifting the finger', momentary));
     await check(stop, false, 'Stop after lifting the finger', momentary);
-    await check(play, false, 'Play after releasing Stop', playName);
+    await check(play, false, 'Play after releasing Stop', stoppedPlay);
 
     if (path === video) {
       const full = /^Full$/;
@@ -292,16 +293,16 @@ test('Desktop Stop is pressed only while Space is held on its accessible button'
   const stop = /^Stop$/;
   await mouse(browser, stop);
   await enter(browser, play);
-  await check(play, true, 'Playing before focusing Stop');
+  await check(play, false, 'Playing before focusing Stop', activePause);
   await browser.evaluate((label) => window.findToggleTestControl(label, 0).focus(), stop.source);
   const space = { code: 'Space', key: ' ', windowsVirtualKeyCode: 32 };
   await check(stop, false, 'Stop before pressing Space', momentary);
   await browser.send('Input.dispatchKeyEvent', { ...space, type: 'keyDown', text: ' ' });
   await check(stop, true, 'Stop while Space is held', momentary);
-  await check(play, true, 'Still playing while Space is held on Stop');
+  await check(play, false, 'Still playing while Space is held on Stop', activePause);
   await browser.send('Input.dispatchKeyEvent', { ...space, type: 'keyUp' });
   await check(stop, false, 'Stop after Space is released', momentary);
-  await check(play, false, 'Playback stops after Space is released');
+  await check(play, false, 'Playback stops after Space is released', stoppedPlay);
   done();
 });
 

@@ -414,8 +414,15 @@ export class Pocket {
     // While a link loads nothing is tappable: the strip is drawn into a throwaway hit list.
     this.tabStrip(p, this.loading ? new Hits() : hits, tabs);
     // Every tappable thing looks pressed while the finger is on it, as on the desktop (workspace.js).
-    const pr = this.down && !this.down.moved && this.down.pressed;
-    const held = pr && hits.list.find((h) => h.on.click && h.r.x === pr.x && h.r.y === pr.y && h.r.w === pr.w && h.r.h === pr.h);
+    const down = this.down;
+    const pr = down && !down.moved && down.pressed?.r;
+    let held;
+    if (down?.pressed?.on.clickOnRelease) {
+      const { x, y } = down.point ?? down;
+      held = this.releaseHit(x, y, down.pressed);
+    } else if (pr) {
+      held = hits.list.find((h) => h.on.click && h.r.x === pr.x && h.r.y === pr.y && h.r.w === pr.w && h.r.h === pr.h);
+    }
     const shape = held && this.shapes.find((q) => q.r.x === held.r.x && q.r.y === held.r.y && q.r.w === held.r.w && q.r.h === held.r.h);
     if (shape) shape.sunk(p);
     else if (held) drawPressedHit(p, held);
@@ -549,8 +556,8 @@ export class Pocket {
   // No volume and no seek cells: the phone has volume buttons, and the position slider seeks under the finger.
   // The players put their transport keys above Mute, Full (video) and Back.
   keysOf(id) {
-    const c = (key, label, click, { id = label, pressed, accessibleLabel } = {}) => ({
-      key, label, id, pressed, accessibleLabel, codes: [], click: () => { click(); this.requestDraw(); },
+    const c = (key, label, click, { id = label, pressed, clickOnRelease } = {}) => ({
+      key, label, id, pressed, clickOnRelease, codes: [], click: () => { click(); this.requestDraw(); },
     });
     const full = () => c('F', 'Full', () => this.fullscreen(true), { pressed: this.full });
     const BACK = c('<', 'Back', () => this.back());
@@ -562,14 +569,11 @@ export class Pocket {
     if ((id === 'Player' || id === 'Video') && this.players[id === 'Player' ? 'audio' : 'video']) {
       const pl = this.players[id === 'Player' ? 'audio' : 'video'];
       const { muted, playing } = pl.snapshot();
-      const mute = c('M', muted ? 'Unmute' : PLAYER_KEYS.mute.label, () => pl.toggleMute(), {
-        id: 'mute', pressed: muted, accessibleLabel: PLAYER_KEYS.mute.label,
-      });
+      const mute = c('M', PLAYER_KEYS.mute.label, () => pl.toggleMute(), { id: 'mute', pressed: muted });
       return [
         c('|<', 'Prev', () => pl.step(-1)),
-        c(playing ? '|' : '>', playing ? 'Pause' : 'Play', () => pl.toggle(), {
-          id: 'play', pressed: playing, accessibleLabel: PLAYER_KEYS.play.accessibleLabel,
-        }),
+        c(playing ? '|' : '>', (playing ? PLAYER_KEYS.pause : PLAYER_KEYS.play).label,
+          playing ? () => pl.pause() : () => pl.play(), { id: 'play', clickOnRelease: true }),
         c('[]', 'Stop', () => pl.stop()),
         c('>|', 'Next', () => pl.step(1)),
         mute, id === 'Video' ? full() : null, null, BACK,
@@ -681,7 +685,7 @@ export class Pocket {
 
   pointerDown(x, y) {
     const click = this.hits.find(x, y, 'click');
-    this.down = { x, y, last: y, moved: false, drag: null, scroll: this.hits.find(x, y, 'scroll'), pressed: click && click.r };
+    this.down = { x, y, last: y, moved: false, drag: null, scroll: this.hits.find(x, y, 'scroll'), pressed: click };
     this.requestDraw();
     const pr = this.hits.find(x, y, 'press');
     if (pr) {
@@ -695,6 +699,11 @@ export class Pocket {
     const d = this.down;
     if (!d) return;
     if (d.drag) { d.drag(x, y); this.requestDraw(); return; }
+    if (d.pressed?.on.clickOnRelease) {
+      d.point = { x, y };
+      this.requestDraw();
+      return;
+    }
     if (!d.moved && (Math.abs(y - d.y) > DRAG || Math.abs(x - d.x) > DRAG)) { d.moved = true; this.requestDraw(); }
     if (d.moved && d.scroll) { d.scroll.on.scroll(y - d.last); d.last = y; this.requestDraw(); }
   }
@@ -703,9 +712,18 @@ export class Pocket {
     const d = this.down;
     this.down = null;
     if (!d) return;
-    const h = !d.moved && !d.drag && this.hits.find(x, y, 'click');
-    if (h) h.on.click(x, y);
-    if (h || d.pressed) this.requestDraw();
+    const { pressed } = d;
+    const h = !d.moved && !d.drag && this.releaseHit(x, y, pressed);
+    if (h) (pressed?.on.clickOnRelease ? pressed : h).on.click(x, y);
+    if (h || pressed) this.requestDraw();
+  }
+
+  releaseHit(x, y, pressed) {
+    const hit = this.hits.find(x, y, 'click');
+    if (pressed?.on.clickOnRelease || hit?.on.clickOnRelease) {
+      return hit?.on.clickOnRelease && hit.accessible?.id === pressed?.accessible?.id ? hit : null;
+    }
+    return hit;
   }
 
   // The browser took the touch (a system gesture, a second finger): nothing is clicked.

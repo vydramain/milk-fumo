@@ -325,8 +325,8 @@ export class Player {
     const full = this.ws.fullVideo === this;
     return [
       { ...K.prev, codes: ['KeyP'], click: () => this.step(-1) },
-      { ...K.play, label: playing ? K.pause.label : K.play.label, pressed: playing,
-        codes: ['Space'], click: () => this.toggle() },
+      { ...(playing ? K.pause : K.play), accessibleLabel: undefined,
+        codes: ['Space'], clickOnRelease: true, click: playing ? () => this.pause() : () => this.play() },
       { ...K.stop, codes: ['KeyS'], click: () => this.stop() },
       { ...K.next, codes: ['KeyN'], click: () => this.step(1) },
       { ...K.mute, pressed: muted, codes: ['KeyM'], click: () => this.toggleMute() },

@@ -305,7 +305,7 @@ test('Desktop video Full exposes playback controls in the keyboard focus order',
 
   await browser.open('/?open=video/teaser.webm', 1121, 721, 2);
   await pressEnter(browser, await control(browser, 'button', /^stop$/i));
-  const playName = /^play\/pause$/i;
+  const playName = /^play$/i;
   await control(browser, 'button', playName);
   await pressEnter(browser, await control(browser, 'button', /^fullscreen(?: video)?$/i));
   await until(() => browser.evaluate(() => Boolean(document.fullscreenElement)),
@@ -316,10 +316,9 @@ test('Desktop video Full exposes playback controls in the keyboard focus order',
     const focus = await focusedControl(browser);
     return focus?.role.value === 'button' && playName.test(focus.name?.value);
   }, 12);
-  assert.ok(play, 'Tab can focus the Play/Pause button while the video is fullscreen');
+  assert.ok(play, 'Tab can focus the Play button while the video is fullscreen');
   await nativeKey(browser, 'Enter', 13, { text: '\r' });
-  await until(async () => {
-    const node = await control(browser, 'button', playName);
-    return node.properties?.some(({ name, value }) => name === 'pressed' && value.value === 'true');
-  }, 'Enter did not set Play/Pause to pressed');
+  const pause = await control(browser, 'button', /^pause$/i);
+  assert.equal(pause.properties?.find(({ name }) => name === 'pressed'), undefined,
+    'Pause is exposed as a momentary button after Enter starts playback');
 });

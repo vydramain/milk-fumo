@@ -113,7 +113,7 @@ function rows(controls) {
   const groups = new Map();
   for (const item of controls.toSorted((a, b) => a.r.y - b.r.y || a.r.x - b.r.x)) {
     if (!groups.has(item.r.y)) groups.set(item.r.y, []);
-    groups.get(item.r.y).push(item.label);
+    groups.get(item.r.y).push(/^(Play|Pause)$/.test(item.label) ? 'Playback' : item.label);
   }
   return [...groups.values()];
 }
@@ -140,7 +140,9 @@ function desktopView(scene) {
 
 function desktopPlayer(scene) {
   const playback = scene.controls.filter(({ id }) => id.includes(':key:'));
-  assert.deepEqual(playback.map(({ label }) => label), ['Prev', 'Play/Pause', 'Stop', 'Next', 'Mute', 'Seek', 'Volume']);
+  const transport = playback[1]?.label;
+  assert.match(transport, /^(Play|Pause)$/);
+  assert.deepEqual(playback.map(({ label }) => label), ['Prev', transport, 'Stop', 'Next', 'Mute', 'Seek', 'Volume']);
   const position = control(scene, 'position');
   for (const { r, ownsCorners } of playback) {
     assert.ok(contains(scene.canvas, r) && r.y >= bottom(position.r) && ownsCorners,
@@ -197,7 +199,9 @@ function pocketPlayer(scene) {
 
   const position = scene.controls.find(({ id }) => id.endsWith(':position'));
   const playback = scene.controls.filter(({ id }) => id.includes(':key:'));
-  assert.deepEqual(playback.map(({ label }) => label), ['Prev', 'Play/Pause', 'Stop', 'Next', 'Mute', 'Back']);
+  const transport = playback[1]?.label;
+  assert.match(transport, /^(Play|Pause)$/);
+  assert.deepEqual(playback.map(({ label }) => label), ['Prev', transport, 'Stop', 'Next', 'Mute', 'Back']);
   for (const { r, ownsCorners } of playback) {
     assert.ok(contains(scene.canvas, r) && ownsCorners, 'each playback command owns its current hit rectangle');
     assert.ok((!position || right(position.r) < r.x) && r.x === playback[0].r.x, 'landscape commands stay in the right column');

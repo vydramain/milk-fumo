@@ -18,7 +18,7 @@ export class Hits {
   }
   unclip() { this.clips.pop(); }
 
-  // on: { click(x, y), drawPressed(p), wheel(dy), press(x, y) -> { move, up } | move | undefined }
+  // on: { click(x, y), clickOnRelease, drawPressed(p), wheel(dy), press(x, y) -> { move, up } | move | undefined }
   add(r, on, contains) {
     const c = this.clips.at(-1);
     if (c) {
@@ -414,7 +414,8 @@ export function keyBar(p, hits, r, cells, held, wrapped = false) {
     }
     if (clip) p.unclip();
     if (k.click) hits.add(cell, {
-      click: k.click, accessible: { id: 'key:' + (k.id ?? k.key), label: k.accessibleLabel ?? k.label, pressed: k.pressed },
+      click: k.click, clickOnRelease: k.clickOnRelease,
+      accessible: { id: 'key:' + (k.id ?? k.key), label: k.accessibleLabel ?? k.label, pressed: k.pressed },
     });
   });
 }
