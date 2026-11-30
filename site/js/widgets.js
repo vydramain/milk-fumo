@@ -466,14 +466,9 @@ export function errorScreen(p, hits, size, { code, line }, held, click) {
   keyBar(p, hits, cell, [{ key: 'Enter', label: T.returnTo, codes: ['Enter'], click }], held);
 }
 
-// A status field's label precedes the progress bar nested at its trailing edge.
-export function statusContents(p, r, text, load) {
+export function statusContents(p, r, text) {
   const font = uiFont();
-  let width = r.w - 2 * FIELD_TEXT_INSET;
-  if (load && r.w >= LOAD_W + 2 * CONTROL_GAP && r.h >= LOAD_H) {
-    width -= LOAD_W + CONTROL_GAP;
-    loadBar(p, r.x + r.w - CONTROL_GAP - LOAD_W, centeredY(r, LOAD_H), load);
-  }
+  const width = r.w - 2 * FIELD_TEXT_INSET;
   p.text(font, r.x + FIELD_TEXT_INSET, centeredY(r, font.rows), fitText(font, text, width), style.catalog.statusInk);
 }
 

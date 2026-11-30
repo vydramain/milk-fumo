@@ -5,7 +5,7 @@ import { FIELD_TEXT_INSET, PANE_MIN } from './metrics.js';
 import { centeredY, splitRight } from './layout.js';
 import { C, style, catalogMarkerInk } from './theme.js';
 import { uiFont, textWidth, fitText } from './font.js';
-import { FolderState, KIND, kindOf, known, setOf, formatSize, formatBytes, isApp } from './catalog.js';
+import { FolderState, KIND, DIRECTORY_SIZE_LABELS, kindOf, known, setOf, formatSize, formatBytes, isApp } from './catalog.js';
 import { Player } from './media.js';
 import { ImageView } from './image.js';
 import { NoteBody } from './note.js';
@@ -368,7 +368,7 @@ export class PmcPane {
     const kind = kindOf(item);
     const dim = cursor && !active;
     const name = item.dir && !item.up && kind !== 'app' ? item.name + '/' : item.name;
-    const size = item.up ? 'UP--DIR' : item.dir ? (kind === 'app' ? 'APP-DIR' : 'SUB-DIR') : formatSize(item.size);
+    const size = DIRECTORY_SIZE_LABELS[kind] ?? formatSize(item.size);
     p.text(font, r.x + 4, y, KIND[kind].code, catalogMarkerInk(kind, ink, selected));
     p.text(font, r.x + 22, y, fitText(font, name, nameW - 26), ink || (dim ? C.dim : item.dir ? C.bright : C.text));
     p.text(font, r.x + nameW + COL_SIZE - 4 - textWidth(font, size), y, size, ink || (item.dir ? C.dim : C.text));

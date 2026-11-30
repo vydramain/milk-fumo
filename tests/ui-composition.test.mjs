@@ -141,20 +141,91 @@ for (const theme of themes) {
   }
 }
 
-test('Pocket catalog draws its progress indicator inside the status field', (t) => {
+const pocketCatalogSizes = [
+  ['portrait', 240, 320],
+  ['landscape', 320, 240],
+];
+
+test('Pocket catalog fits the full Desktop directory labels beside their filenames', (t) => {
   t.after(() => setTheme('default'));
+  const folder = { name: longLabel, dir: true };
+  const app = { name: 'demo.exe', dir: true };
+  const pocket = openPocket(folder);
+  pocket.pmc.dir = 'nested';
+  pocket.pmc.entries = [folder, app];
+  const expected = [
+    ['..', 'UP--DIR'],
+    [folder.name, 'SUB-DIR'],
+    [app.name, 'APP-DIR'],
+  ];
+  const failures = [];
+
   for (const theme of themes) {
     setTheme(theme);
-    const pocket = openPocket(catalogEntry);
-    for (const [w, h] of [[240, 320], [320, 240]]) {
+    for (const [orientation, w, h] of pocketCatalogSizes) {
       const frame = new Frame(w, h);
       pocket.render(frame, w, h);
-      const label = frame.label('done');
-      const progress = frame.field(label);
-      const status = frame.field(label, (r) => r.w > progress.w);
-      inside(status, progress, theme + ' Pocket nests the progress bar in the status field');
+      for (const [name, label] of expected) {
+        const hit = pocket.hits.list.find(({ on }) => on.accessible?.id === 'row:nested/' + name);
+        assert.ok(hit, theme + ' ' + orientation + ' renders the row for ' + label);
+        const row = hit.r;
+        const labels = frame.labels.filter(({ x, y }) => x >= row.x && x < right(row) && y >= row.y && y < bottom(row));
+        const size = labels.at(-1);
+        const filename = labels.at(-2);
+        const context = theme + ' ' + orientation + ' ' + label;
+        if (size?.label !== label) failures.push(context + ' is drawn as ' + JSON.stringify(size?.label));
+        if (!size || right(size) > right(row) || bottom(size) > bottom(row)) failures.push(context + ' exceeds its row');
+        if (!filename || !size || right(filename) > size.x) failures.push(context + ' overlaps the filename');
+      }
     }
   }
+
+  assert.deepEqual(failures, [], 'each directory label appears in full within its column');
+});
+
+test('Pocket catalog gives the loading indicator a separate full-height field', async (t) => {
+  t.after(() => setTheme('default'));
+  let respond;
+  const pending = new Promise((resolve) => { respond = resolve; });
+  t.mock.method(globalThis, 'fetch', (url) => {
+    if (url === '/content/pocket-status/') return pending;
+    assert.equal(url, '/content/pocket-status-error/');
+    return Promise.resolve(new Response(null, { status: 503 }));
+  });
+  const pocket = openPocket(catalogEntry);
+  const failures = [];
+
+  function check(state, text) {
+    for (const theme of themes) {
+      setTheme(theme);
+      for (const [orientation, w, h] of pocketCatalogSizes) {
+        const frame = new Frame(w, h);
+        pocket.render(frame, w, h);
+        const statusLabel = frame.label(text);
+        const progressLabel = frame.label(state);
+        const status = frame.field(statusLabel);
+        const progress = frame.field(progressLabel);
+        const context = theme + ' ' + orientation + ' ' + state;
+        inside(status, statusLabel, context + ' status text fits in its field');
+        inside(progress, progressLabel, context + ' progress text fits in its field');
+        if (right(status) > progress.x) failures.push(context + ' progress field overlaps the status text field');
+        if (status.y !== progress.y || bottom(status) !== bottom(progress)) {
+          failures.push(context + ' progress field is ' + progress.h + ' px high within a ' + status.h + ' px status row');
+        }
+      }
+    }
+  }
+
+  const request = pocket.changeDir('pocket-status', catalogEntry.name);
+  check('load', /^\.\. \| /);
+  const { name, size, date } = catalogEntry;
+  respond(Response.json([{ name, type: 'file', size, mtime: date }]));
+  await request;
+  check('done', /^example\.txt \| /);
+  await pocket.changeDir('pocket-status-error');
+  check('errr', /^\.\. \| /);
+
+  assert.deepEqual(failures, [], 'the progress cell is always to the right and spans the full status row height');
 });
 
 test('narrow Default Desktop catalog shows a long path prefix within the toolbar field', async (t) => {

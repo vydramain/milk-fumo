@@ -13,6 +13,12 @@ export const KIND = {
   other: { code: 'Fi', color: 'cs' },
 };
 
+export const DIRECTORY_SIZE_LABELS = {
+  up: 'UP--DIR',
+  folder: 'SUB-DIR',
+  app: 'APP-DIR',
+};
+
 const EXT = {
   mp3: 'audio', ogg: 'audio', wav: 'audio', flac: 'audio',
   png: 'image', jpg: 'image', jpeg: 'image', webp: 'image',

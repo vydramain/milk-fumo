@@ -4,11 +4,12 @@
 import { C, style, theme, catalogMarkerInk } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText, wrapText } from './font.js';
 import {
-  Hits, box, button, drawPressedHit, wellFrame, keyBar, NO_KEYS, statusContents, titleBackdrop, titleLabel, tileTab, tabWidth, catalogLauncher,
+  Hits, box, button, drawPressedHit, wellFrame, keyBar, NO_KEYS, titleBackdrop, titleLabel, tileTab, tabWidth, catalogLauncher,
+  statusContents, loadBar, LOAD_W,
 } from './widgets.js';
 import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, MSG_H, TILE_BORDER, TITLE_LABEL_PAD } from './metrics.js';
 import { centeredY, contentRect, equalCellGap, rowCell, splitRight, tabsRect, titleRect } from './layout.js';
-import { FolderState, KIND, kindOf, setOf, formatSize, isApp, resolveLink } from './catalog.js';
+import { FolderState, KIND, DIRECTORY_SIZE_LABELS, kindOf, setOf, formatSize, isApp, resolveLink } from './catalog.js';
 import { NoteBody } from './note.js';
 import { Player, TRANSPORT_GAP } from './media.js';
 import { ImageView } from './image.js';
@@ -609,7 +610,10 @@ export class Pocket {
       fitText(font, '/' + (pm.dir ? pm.dir + '/' : ''), field.w - 8), C.sel);
 
     const well = wellFrame(p, { ...r, y: r.y + BAR, h: r.h - 2 * BAR }, C.inset, CATALOG_WELL_BORDER);
-    const sizeX = well.x + well.w - 6 * 7 - 4;
+    const fileSizeW = 6 * 7;
+    const sizeRight = well.x + well.w - 4;
+    const sizeW = Math.max(fileSizeW, ...Object.values(DIRECTORY_SIZE_LABELS).map((label) => textWidth(font, label)));
+    const sizeX = sizeRight - sizeW;
     p.fill(well.x, well.y, well.w, fillHeight, C.win);
     const hy = well.y + headTop;
     p.text(font, well.x + 4, hy, 'Name', C.bright);
@@ -623,11 +627,13 @@ export class Pocket {
       const cur = n === pm.cursor;
       const ink = cur ? style.catalog.selectionInk : null;
       const y = row.y + rowTop;
+      const fileSize = formatSize(e.size);
+      const size = DIRECTORY_SIZE_LABELS[kind] ?? (style.catalog.trimColumn ? fitText(font, fileSize, fileSizeW) : fileSize);
+      const rowSizeX = Math.min(sizeX, sizeRight - textWidth(font, size));
       if (cur) p.fill(row.x, row.y, row.w, row.h, C.sel);
       p.text(font, row.x + 4, y, KIND[kind].code, catalogMarkerInk(kind, ink, cur));
-      p.text(font, row.x + 20, y, fitText(font, e.name + (e.dir && !e.up && !isApp(e.name) ? '/' : ''), sizeX - row.x - 24), ink || C.text);
-      const size = e.up ? 'UP--DIR' : e.dir ? 'SUB-DIR' : formatSize(e.size);
-      p.text(font, sizeX, y, style.catalog.trimColumn ? fitText(font, size, 6 * 7) : size, ink || (e.dir || e.up ? C.dim : C.text));
+      p.text(font, row.x + 20, y, fitText(font, e.name + (e.dir && !e.up && !isApp(e.name) ? '/' : ''), rowSizeX - row.x - 24), ink || C.text);
+      p.text(font, rowSizeX, y, size, ink || (e.dir || e.up ? C.dim : C.text));
       // A tap on a row puts the cursor there; a tap on the cursor opens it.
       const label = e.up ? 'Parent folder' : e.dir && !isApp(e.name) ? e.name + '/' : e.name;
       hits.add(row, {
@@ -654,12 +660,16 @@ export class Pocket {
       pm.drag -= n * rowH;
     } });
 
-    const status = { ...r, y: r.y + r.h - CONTROL_H, h: CONTROL_H };
-    box(p, status, false, C.inset, style.fieldBorder);
+    const statusRow = { ...r, y: r.y + r.h - CONTROL_H, h: CONTROL_H };
+    const [status, progress] = splitRight(statusRow, LOAD_W);
     const e = all[pm.cursor];
     const files = (pm.entries || []).filter((x) => !x.dir).length;
     const info = e ? e.name + (e.dir || e.up ? '' : ' | ' + formatSize(e.size)) : '';
-    statusContents(p, status, [info, files + ' files'].filter(Boolean).join(' | '), pm);
+    if (status.w > 0) {
+      box(p, status, false, C.inset, style.fieldBorder);
+      statusContents(p, status, [info, files + ' files'].filter(Boolean).join(' | '));
+    }
+    if (progress.w === LOAD_W) loadBar(p, progress.x, progress.y, pm, progress.h);
   }
 
   // The phone's now-playing well and Position slider sit above the playlist or fitted video frame.
