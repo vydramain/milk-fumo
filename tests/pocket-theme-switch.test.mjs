@@ -5,7 +5,7 @@ import { openBrowser, until } from './ui-baseline-browser.mjs';
 
 const chromium = process.env.CHROMIUM || 'chromium';
 const path = 'video/teaser.webm';
-const themeLabel = /^(?:vgui2|win-55|Theme: (?:Default|Win-55))$/;
+const themeLabel = /^(?:vgui2|win-55|Theme: (?:vgui2|win-55|Default|Win-55))$/;
 
 async function control(browser, name) {
   return until(() => browser.evaluate((name) => {
@@ -76,7 +76,7 @@ for (const [orientation, w, h] of [['portrait', 393, 852], ['landscape', 852, 39
     assert.deepEqual(before.tiles, [['video', 'true'], ['ppmc', 'false']]);
     assert.equal(before.playing, true);
     const captions = [];
-    for (const [theme, caption] of [['win-55', 'win-55'], ['default', 'vgui2']]) {
+    for (const [theme, caption] of [['win-55', 'Theme: win-55'], ['default', 'Theme: vgui2']]) {
       await tap(browser, themeLabel);
       await until(async () => (await session(browser)).theme === theme, 'One tap did not select ' + theme);
       // The stored theme changes before the Canvas and its accessible controls render.

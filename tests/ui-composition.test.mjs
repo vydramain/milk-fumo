@@ -13,16 +13,17 @@ globalThis.FontFace = class {
 };
 
 const { Paint } = await import('../site/js/paint.js');
-const { textWidth, win55FontReady } = await import('../site/js/font.js');
+const { textWidth, uiFont, win55FontReady } = await import('../site/js/font.js');
 const { Workspace } = await import('../site/js/workspace.js');
 const { leaf, newLayout, split } = await import('../site/js/layout.js');
 const { PmcPane } = await import('../site/js/pmc.js');
 const { Pocket } = await import('../site/js/pocket.js');
 const { Player } = await import('../site/js/media.js');
 const { layout, parse } = await import('../site/js/markdown.js');
-const { footBar } = await import('../site/js/widgets.js');
+const { footBar, Hits } = await import('../site/js/widgets.js');
 const { CONTROL_GAP } = await import('../site/js/metrics.js');
-const { setTheme } = await import('../site/js/theme.js');
+const themeModule = await import('../site/js/theme.js');
+const { setTheme } = themeModule;
 await win55FontReady;
 
 const themes = ['default', 'win-55'];
@@ -227,6 +228,22 @@ test('Pocket catalog gives the loading indicator a separate full-height field', 
   check('errr', /^\.\. \| /);
 
   assert.deepEqual(failures, [], 'the progress cell is always to the right and spans the full status row height');
+});
+
+test('Desktop PMC uses the Win-55 shortcut color and shows only actionable commands', (t) => {
+  t.after(() => setTheme('default'));
+  setTheme('win-55');
+  const catalog = new PmcPane(desktop(), '');
+  const frame = new Frame(480, 20);
+  const hits = new Hits();
+  catalog.keyBar(frame, hits, frame.bounds(), new Set());
+
+  assert.deepEqual(hits.list.map(({ on }) => on.accessible.label), ['Open', 'View', 'Panel', 'Up']);
+  assert.ok(frame.labels.every(({ label }) => label !== 'Letters' && label !== 'Search'));
+  const key = frame.label('Enter');
+  assert.equal(themeModule.C.keycap, '#B4B4B4');
+  assert.ok(frame.fills.some((fill) => fill.color === themeModule.C.keycap
+    && fill.x <= key.x && right(fill) >= right(key)));
 });
 
 test('narrow Default Desktop catalog shows a long path prefix within the toolbar field', async (t) => {
@@ -462,7 +479,7 @@ for (const theme of themes) {
 test('Desktop bottom commands match the tile rails, painted hit rectangles and order in both themes', (t) => {
   t.after(() => setTheme('default'));
   for (const theme of themes) {
-    const caption = theme === 'default' ? 'vgui2' : 'win-55';
+    const caption = theme === 'default' ? 'Theme: vgui2' : 'Theme: win-55';
     const order = ['Focus', 'Open', 'Move', 'Resize', 'Close', caption, 'Scale'];
     setTheme(theme);
     const workspace = desktop();
@@ -479,6 +496,15 @@ test('Desktop bottom commands match the tile rails, painted hit rectangles and o
         assert.ok(frame.boxes.some((box) => box.x === r.x && box.y === r.y && box.w === r.w && box.h === r.h),
           theme + ' ' + on.accessible.label + ' hit matches its painted box at width ' + w);
       }
+      const resize = cells[3].r;
+      const onResize = ({ x, y }) => x >= resize.x && x < right(resize) && y >= resize.y && y < bottom(resize);
+      const key = frame.labels.find((ink) => ink.label === 'Shift+R' && onResize(ink));
+      const resizeLabel = frame.labels.find((ink) => ink.label === 'Resize' && onResize(ink));
+      const background = frame.fills.find((fill) => fill.color === themeModule.C.keycap && onResize(fill)
+        && fill.x <= key.x && right(fill) >= right(key));
+      assert.ok(background, theme + ' draws the PMC shortcut background');
+      assert.equal(resizeLabel.x - right(background), textWidth(uiFont(), ' '),
+        theme + ' separates the shortcut background and caption by one space');
       const button = cells.at(-2).r;
       const label = frame.label(caption);
       inside(button, label, theme + ' shows the Theme label within the button');
@@ -491,7 +517,7 @@ test('Desktop Theme uses the same rest and press styling as adjacent commands', 
   const errors = [];
   for (const theme of themes) {
     setTheme(theme);
-    const caption = theme === 'default' ? 'vgui2' : 'win-55';
+    const caption = theme === 'default' ? 'Theme: vgui2' : 'Theme: win-55';
     const looks = (name, held) => {
       const workspace = desktop();
       workspace.L = newLayout(leaf(['left']));
@@ -506,7 +532,7 @@ test('Desktop Theme uses the same rest and press styling as adjacent commands', 
       const frame = held ? drawDesktop(workspace) : before;
       const matches = (rect) => rect.x === r.x && rect.y === r.y && rect.w === r.w && rect.h === r.h;
       const { width, raised } = frame.bevels.findLast(({ r }) => matches(r));
-      const ink = frame.label(name === caption ? /^(?:vgui2|win-55|Theme: (?:Default|Win-55))$/ : name);
+      const ink = frame.label(name === caption ? /^(?:vgui2|win-55|Theme: (?:vgui2|win-55|Default|Win-55))$/ : name);
       return { width, raised, fill: frame.fills.findLast(matches)?.color, ink: ink.color, inkY: ink.y - r.y };
     };
     const compare = (label, actual, expected) => {
@@ -526,11 +552,11 @@ test('Pocket puts the compact theme button at the right title rail without a clo
   const pocket = openPocket(catalogEntry);
   for (const theme of themes) {
     setTheme(theme);
-    const caption = theme === 'default' ? 'vgui2' : 'win-55';
+    const caption = theme === 'default' ? 'Theme: vgui2' : 'Theme: win-55';
     for (const [w, h] of [[240, 320], [320, 240]]) {
       const frame = new Frame(w, h);
       pocket.render(frame, w, h);
-      const ink = frame.label(/^(?:vgui2|win-55|Theme: (?:Default|Win-55))$/);
+      const ink = frame.label(/^(?:vgui2|win-55|Theme: (?:vgui2|win-55|Default|Win-55))$/);
       const button = pocket.hits.find(ink.x, ink.y, 'click');
       assert.ok(button, 'the painted theme caption is tappable');
       inside(button.r, ink, 'the full caption fits inside the theme button');

@@ -53,7 +53,7 @@ function scene(browser, path) {
     if (!frame || frame.search !== location.search || new URLSearchParams(frame.search).get('open') !== path) return;
     const controls = document.querySelector('#canvas-controls');
     const theme = [...controls.querySelectorAll('button')].find((button) =>
-      /^(vgui2|win-55)$/.test(button.getAttribute('aria-label')));
+      /^Theme: (vgui2|win-55)$/.test(button.getAttribute('aria-label')));
     const tabs = [...controls.querySelectorAll('[role="tab"]')];
     const selected = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
     if (!theme || !selected) return;
@@ -135,7 +135,7 @@ test('Pocket file titles and type tabs in Chromium', { timeout: 60000 }, async (
       for (const [orientation, viewport] of [['portrait', portrait], ['landscape', landscape]]) {
         await openFile(browser, longPath, viewport, theme);
         const { title, canvasLeft, theme: themeLabel, themeLeft } = await scene(browser, longPath);
-        assert.equal(themeLabel, theme === 'default' ? 'vgui2' : theme);
+        assert.equal(themeLabel, theme === 'default' ? 'Theme: vgui2' : 'Theme: win-55');
         assert.ok(title.length, orientation + ' paints a visible title');
         for (const { left, right } of title) {
           assert.ok(left >= canvasLeft && right <= themeLeft, orientation + ' keeps the title before the theme button');

@@ -295,7 +295,7 @@ const PLAYER_CELLS = [
   { ...PLAYER_KEYS.seek, codes: ['ArrowRight', 'ArrowLeft'] }, { ...PLAYER_KEYS.volume, codes: ['ArrowUp', 'ArrowDown'] },
 ];
 const BARS_OF = {
-  pmc: PMC_KEYS.map((k, i) => ({ ...k, codes: [['Enter'], ['F3'], ['Tab'], ['Ctrl+PageUp'], []][i] })),
+  pmc: PMC_KEYS.map((k, i) => ({ ...k, codes: [['Enter'], ['F3'], ['Tab'], ['Ctrl+PageUp']][i] })),
   Player: PLAYER_CELLS,
   Video: [...PLAYER_CELLS.slice(0, 5), { ...PLAYER_KEYS.loop, codes: ['KeyL'] }, ...PLAYER_CELLS.slice(5), { ...PLAYER_KEYS.full, codes: ['KeyF'] }],
   Image: [{ ...IMAGE_KEYS.prev, codes: ['ArrowLeft', 'KeyP'] }, { ...IMAGE_KEYS.next, codes: ['ArrowRight', 'KeyN'] }],
@@ -348,7 +348,7 @@ const DEMOS = {
   // Foundations
   palette: { w: 664, h: 224, make: drawing((p) => {
     const groups = [
-      ['Editor tokens and vgui2-deck states', ['win', 'inset', 'btn', 'sel', 'hi', 'lo', 'dark', 'text', 'bright', 'dim']],
+      ['Interface colors', ['win', 'inset', 'btn', 'sel', 'hi', 'lo', 'dark', 'text', 'bright', 'dim', 'keycap']],
       ['Catppuccin Mocha, the navy wells', ['cb', 'crust', 'ct', 'cs', 'csurf', 'cov', 'cur', 'green', 'teal', 'peach', 'blue', 'mauve', 'yellow', 'red']],
     ];
     let y = 6;

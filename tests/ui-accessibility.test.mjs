@@ -124,7 +124,7 @@ test('Desktop exposes named buttons while mouse, tile focus shortcuts and iframe
   assert.equal(await browser.evaluate(() => window.appKey), 'ArrowRight', 'The iframe receives ordinary keys');
 
   await browser.open('/', 1121, 721, 2);
-  await click(browser, await canvasPoint(browser, 'vgui2'));
+  await click(browser, await canvasPoint(browser, 'Theme: vgui2'));
   await themeIs(browser, 'win-55');
   await key(browser, 'F2', 'F2', 8);
   await themeIs(browser, 'default');
@@ -133,10 +133,10 @@ test('Desktop exposes named buttons while mouse, tile focus shortcuts and iframe
   await key(browser, 'ArrowRight', 'ArrowRight', 8);
   await pathIs(browser, '');
   await control(browser, 'button', /maximize|full\s*screen/i);
-  const theme = await control(browser, 'button', /^vgui2$/);
+  const theme = await control(browser, 'button', /^Theme: vgui2$/);
   await activate(browser, theme);
   await themeIs(browser, 'win-55');
-  await control(browser, 'button', /^win-55$/);
+  await control(browser, 'button', /^Theme: win-55$/);
 });
 
 test('Pocket exposes command buttons and tab selection by touch and accessible activation in both orientations', async (t) => {
@@ -153,7 +153,7 @@ test('Pocket exposes command buttons and tab selection by touch and accessible a
 
     const catalog = await control(browser, 'tab', /^ppmc$/i, false);
     await control(browser, 'tab', /^note$/i, true);
-    await control(browser, 'button', /^vgui2$/);
+    await control(browser, 'button', /^Theme: vgui2$/);
     await activate(browser, catalog);
     await pathIs(browser, '');
     await control(browser, 'tab', /^ppmc$/i, true);

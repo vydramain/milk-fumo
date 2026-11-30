@@ -73,7 +73,7 @@ function commandBar(browser, theme, scale, hasMessage = false) {
     if (frame?.scale !== scale || frame.theme !== theme) return;
     const controls = [...document.querySelectorAll('#canvas-controls button[aria-label]')];
     const named = (pattern) => controls.find((node) => pattern.test(node.getAttribute('aria-label')));
-    const themeButton = named(/^(?:vgui2|win-55|Theme: (?:Default|Win-55))$/);
+    const themeButton = named(/^(?:vgui2|win-55|Theme: (?:vgui2|win-55|Default|Win-55))$/);
     const scaleButton = named(/^Scale$/);
     const ink = frame.labels.find((ink) => ink.label === message);
     if (!themeButton || !scaleButton || Boolean(ink) !== hasMessage) return;
@@ -173,7 +173,7 @@ test('Both themes place Theme before Scale at fractional DPR and theme switches 
     }
     for (const { theme, scale, sameRow, gap, order } of states) {
       assert.ok(sameRow && gap > 0, theme + ' places Theme to the left of Scale at ' + scale + 'x');
-      assert.deepEqual(order, ['Focus', 'Open', 'Move', 'Resize', 'Close', theme === 'default' ? 'vgui2' : 'win-55', 'Scale']);
+      assert.deepEqual(order, ['Focus', 'Open', 'Move', 'Resize', 'Close', theme === 'default' ? 'Theme: vgui2' : 'Theme: win-55', 'Scale']);
     }
   });
 
@@ -181,7 +181,7 @@ test('Desktop shows compact theme captions and no wall clock', { timeout: 30000 
   const browser = await openDesktop(t, 'about.md');
   if (!browser) return;
 
-  for (const [theme, caption] of [['default', 'vgui2'], ['win-55', 'win-55']]) {
+  for (const [theme, caption] of [['default', 'Theme: vgui2'], ['win-55', 'Theme: win-55']]) {
     const bar = await commandBar(browser, theme, 2);
     assert.deepEqual(bar.clockLabels, [], theme + ' does not paint a clock in the note workspace');
     const [shortcut, label] = bar.scaleLabels;

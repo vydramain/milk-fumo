@@ -62,7 +62,7 @@ export const LINK_LINES = {
 };
 
 export const T = {
-  theme: { default: 'vgui2', 'win-55': 'win-55' },
+  theme: { default: 'Theme: vgui2', 'win-55': 'Theme: win-55' },
   tooSmallTitle: 'Screen too small',
   tooSmallNeeds: 'Needs at least',
   tooSmallNow: 'This screen',
@@ -101,7 +101,6 @@ export const PMC_KEYS = [
   { key: 'F3', label: 'View' },
   { key: 'Tab', label: 'Panel' },
   { key: 'Ctrl+PgUp', label: 'Up' },
-  { key: 'Letters', label: 'Search' },
 ];
 
 // The key bar of the player: the key as shown and the name after it. Space is one cell, Play or Pause by the state

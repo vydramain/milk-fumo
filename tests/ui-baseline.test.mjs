@@ -285,7 +285,7 @@ test('records the app and design-system UI baselines', { timeout: 120000 }, asyn
       window.baselineFrame = document.querySelector('iframe');
       document.documentElement.requestFullscreen = async () => { throw new TypeError('Fullscreen denied'); };
     });
-    await tap(browser, theme === 'default' ? 'vgui2' : 'win-55');
+    await tap(browser, theme === 'default' ? 'Theme: vgui2' : 'Theme: win-55');
     const rethemed = await wait((state) => state.theme !== theme, 'Pocket theme button did not switch themes');
     const sameFrame = () => browser.evaluate(() => window.baselineFrame === document.querySelector('iframe'));
     assert(await sameFrame(), 'theme switch keeps the same iframe');
@@ -317,7 +317,7 @@ test('records the app and design-system UI baselines', { timeout: 120000 }, asyn
       video.currentTime = 1;
     });
     await wait((state) => state.playback.time === 1 && state.playback.paused, 'Pocket video did not pause at 1 s');
-    await tap(browser, theme === 'default' ? 'vgui2' : 'win-55');
+    await tap(browser, theme === 'default' ? 'Theme: vgui2' : 'Theme: win-55');
     const rethemedVideo = await wait((state) => state.theme !== theme, 'Pocket video theme did not switch');
     assert(await browser.evaluate(() => window.baselineVideo === document.querySelector('video')));
     assert.deepEqual(rethemedVideo.playback, { time: 1, paused: true, src: video.playback.src });

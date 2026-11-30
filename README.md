@@ -26,7 +26,7 @@ The modifier key is **Shift**. Keys are matched by physical position (`KeyboardE
 | UI scale 1x, 1.5x or 2x | the **Scale** cell of the bottom bar | `Shift+S` |
 | Switch theme | the **Theme** button immediately left of **Scale** in the bottom bar | `Shift+F2` |
 
-The Desktop theme button is labeled **vgui2** in the default theme and **win-55** in Win-55. Tap the Pocket title-bar button labeled **vgui2** or **win-55** to switch themes; Pocket has no clock in its title bar.
+The Desktop theme button is labeled **Theme: vgui2** in the default theme and **Theme: win-55** in Win-55. Tap the Pocket title-bar button labeled **Theme: vgui2** or **Theme: win-55** to switch themes; Pocket has no clock in its title bar.
 
 In Pocket, the title bar shows the current file name (or `ppmc` for the catalog) and the theme button at the right. The first visit uses the **vgui2** theme. The browser remembers your choice in `localStorage`.
 

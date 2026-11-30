@@ -24,7 +24,6 @@ const MC_KEYS = [
   { action: 'quick', codes: ['F3'] },
   { action: 'tab', codes: ['Tab'] },
   { action: 'up', codes: ['Ctrl+PageUp'] },
-  { action: null, codes: [] },
 ];
 
 function newPanel(dir) {
@@ -441,12 +440,12 @@ export class PmcPane {
     if (progress.w === LOAD_W) loadBar(p, progress.x, progress.y, load, progress.h);
   }
 
-  // The key bar. Letters only says how the search works; its click makes the panel active, like its keys would.
+  // The key bar shows commands that can be run with a click.
   keyBar(p, hits, r, held) {
     const cells = MC_KEYS.map((k, i) => ({
       ...PMC_KEYS[i], codes: k.codes,
       pressed: k.action === 'quick' ? !!this.quick : undefined,
-      click: () => (k.action ? this.mcKey(k.action) : this.activate(this.listIdx)),
+      click: () => this.mcKey(k.action),
     }));
     keyBar(p, hits, r, cells, held);
   }

@@ -95,7 +95,7 @@ function fitted(state, { width, height }, overlay) {
   return Object.keys(failures).length ? failures : null;
 }
 
-for (const [theme, caption] of [['default', 'vgui2'], ['win-55', 'win-55']]) {
+for (const [theme, caption] of [['default', 'Theme: vgui2'], ['win-55', 'Theme: win-55']]) {
   test('Pocket keeps its tiles, controls and sessions across repeated rotations in ' + caption, { timeout: 60000 }, async (t) => {
     try {
       execFileSync(chromium, ['--version']);

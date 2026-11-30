@@ -246,12 +246,12 @@ for (const mobile of [false, true]) {
     });
     if (!browser) return;
     const { check, done } = checkControls(browser);
-    const theme = /^(?:vgui2|win-55|Theme: (?:Default|Win-55))$/;
-    await check(theme, false, 'Default theme', { ...momentary, name: 'vgui2' });
+    const theme = /^(?:vgui2|win-55|Theme: (?:vgui2|win-55|Default|Win-55))$/;
+    await check(theme, false, 'Default theme', { ...momentary, name: 'Theme: vgui2' });
     await (mobile ? touch : mouse)(browser, theme);
-    await check(theme, false, 'Win-55 after pointer release', { ...momentary, name: 'win-55' });
+    await check(theme, false, 'Win-55 after pointer release', { ...momentary, name: 'Theme: win-55' });
     await enter(browser, theme);
-    await check(theme, false, 'Default after keyboard activation', { ...momentary, name: 'vgui2' });
+    await check(theme, false, 'Default after keyboard activation', { ...momentary, name: 'Theme: vgui2' });
     done();
   });
 }

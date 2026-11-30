@@ -17,6 +17,7 @@ const DEFAULT = {
   hi: '#7E8776',       // light bevel
   lo: '#32392C',       // dark bevel
   dark: '#282E20',     // darkest surface
+  keycap: '#282E20',   // shortcut background
   text: '#D8DED3',
   bright: '#F1F2F0',
   dim: '#758666',
@@ -45,6 +46,7 @@ export const WIN55 = {
   hi: '#FFFFFF',
   lo: '#555555',
   dark: '#BFBFBF',
+  keycap: '#B4B4B4',
   text: '#000000',
   bright: '#000000',
   dim: '#555555',

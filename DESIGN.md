@@ -57,7 +57,7 @@ What Shift costs: it types capitals in text fields, it takes `Shift`+arrows and 
 
 The table of actions with their mouse and keyboard ways is in the [Controls section of README.md](README.md#controls).
 
-The environment bar at the bottom is always visible. It shows the key for each action, and every cell can be clicked. Every tile also ends with its own key bar, and its cells can be clicked too. Above it is a message line, for example one that says why a border will not move further. In both themes, Theme is the command immediately left of Scale in the bottom row; its visible label is `vgui2` or `win-55`, according to the current theme. The message row appears above the bar when needed. The screen owns the controls, their order and their rows; the selected theme supplies their fonts, dimensions, spacing and drawing style. Switching themes redraws the same screen in place and preserves the open session.
+The environment bar at the bottom is always visible. Each shortcut has a dark background and one space of separation from its caption. Every cell can be clicked. Every tile also ends with its own key bar, and its cells can be clicked too. Above it is a message line, for example one that says why a border will not move further. In both themes, Theme is the command immediately left of Scale in the bottom row; its visible label is `Theme: vgui2` or `Theme: win-55`, according to the current theme. The message row appears above the bar when needed. The screen owns the controls, their order and their rows; the selected theme supplies their fonts, dimensions, spacing and drawing style. Switching themes redraws the same screen in place and preserves the open session.
 
 ## Tiles
 
@@ -92,7 +92,7 @@ pmc (PSEUDO Midnight Commander) is the file panel. The UI is that of the editor'
 - **Letters** - quick search by the start of a name; `Backspace` erases; `Esc` clears.
 - **Columns** - Name, Size, Modified. Folders come first and show `SUB-DIR` instead of a size; `..` shows `UP--DIR`. A folder's name ends in `/`, except an app's (`plug-run.exe`, `APP-DIR`), which is a program rather than a place; the quick view's Path line of an app has no trailing slash either. A status line under the list describes the file under the cursor and the folder's total.
 - There is no copy, move or delete: the site is read-only.
-- The tile's bottom line is pmc's key bar: Enter Open, F3 View, Tab Panel, Ctrl+PgUp Up, Letters Search. Every key in it can be clicked. `Esc` has no cell; it works as described above.
+- The tile's bottom line is pmc's key bar: Enter Open, F3 View, Tab Panel, Ctrl+PgUp Up. Every key in it can be clicked. `Esc` has no cell; it works as described above.
 - On Desktop, the status line under each pmc list has three adjacent fields: the cursor item's status text, the load indicator and the date. Each field has its own frame, and the indicator's frame spans the full row height. The indicator shows `load`, `done` or `errr`.
 
 ## Tile types
@@ -176,7 +176,7 @@ A phone shows the site as a Pocket PC would: one tile fills the screen, the open
 
 - **Scale.** The layout is 240 px across the screen's short side, as a Pocket PC screen. The scale k is the largest whole number with 240 * k <= the short side, so font pixels stay whole and k does not change when the phone turns (iPhone 15: 294x639 upright, 639x294 turned); the layout is the device size / k.
 - **Start.** The note `readme.md`. Its `{{actions}}` block is the touch tutorial (`POCKET_ACTIONS` in `texts.js`): open ppmc, enter a folder, open a file, switch tiles, run an app, go back. A [link](#links) opens one tile instead.
-- **Screen.** Top to bottom: the title bar (the current file's basename, or `ppmc` for the catalog, and a theme button at the right), the tile, the key bar (4 cells a row, Back always in the last slot), the message line, the tab strip with the **ppmc** cell at the right. The theme button reads `vgui2` or `win-55`; there is no clock. The bottom tab keeps the tile's type name while the title shows its current file; long file names can be clipped to fit the title bar. ppmc opens the file panel and is sunken while it is the current tile. Its tab is `ppmc`.
+- **Screen.** Top to bottom: the title bar (the current file's basename, or `ppmc` for the catalog, and a theme button at the right), the tile, the key bar (4 cells a row, Back always in the last slot), the message line, the tab strip with the **ppmc** cell at the right. The theme button reads `Theme: vgui2` or `Theme: win-55`; there is no clock. The bottom tab keeps the tile's type name while the title shows its current file; long file names can be clipped to fit the title bar. ppmc opens the file panel and is sunken while it is the current tile. Its tab is `ppmc`.
 - **Turned.** A phone held sideways (wider than tall) gets its own layout for every tile: the title bar across the full width, with the theme button at its right end; under it the tile on the left and the tile's key cells as a column 64 px wide on the right, from under the title bar, with Back as its bottom cell; the message line and the tab strip across the bottom. Rotation redraws the layout in place without reloading. Open tiles, running app state, the current media file, playback mode and position are retained.
 - **ppmc.** One panel. A tap moves the cursor, a tap on the cursor opens the row; Open, Up and Down in the key bar do the same. Rows use the shared `SUB-DIR`, `APP-DIR` and `UP--DIR` size-column labels for regular folders, apps and the parent entry. The load indicator is a separate cell on the right of the status text and fills the status row's height (`load`, `done` or `errr`). A file opens in the tile of its type: note, player, video, image, app; another type gives "no viewer".
 - **Mode.** Chosen once, at load: `main.js` makes either the pocket version or the workspace, never both. A device that changes its primary input keeps its mode until the page is reloaded.
@@ -254,6 +254,9 @@ The Default palette is the editor's token table in [`rv_editor_theme.hpp`](https
 | Main text | `#D8DED3` |
 | Bright text | `#F1F2F0` |
 | Inactive text | `#758666` |
+| Shortcut background (`C.keycap`) | `#282E20` |
+
+Win-55 uses `#B4B4B4` for the shortcut background on `#CBCBCB` buttons.
 
 Wells use Catppuccin Mocha: background `#1e1e2e`, darkest `#11111b`, text `#cdd6f4`, muted `#a6adc8`, accents green `#a6e3a1`, teal `#94e2d5`, peach `#fab387`, blue `#89b4fa`, mauve `#cba6f7`, yellow `#f9e2af`, red `#f38ba8`.
 

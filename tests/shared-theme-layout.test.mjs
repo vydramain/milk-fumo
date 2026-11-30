@@ -134,13 +134,13 @@ test('Desktop theme switches retain a live four-tile session', { timeout: 30000 
   const anchorY = ({ paragraphs }) => paragraphs.find(({ label }) => label === 'Paragraph20')?.y;
   const noteAtTop = new Map();
   for (const theme of ['vgui2', 'win-55']) {
-    await waitTheme(browser, theme);
+    await waitTheme(browser, `Theme: ${theme}`);
     const top = await session(browser);
     assert.ok(top.paragraphs.some(({ label }) => label === 'Paragraph0'), theme + ' starts with the note at the top');
     noteAtTop.set(theme, anchorY(top));
     await key(browser, 'F2', 8);
   }
-  await waitTheme(browser, 'vgui2');
+  await waitTheme(browser, 'Theme: vgui2');
   await browser.evaluate(async () => {
     const scroll = document.querySelector('#canvas-controls button[aria-label="Scroll"]');
     for (let i = 0; i < 15; i++) scroll.click();
@@ -176,7 +176,7 @@ test('Desktop theme switches retain a live four-tile session', { timeout: 30000 
 
   for (const theme of ['win-55', 'vgui2']) {
     await key(browser, 'F2', 8);
-    await waitTheme(browser, theme);
+    await waitTheme(browser, `Theme: ${theme}`);
     const after = await session(browser);
     assert.deepEqual(after.tiles, before.tiles, theme + ' keeps all four tiles open');
     assert.deepEqual(after.selection, before.selection, theme + ' keeps the catalog selection');
@@ -267,7 +267,7 @@ test('Desktop paints the normal command bar and all catalog states in both theme
     await browser.send('Input.dispatchMouseEvent', { ...file, type, button: 'left', clickCount: 1 });
   }
 
-  for (const [theme, caption] of [['default', 'vgui2'], ['win-55', 'win-55']]) {
+  for (const [theme, caption] of [['default', 'Theme: vgui2'], ['win-55', 'Theme: win-55']]) {
     await waitTheme(browser, caption);
     await capture(browser, theme + '-desktop-command-bar', await commandRow(browser));
     await capture(browser, theme + '-catalog-done', await catalogRow(browser, 'done'));
@@ -277,7 +277,7 @@ test('Desktop paints the normal command bar and all catalog states in both theme
   await activate(browser, 'restricted/');
   await until(() => browser.evaluate(() => typeof window.failListing === 'function'), 'The restricted folder did not request its listing');
   for (const state of ['load', 'errr']) {
-    for (const [theme, caption] of [['default', 'vgui2'], ['win-55', 'win-55']]) {
+    for (const [theme, caption] of [['default', 'Theme: vgui2'], ['win-55', 'Theme: win-55']]) {
       await waitTheme(browser, caption);
       await capture(browser, theme + '-catalog-' + state, await catalogRow(browser, state));
       await key(browser, 'F2', 8);

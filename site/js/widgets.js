@@ -227,8 +227,11 @@ export function catalogLauncher(p, hits, r, hitRect, label, { active, opened, cl
 // A row of Desktop commands, with enough width for each caption and shortcut where space permits.
 export function commandBar(p, hits, row, cells) {
   const font = uiFont();
-  const padding = 12;
-  const widths = cells.map(({ key, label }) => padding + textWidth(font, key) + textWidth(font, label));
+  const padding = 8;
+  const keyPadding = 6;
+  const gap = textWidth(font, ' ');
+  const widths = cells.map(({ key, label }) =>
+    padding + (key ? textWidth(font, key) + keyPadding + gap : 0) + textWidth(font, label));
   const spare = row.w - widths.reduce((sum, width) => sum + width, 0);
   const fit = spare >= CONTROL_GAP * (cells.length - 1);
   const space = fit ? { ...row, w: spare } : row;
@@ -241,13 +244,19 @@ export function commandBar(p, hits, row, cells) {
       used += widths[index];
     }
     const y = centeredY(r, font.rows);
-    const shortcut = fitText(font, key, r.w - 8);
-    const keyWidth = textWidth(font, shortcut);
-    const caption = fitText(font, label, r.w - padding - keyWidth);
+    const shortcut = fitText(font, key, r.w - padding - keyPadding - gap);
+    const keyWidth = shortcut ? textWidth(font, shortcut) + keyPadding : 0;
+    const labelOffset = keyWidth ? keyWidth + gap : 0;
+    const caption = fitText(font, label, r.w - padding - labelOffset);
+    const x = r.x + padding / 2;
+    const keyHeight = Math.min(r.h - 2, font.rows + 2);
     const draw = (q, down) => {
       box(q, r, !down, down ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
-      if (shortcut) q.text(font, r.x + 4, y, shortcut, C.sel);
-      if (caption) q.text(font, r.x + 6 + keyWidth, y, caption, C.text);
+      if (shortcut) {
+        q.fill(x, centeredY(r, keyHeight), keyWidth, keyHeight, C.keycap);
+        q.text(font, x + keyPadding / 2, y, shortcut, C.bright);
+      }
+      if (caption) q.text(font, x + labelOffset, y, caption, C.text);
     };
     draw(p, down);
     hits.add(r, { click, accessible, rasterBounds: true, drawPressed: (q) => draw(q, true) });
@@ -394,7 +403,7 @@ export function keyBar(p, hits, r, cells, held, wrapped = false) {
     if (wrapped) {
       const key = fitText(font, k.key, w - 12);
       const kw = textWidth(font, key);
-      p.fill(cell.x + 3, cell.y + 2, kw + 4, 10, C.dark);
+      p.fill(cell.x + 3, cell.y + 2, kw + 4, 10, C.keycap);
       p.text(font, cell.x + 5, y, key, C.bright);
       const nx = cell.x + 3 + kw + 4 + 3;
       p.text(font, nx, y, fitText(font, k.label, cell.x + w - nx - labelEndInset), C.text);
@@ -407,7 +416,7 @@ export function keyBar(p, hits, r, cells, held, wrapped = false) {
         key = fitText(font, k.key, Math.max(charAdvance(font, [...k.key][0] || ' '), w - 16 - textWidth(font, label)));
       }
       const keyW = textWidth(font, key);
-      p.fill(cell.x + 4, cell.y + 2, keyW + 6, 10, C.dark);
+      p.fill(cell.x + 4, cell.y + 2, keyW + 6, 10, C.keycap);
       p.text(font, cell.x + 7, y, key, C.bright);
       const nx = cell.x + 4 + keyW + 6 + 4;
       p.text(font, nx, y, fitText(font, label, cell.x + w - nx - 2), C.text);
