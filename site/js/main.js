@@ -66,8 +66,10 @@ function draw() {
   const d = dpr();
   view.dpr = d;
   if (pocket) {
-    // The pocket version: the window, at the largest whole scale that keeps a 240 px wide layout.
-    const size = { w: Math.round(innerWidth * d), h: Math.round(innerHeight * d) };
+    // The old frame can make the mobile browser widen innerWidth as it turns. Use the layout viewport
+    // so the next frame fits the new screen, at the largest whole scale that keeps a 240 px wide layout.
+    const { clientWidth, clientHeight } = document.documentElement;
+    const size = { w: Math.round(clientWidth * d), h: Math.round(clientHeight * d) };
     fitCanvas(size, d);
     const L = layoutOf(size.w, size.h);
     view.ui = L.k;
@@ -355,6 +357,8 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 window.addEventListener('resize', requestDraw);
+// A scrollbar from the old Pocket frame can disappear after the window resize without another window event.
+if (MOBILE) window.visualViewport?.addEventListener('resize', requestDraw);
 
 // DPR can change while the CSS viewport keeps its size. Follow the current resolution after each change.
 function watchDpr() {

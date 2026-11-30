@@ -49,6 +49,10 @@ async function openApp(t, { mobile, path, listings, theme = 'default', catalog =
   const document = Object.assign(new EventTarget(), {
     getElementById: (id) => id === 'screen' ? canvas : null,
     querySelector: () => null,
+    documentElement: {
+      get clientWidth() { return innerWidth; },
+      get clientHeight() { return innerHeight; },
+    },
     createElement: (tag) => {
       const element = Object.assign(new Element(), { tagName: tag, getContext: () => ctx });
       element.style = new Proxy({}, {

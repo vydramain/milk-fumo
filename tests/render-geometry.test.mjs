@@ -225,6 +225,8 @@ async function openPocket(t, filename, { nativeFull = true } = {}) {
     getElementById: (id) => id === 'screen' ? canvas : null,
     querySelector: () => null,
     documentElement: {
+      get clientWidth() { return innerWidth; },
+      get clientHeight() { return innerHeight; },
       async requestFullscreen() {
         if (!nativeFull) throw new TypeError('Fullscreen request was denied');
         document.fullscreenElement = this;
