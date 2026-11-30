@@ -503,6 +503,9 @@ test('Desktop bottom commands match the tile rails, painted hit rectangles and o
       const background = frame.fills.find((fill) => fill.color === themeModule.C.keycap && onResize(fill)
         && fill.x <= key.x && right(fill) >= right(key));
       assert.ok(background, theme + ' draws the PMC shortcut background');
+      const { width: border } = frame.bevels.find(({ r }) => r === resize);
+      inside({ x: resize.x + border, y: resize.y + border, w: resize.w - 2 * border, h: resize.h - 2 * border },
+        background, theme + ' keeps the shortcut background inside the button bevel');
       assert.equal(resizeLabel.x - right(background), textWidth(uiFont(), ' '),
         theme + ' separates the shortcut background and caption by one space');
       const button = cells.at(-2).r;

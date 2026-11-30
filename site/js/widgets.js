@@ -249,7 +249,7 @@ export function commandBar(p, hits, row, cells) {
     const labelOffset = keyWidth ? keyWidth + gap : 0;
     const caption = fitText(font, label, r.w - padding - labelOffset);
     const x = r.x + padding / 2;
-    const keyHeight = Math.min(r.h - 2, font.rows + 2);
+    const keyHeight = Math.min(r.h - 2 * style.controlBorder, font.rows + 2);
     const draw = (q, down) => {
       box(q, r, !down, down ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
       if (shortcut) {
