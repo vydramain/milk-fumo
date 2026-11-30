@@ -465,14 +465,14 @@ const DEMOS = {
       });
     })(st);
   } },
-  loadbars: { w: 640, h: 36, make: drawing((p) => {
+  loadbars: { w: 640, h: 42, make: drawing((p) => {
     const states = [
       ['load 0', { state: 'load', share: 0 }], ['load 0.35', { state: 'load', share: 0.35 }],
       ['load 0.8', { state: 'load', share: 0.8 }], ['done', { state: 'done', share: 1 }], ['errr', { state: 'errr', share: 0 }],
     ];
     states.forEach(([name, load], i) => {
-      loadBar(p, 6 + i * 70, 8, load);
-      label(p, 6 + i * 70, 24, name);
+      loadBar(p, 6 + i * 96, 8, load);
+      label(p, 6 + i * 96, 30, name);
     });
     label(p, 356, 8, 'null draws nothing', C.text);
   }) },

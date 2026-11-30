@@ -10,7 +10,7 @@ import { Player } from './media.js';
 import { ImageView } from './image.js';
 import { NoteBody } from './note.js';
 import { T, PMC_KEYS } from './texts.js';
-import { box, button, scrollbar, panelFrame, wellFrame, keyBar, statusContents, loadBar, LOAD_W, NO_KEYS } from './widgets.js';
+import { box, button, scrollbar, panelFrame, wellFrame, keyBar, statusContents, loadBar, NO_KEYS } from './widgets.js';
 
 const COL_SIZE = 56;
 const COL_DATE = 70;
@@ -429,7 +429,7 @@ export class PmcPane {
     const font = uiFont();
     const dateWidth = Math.max(textWidth(font, date), textWidth(font, '0000-00-00')) + 2 * FIELD_TEXT_INSET;
     const [leading, modified] = splitRight(r, dateWidth);
-    const [status, progress] = splitRight(leading, LOAD_W);
+    const [status, progress] = splitRight(leading, style.load.width);
     const { statusFill, statusBorder } = style.catalog;
     for (const [field, label] of [[status, text], [modified, date]]) {
       if (field.w <= 0) continue;
@@ -437,7 +437,7 @@ export class PmcPane {
       else p.bevel(field, statusBorder, false);
       statusContents(p, field, label);
     }
-    if (progress.w === LOAD_W) loadBar(p, progress.x, progress.y, load, progress.h);
+    if (progress.w === style.load.width) loadBar(p, progress.x, progress.y, load, progress.h);
   }
 
   // The key bar shows commands that can be run with a click.

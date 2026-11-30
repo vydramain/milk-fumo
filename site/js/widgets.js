@@ -347,19 +347,22 @@ export function bitmap(p, x, y, rows, cols, color, scale = 1) {
   });
 }
 
-export const LOAD_W = 37, LOAD_H = 11;
-
-// The load bar: a 1 px sunken well, a fill of floor(share * 35) px, and the
-// word `load`, `done` or `errr` in contrasting colors over the two parts of the bar. `load` is
-// { state, share } or null, which draws nothing.
-export function loadBar(p, x, y, load, h = LOAD_H) {
+// The footer supplies its row height. Standalone bars use the theme height.
+export function loadBar(p, x, y, load, h = style.load.height) {
   if (!load) return;
-  const well = { x, y, w: LOAD_W, h };
-  const { borderBottomRight, loadingFill, doneFill, dither, loadingInk, doneInk, errorInk } = style.load;
-  p.fill(x, y, LOAD_W, h, C.inset);
-  p.bevel(well, 1, false, borderBottomRight);
+  const { width, segmentCount } = style.load;
+  const well = { x, y, w: width, h };
+  p.fill(x, y, width, h, C.inset);
+  p.bevel(well, 1, false);
+  if (segmentCount) {
+    drawSegmentedLoad(p, well, load);
+    return;
+  }
+
+  const { loadingFill, doneFill, dither, loadingInk, doneInk, errorInk } = style.load;
   const done = load.state === 'done';
-  const fill = done ? 35 : load.state === 'errr' ? 0 : Math.floor(Math.min(1, Math.max(0, load.share)) * 35);
+  const span = width - 2;
+  const fill = done ? span : load.state === 'errr' ? 0 : Math.floor(Math.min(1, Math.max(0, load.share)) * span);
   const inner = { x: x + 1, y: y + 1, w: fill, h: h - 2 };
   const color = done ? doneFill : loadingFill;
   if (fill > 0) {
@@ -372,6 +375,31 @@ export function loadBar(p, x, y, load, h = LOAD_H) {
     p.clip(inner);
     p.text(RV, x + 7, textY, load.state, done ? doneInk : loadingInk);
     p.unclip();
+  }
+}
+
+function drawSegmentedLoad(p, well, { state, share }) {
+  const { x, y, w, h } = well;
+  const { segmentCount, inset, gap, loadingFill, emptyFill, loadingInk, errorInk } = style.load;
+  const innerHeight = h - 2 * inset;
+  const font = innerHeight >= uiFont().rows ? uiFont() : RV;
+  const textY = centeredY(well, font.rows);
+  if (state === 'errr') {
+    p.text(font, x + Math.floor((w - textWidth(font, state)) / 2), textY, state, errorInk);
+    return;
+  }
+
+  const segmentWidth = (w - 2 * inset - (segmentCount - 1) * gap) / segmentCount;
+  const filled = state === 'done' ? segmentCount : Math.floor(Math.min(1, Math.max(0, share)) * segmentCount);
+  for (let i = 0; i < segmentCount; i++) {
+    const left = x + inset + i * (segmentWidth + gap);
+    const active = i < filled;
+    p.fill(left, y + inset, segmentWidth, innerHeight, active ? loadingFill : emptyFill);
+    const letter = state[i - 1];
+    if (letter) {
+      const textX = left + Math.floor((segmentWidth - textWidth(font, letter)) / 2);
+      p.text(font, textX, textY, letter, active ? loadingInk : C.text);
+    }
   }
 }
 
@@ -485,13 +513,14 @@ export function statusContents(p, r, text) {
 // The address gives way to the progress and Keyboard fields when the foot panel narrows.
 export function footBar(p, r, text, load, appKeys) {
   const font = uiFont();
-  const loadFits = load && r.w > LOAD_W + CONTROL_GAP && r.h >= LOAD_H;
-  const available = r.w - (loadFits ? LOAD_W + CONTROL_GAP : 0);
+  const { width: loadWidth, minHeight } = style.load;
+  const loadFits = load && r.w > loadWidth + CONTROL_GAP && r.h >= minHeight;
+  const available = r.w - (loadFits ? loadWidth + CONTROL_GAP : 0);
   const keyboardWidth = textWidth(font, T.keyboardApp) + 2 * FIELD_TEXT_INSET;
   const [leading, keyboard] = splitRight(r, Math.min(available, keyboardWidth));
   let address = leading;
   if (loadFits) {
-    const [field, progress] = splitRight(leading, LOAD_W);
+    const [field, progress] = splitRight(leading, loadWidth);
     address = field;
     loadBar(p, progress.x, progress.y, load, progress.h);
   }

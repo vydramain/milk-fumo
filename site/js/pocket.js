@@ -5,7 +5,7 @@ import { C, style, theme, catalogMarkerInk } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText, wrapText } from './font.js';
 import {
   Hits, box, button, drawPressedHit, wellFrame, keyBar, NO_KEYS, titleBackdrop, titleLabel, tileTab, tabWidth, catalogLauncher,
-  statusContents, loadBar, LOAD_W,
+  statusContents, loadBar,
 } from './widgets.js';
 import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, MSG_H, TILE_BORDER, TITLE_LABEL_PAD } from './metrics.js';
 import { centeredY, contentRect, equalCellGap, rowCell, splitRight, tabsRect, titleRect } from './layout.js';
@@ -659,7 +659,7 @@ export class Pocket {
     } });
 
     const statusRow = { ...r, y: r.y + r.h - CONTROL_H, h: CONTROL_H };
-    const [status, progress] = splitRight(statusRow, LOAD_W);
+    const [status, progress] = splitRight(statusRow, style.load.width);
     const e = all[pm.cursor];
     const files = (pm.entries || []).filter((x) => !x.dir).length;
     const info = e ? e.name + (e.dir || e.up ? '' : ' | ' + formatSize(e.size)) : '';
@@ -667,7 +667,7 @@ export class Pocket {
       box(p, status, false, C.inset, style.fieldBorder);
       statusContents(p, status, [info, files + ' files'].filter(Boolean).join(' | '));
     }
-    if (progress.w === LOAD_W) loadBar(p, progress.x, progress.y, pm, progress.h);
+    if (progress.w === style.load.width) loadBar(p, progress.x, progress.y, pm, progress.h);
   }
 
   // The phone's now-playing well and Position slider sit above the playlist or fitted video frame.
