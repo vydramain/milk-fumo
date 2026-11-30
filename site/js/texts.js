@@ -2,9 +2,9 @@
 const ARROW_CODES = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 // `codes` are the keys held with Shift (and with Ctrl when `ctrl`) that draw the cell sunken.
 export const ENV_CELLS = [
-  { key: 'Shift+arrows', label: 'Focus', command: 'focus', codes: ARROW_CODES },
+  { key: 'Shift+<- -> ^ v', label: 'Focus', command: 'focus', codes: ARROW_CODES },
   { key: 'Shift+Enter', label: 'Open', command: 'open-pmc', codes: ['Enter', 'NumpadEnter'] },
-  { key: 'Ctrl+Shift+arrows', label: 'Move', command: 'move', codes: ARROW_CODES, ctrl: true },
+  { key: 'Ctrl+Shift+<- -> ^ v', label: 'Move', command: 'move', codes: ARROW_CODES, ctrl: true },
   { key: 'Shift+R', label: 'Resize', command: 'resize', codes: ['KeyR'] },
   { key: 'Shift+Q', label: 'Close', command: 'close', codes: ['KeyQ'] },
   { key: 'Shift+F2', command: 'theme', codes: ['F2'] },
@@ -120,8 +120,8 @@ export const PLAYER_KEYS = {
 
 // The key bars of the picture and of the note.
 export const IMAGE_KEYS = {
-  prev: { key: 'Left/P', label: 'Prev' },
-  next: { key: 'Right/N', label: 'Next' },
+  prev: { key: '<-', label: '', accessibleLabel: 'Prev' },
+  next: { key: '->', label: '', accessibleLabel: 'Next' },
 };
 export const NOTE_KEYS = {
   scroll: { key: '^ v', label: 'Scroll' },

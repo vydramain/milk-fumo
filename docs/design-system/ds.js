@@ -298,7 +298,7 @@ const BARS_OF = {
   pmc: PMC_KEYS.map((k, i) => ({ ...k, codes: [['Enter'], ['F3'], ['Tab'], ['Ctrl+PageUp']][i] })),
   Player: PLAYER_CELLS,
   Video: [...PLAYER_CELLS.slice(0, 5), { ...PLAYER_KEYS.loop, codes: ['KeyL'] }, ...PLAYER_CELLS.slice(5), { ...PLAYER_KEYS.full, codes: ['KeyF'] }],
-  Image: [{ ...IMAGE_KEYS.prev, codes: ['ArrowLeft', 'KeyP'] }, { ...IMAGE_KEYS.next, codes: ['ArrowRight', 'KeyN'] }],
+  Image: [{ ...IMAGE_KEYS.prev, codes: ['ArrowLeft'] }, { ...IMAGE_KEYS.next, codes: ['ArrowRight'] }],
   Note: [
     { ...NOTE_KEYS.scroll, codes: ['ArrowUp', 'ArrowDown'] }, { ...NOTE_KEYS.edge, codes: ['Home', 'End'] },
   ],

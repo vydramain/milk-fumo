@@ -581,7 +581,7 @@ export class Pocket {
       ];
     }
     if (id === 'Image' && this.image) {
-      return [c('<', 'Prev', () => this.image.step(-1)), c('>', 'Next', () => this.image.step(1)), null, BACK];
+      return [c('<-', 'Prev', () => this.image.step(-1)), c('->', 'Next', () => this.image.step(1)), null, BACK];
     }
     if (id === 'App' && this.app) {
       // Full only while the app loads or runs: a failed app has nothing to show.

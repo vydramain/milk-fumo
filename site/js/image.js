@@ -108,19 +108,19 @@ export class ImageView {
   open(dir, set, index) { this.state.open(dir, set, index); }
   step(delta) { this.state.step(delta); }
 
-  // Keys of a focused picture: arrows, N and P go to the next and previous picture.
+  // Keys of a focused picture: arrows go to the next and previous picture.
   key(e) {
     const k = e.code;
-    if (k === 'ArrowRight' || k === 'KeyN') this.step(1);
-    else if (k === 'ArrowLeft' || k === 'KeyP') this.step(-1);
+    if (k === 'ArrowRight') this.step(1);
+    else if (k === 'ArrowLeft') this.step(-1);
     else return false;
     return true;
   }
 
   cells() {
     return [
-      { ...K.prev, codes: ['ArrowLeft', 'KeyP'], click: () => this.step(-1) },
-      { ...K.next, codes: ['ArrowRight', 'KeyN'], click: () => this.step(1) },
+      { ...K.prev, codes: ['ArrowLeft'], click: () => this.step(-1) },
+      { ...K.next, codes: ['ArrowRight'], click: () => this.step(1) },
     ];
   }
 

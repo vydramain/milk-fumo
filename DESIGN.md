@@ -112,9 +112,9 @@ Every tile ends with a key bar; its cells are buttons (clicking `Seek` moves +5 
 
 | Tile | Key bar |
 |---|---|
-| player | P Prev; Space Play (Pause while playing, one cell); S Stop; N Next; M Mute; left/right Seek; ^ v Volume |
+| player | P Prev; Space Play (Pause while playing, one cell); S Stop; N Next; M Mute; `<- ->` Seek; ^ v Volume |
 | video | the player's cells plus L Loop before Seek and Shift+F Full last |
-| image | Left/P Prev; Right/N Next |
+| image | `<-` previous (Left arrow); `->` next (Right arrow) |
 | app | Shift+Q Close; Shift+0 Restart; Shift+F Fullscreen |
 | note | ^ v Scroll, Home/End Top/Bottom (`PgUp` and `PgDn` scroll too, without a cell) |
 
