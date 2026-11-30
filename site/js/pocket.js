@@ -222,9 +222,13 @@ export class Pocket {
   // Update the active history entry after the tile or file transition.
   syncAddress() {
     if (!this.useHistory || this.stub || this.loading || !this.active) return;
+    replaceAddress(this.#activeAddress());
+  }
+
+  #activeAddress() {
     const a = this.active;
-    replaceAddress(a === 'pmc' ? this.pmc.dir : a === 'Note' ? this.note?.address : a === 'Image' ? this.image?.address
-      : a === 'App' ? this.app?.address : this.players[a === 'Player' ? 'audio' : 'video']?.address);
+    return a === 'pmc' ? this.pmc.dir : a === 'Note' ? this.note?.address : a === 'Image' ? this.image?.address
+      : a === 'App' ? this.app?.address : this.players[a === 'Player' ? 'audio' : 'video']?.address;
   }
 
   // ---- pmc: one panel ----
@@ -476,11 +480,8 @@ export class Pocket {
     if (this.stub) return `${this.stub.code} ${ERRORS[this.stub.code].name}`;
     if (this.loading) return T.tile.File;
     const a = this.active;
-    if (a === 'Note') return T.tile.Note + ' | ' + this.note.address.split('/').pop();
-    if (a === 'Image' && this.image) return T.tile.Image + ' | ' + this.image.entry.name;
-    if (a === 'App' && this.app) return T.tile.App + ' | ' + this.app.name;
     if (a === 'pmc') return P.ppmc;
-    return T.tile[a] || a;
+    return this.#activeAddress()?.split('/').pop() || T.tile[a] || a;
   }
 
   // The title bar: the tile's title over the backdrop, with the theme button on the right.
@@ -494,7 +495,7 @@ export class Pocket {
       button(p, this.hits, control, label, { id: 'theme', click: this.toggleTheme });
     }
     const inset = TITLE_LABEL_PAD + CONTROL_GAP;
-    titleLabel(p, r, this.title(), inset, title.w - inset - TITLE_LABEL_PAD);
+    titleLabel(p, title, this.title(), inset, title.w - inset - TITLE_LABEL_PAD);
   }
 
   // The tab strip and the ppmc cell at the right. ppmc opens pmc; while
