@@ -73,7 +73,7 @@ function commandBar(browser, theme, scale, hasMessage = false) {
     if (frame?.scale !== scale || frame.theme !== theme) return;
     const controls = [...document.querySelectorAll('#canvas-controls button[aria-label]')];
     const named = (pattern) => controls.find((node) => pattern.test(node.getAttribute('aria-label')));
-    const themeButton = named(/^Theme: (?:Default|Win-55)\b/);
+    const themeButton = named(/^(?:vgui2|win-55|Theme: (?:Default|Win-55))$/);
     const scaleButton = named(/^Scale$/);
     const ink = frame.labels.find((ink) => ink.label === message);
     if (!themeButton || !scaleButton || Boolean(ink) !== hasMessage) return;
@@ -100,11 +100,16 @@ function commandBar(browser, theme, scale, hasMessage = false) {
       .sort((a, b) => a.x - b.x).map(({ label, color }) => ({ label, color }));
     const row = controls.filter((node) => rect(node).y === rect(scaleButton).y)
       .sort((a, b) => rect(a).x - rect(b).x);
+    const position = frame.labels.find(({ label }) => label === 'Position');
     return {
       theme: themeBox, scale: scaleBox, themePoint: rect(themeButton), ink, dpr: devicePixelRatio,
       order: row.map((button) => button.getAttribute('aria-label')),
       origin: { x: canvas.left, y: canvas.top },
       tile: frame.boxes[0], themeLabels: labelsIn(themeBox), scaleLabels: labelsIn(scaleBox),
+      playerTimes: position && frame.labels
+        .filter(({ y, label }) => y === position.y && /^\d{2}:\d{2}$/.test(label))
+        .sort((a, b) => a.x - b.x).map(({ label }) => label),
+      clockLabels: frame.labels.filter(({ label }) => /^\d{2}:\d{2}$/.test(label)),
     };
   }, theme, scale, message, hasMessage), 'Canvas did not paint the expected ' + theme + ' command bar at ' + scale + 'x');
 }
@@ -142,6 +147,8 @@ test('Both themes place Theme before Scale at fractional DPR and theme switches 
       await click(browser, win55.themePoint);
       const defaultBar = await commandBar(browser, 'default', scale);
       for (const [theme, bar] of [['default', defaultBar], ['win-55', win55]]) {
+        assert.equal(bar.playerTimes?.length, 2, theme + ' paints the position and duration');
+        assert.equal(bar.playerTimes[0], '00:01', theme + ' paints the paused position');
         states.push({ theme, scale, sameRow: bar.theme.y === bar.scale.y,
           gap: bar.scale.x - right(bar.theme), order: bar.order });
       }
@@ -164,17 +171,19 @@ test('Both themes place Theme before Scale at fractional DPR and theme switches 
       await commandBar(browser, 'default', scale);
       await keyPress(browser, 'KeyS', 'S');
     }
-    const order = ['Focus', 'Open', 'Move', 'Resize', 'Close', 'Theme: Win-55', 'Scale'];
-    assert.deepEqual(states.filter((bar) => !bar.sameRow || bar.gap <= 0 || bar.order.join('/') !== order.join('/')), [],
-      'Both themes paint Theme in the bottom command row immediately to the left of Scale');
+    for (const { theme, scale, sameRow, gap, order } of states) {
+      assert.ok(sameRow && gap > 0, theme + ' places Theme to the left of Scale at ' + scale + 'x');
+      assert.deepEqual(order, ['Focus', 'Open', 'Move', 'Resize', 'Close', theme === 'default' ? 'vgui2' : 'win-55', 'Scale']);
+    }
   });
 
-test('Desktop paints the Theme shortcut and caption like the neighboring Scale command', { timeout: 30000 }, async (t) => {
+test('Desktop shows compact theme captions and no wall clock', { timeout: 30000 }, async (t) => {
   const browser = await openDesktop(t, 'about.md');
   if (!browser) return;
 
-  for (const [theme, caption] of [['default', 'Theme: Default'], ['win-55', 'Theme: Win-55']]) {
+  for (const [theme, caption] of [['default', 'vgui2'], ['win-55', 'win-55']]) {
     const bar = await commandBar(browser, theme, 2);
+    assert.deepEqual(bar.clockLabels, [], theme + ' does not paint a clock in the note workspace');
     const [shortcut, label] = bar.scaleLabels;
     assert.deepEqual(bar.themeLabels, [
       { label: 'Shift+F2', color: shortcut.color },

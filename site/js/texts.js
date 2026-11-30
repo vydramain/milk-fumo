@@ -62,7 +62,7 @@ export const LINK_LINES = {
 };
 
 export const T = {
-  theme: { default: 'Theme: Default', 'win-55': 'Theme: Win-55' },
+  theme: { default: 'vgui2', 'win-55': 'win-55' },
   tooSmallTitle: 'Screen too small',
   tooSmallNeeds: 'Needs at least',
   tooSmallNow: 'This screen',

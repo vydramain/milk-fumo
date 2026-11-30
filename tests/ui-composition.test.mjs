@@ -21,6 +21,7 @@ const { Pocket } = await import('../site/js/pocket.js');
 const { Player } = await import('../site/js/media.js');
 const { layout, parse } = await import('../site/js/markdown.js');
 const { footBar } = await import('../site/js/widgets.js');
+const { CONTROL_GAP } = await import('../site/js/metrics.js');
 const { setTheme } = await import('../site/js/theme.js');
 await win55FontReady;
 
@@ -460,8 +461,9 @@ for (const theme of themes) {
 
 test('Desktop bottom commands match the tile rails, painted hit rectangles and order in both themes', (t) => {
   t.after(() => setTheme('default'));
-  const order = ['Focus', 'Open', 'Move', 'Resize', 'Close', 'Theme: Win-55', 'Scale'];
   for (const theme of themes) {
+    const caption = theme === 'default' ? 'vgui2' : 'win-55';
+    const order = ['Focus', 'Open', 'Move', 'Resize', 'Close', caption, 'Scale'];
     setTheme(theme);
     const workspace = desktop();
     for (const w of [960, 963, 971]) {
@@ -478,7 +480,7 @@ test('Desktop bottom commands match the tile rails, painted hit rectangles and o
           theme + ' ' + on.accessible.label + ' hit matches its painted box at width ' + w);
       }
       const button = cells.at(-2).r;
-      const label = frame.label(/^Theme(?:\b|:)/);
+      const label = frame.label(caption);
       inside(button, label, theme + ' shows the Theme label within the button');
     }
   }
@@ -489,30 +491,62 @@ test('Desktop Theme uses the same rest and press styling as adjacent commands', 
   const errors = [];
   for (const theme of themes) {
     setTheme(theme);
+    const caption = theme === 'default' ? 'vgui2' : 'win-55';
     const looks = (name, held) => {
       const workspace = desktop();
       workspace.L = newLayout(leaf(['left']));
       workspace.panes.delete('right');
       workspace.setFocus('left');
       const before = drawDesktop(workspace);
-      const { r } = workspace.hits.list.find(({ on }) => on.accessible?.label === name);
+      const hit = workspace.hits.list.find(({ on }) => on.accessible?.label === name
+        || (name === caption && on.accessible?.label === 'Theme: Win-55'));
+      assert.ok(hit, theme + ' has a ' + name + ' control');
+      const { r } = hit;
       if (held) workspace.pointerDown(r.x + r.w / 2, middle(r));
       const frame = held ? drawDesktop(workspace) : before;
       const matches = (rect) => rect.x === r.x && rect.y === r.y && rect.w === r.w && rect.h === r.h;
       const { width, raised } = frame.bevels.findLast(({ r }) => matches(r));
-      const ink = frame.label(name.startsWith('Theme') ? /^Theme\b/ : name);
+      const ink = frame.label(name === caption ? /^(?:vgui2|win-55|Theme: (?:Default|Win-55))$/ : name);
       return { width, raised, fill: frame.fills.findLast(matches)?.color, ink: ink.color, inkY: ink.y - r.y };
     };
     const compare = (label, actual, expected) => {
       if (!isDeepStrictEqual(actual, expected)) errors.push({ theme, label, actual, expected });
     };
-    const resting = looks('Theme: Win-55', false);
+    const resting = looks(caption, false);
     const close = looks('Close', false);
     compare('bevel width', resting.width, close.width);
-    if (theme === 'default') compare('resting surface', resting, close);
-    compare('pressed surface', looks('Theme: Win-55', true), looks('Close', true));
+    compare('resting surface', resting, close);
+    compare('pressed surface', looks(caption, true), looks('Close', true));
   }
   assert.deepEqual(errors, [], 'Theme and its neighbor paint the same command surfaces for the same state');
+});
+
+test('Pocket puts the compact theme button at the right title rail without a clock', (t) => {
+  t.after(() => setTheme('default'));
+  const pocket = openPocket(catalogEntry);
+  for (const theme of themes) {
+    setTheme(theme);
+    const caption = theme === 'default' ? 'vgui2' : 'win-55';
+    for (const [w, h] of [[240, 320], [320, 240]]) {
+      const frame = new Frame(w, h);
+      pocket.render(frame, w, h);
+      const ink = frame.label(/^(?:vgui2|win-55|Theme: (?:Default|Win-55))$/);
+      const button = pocket.hits.find(ink.x, ink.y, 'click');
+      assert.ok(button, 'the painted theme caption is tappable');
+      inside(button.r, ink, 'the full caption fits inside the theme button');
+      const title = frame.labels.find(({ label }) => label === 'ppmc');
+      assert.ok(title && title.y >= button.r.y && bottom(title) <= bottom(button.r),
+        'the theme button shares the title row');
+      const controlsRight = right(frame.field(frame.label('Back')));
+      const clockLabels = frame.labels.filter(({ label }) => /^\d{2}:\d{2}$/.test(label)).map(({ label }) => label);
+      assert.deepEqual({
+        caption: ink.label,
+        accessibleName: button.accessible.label,
+        right: right(button.r),
+        clocks: clockLabels,
+      }, { caption, accessibleName: caption, right: controlsRight, clocks: [] }, theme + ' at ' + w + '×' + h);
+    }
+  }
 });
 
 test('Pocket commands meet the content rails upright and beside the content after rotation', (t) => {
@@ -531,12 +565,6 @@ test('Pocket commands meet the content rails upright and beside the content afte
       };
       const open = hit('Open');
       const back = hit('Back');
-      const themeButton = hit(/^Theme:/);
-      const clockText = frame.label(/^\d\d:\d\d$/);
-      const clock = frame.fills.findLast((r) => r.x > right(themeButton) && r.w >= clockText.w
-        && r.x <= clockText.x && right(r) >= right(clockText) && r.y <= clockText.y && bottom(r) >= bottom(clockText));
-      assert.ok(clock, theme + ' clock is drawn in its own field');
-      assert.equal(themeButton.y, clock.y, theme + ' the theme button and clock share a title row');
 
       const path = frame.field(frame.label('/'));
       if (w < h) {
@@ -546,7 +574,7 @@ test('Pocket commands meet the content rails upright and beside the content afte
       } else {
         assert.equal(open.x, back.x, theme + ' rotated commands share a column');
         assert.equal(open.y, path.y, theme + ' rotated commands align to the top of the content');
-        assert.equal(open.x - right(path), clock.x - right(themeButton), theme + ' both neighbors use the same gutter');
+        assert.equal(open.x - right(path), CONTROL_GAP, theme + ' leaves the standard gutter between content and controls');
       }
     }
   }

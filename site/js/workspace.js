@@ -861,13 +861,12 @@ export class Workspace {
       const { command, key, codes, ctrl } = cell;
       const isTheme = command === 'theme';
       const label = isTheme ? T.theme[theme] : cell.label;
-      const pressed = isTheme ? style.themeTogglePressed
-        : command === 'resize' || command === 'move' ? this.mode === command : undefined;
+      const pressed = command === 'resize' || command === 'move' ? this.mode === command : undefined;
       return {
         key, label,
         down: Boolean(pressed || (has('ShiftLeft', 'ShiftRight') && has(...codes) && has('ControlLeft', 'ControlRight') === !!ctrl)),
         click: () => this.command(command),
-        accessible: { id: isTheme ? 'theme' : 'command:' + command, label: isTheme ? T.theme['win-55'] : label, pressed },
+        accessible: { id: isTheme ? 'theme' : 'command:' + command, label, pressed },
       };
     });
     commandBar(p, this.hits, commands, cells);

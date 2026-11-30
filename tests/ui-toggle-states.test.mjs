@@ -239,20 +239,18 @@ for (const [path, viewport, theme] of [
 }
 
 for (const mobile of [false, true]) {
-  test((mobile ? 'Pocket' : 'Desktop') + ' keeps the selected theme button pressed across activation methods', async (t) => {
+  test((mobile ? 'Pocket' : 'Desktop') + ' releases the theme button after pointer and keyboard activation', async (t) => {
     const browser = await openShell(t, '/', {
       mobile, viewport: mobile ? [393, 852, 3] : [1121, 721, 2],
     });
     if (!browser) return;
     const { check, done } = checkControls(browser);
-    const theme = /^Theme: (?:Default|Win-55)(?: \(Shift\+F2\))?$/;
-    const themeName = { name: 'Theme: Win-55' };
-    await check(theme, false, 'Default theme', themeName);
+    const theme = /^(?:vgui2|win-55|Theme: (?:Default|Win-55))$/;
+    await check(theme, false, 'Default theme', { ...momentary, name: 'vgui2' });
     await (mobile ? touch : mouse)(browser, theme);
-    await check(theme, true, 'Win-55 after pointer release', themeName);
-    if (mobile) await enter(browser, theme);
-    else await key(browser, 'F2', 'F2', 8);
-    await check(theme, false, 'Default after keyboard activation', themeName);
+    await check(theme, false, 'Win-55 after pointer release', { ...momentary, name: 'win-55' });
+    await enter(browser, theme);
+    await check(theme, false, 'Default after keyboard activation', { ...momentary, name: 'vgui2' });
     done();
   });
 }

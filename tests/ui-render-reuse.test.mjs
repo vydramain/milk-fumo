@@ -295,15 +295,15 @@ test('Pocket redraws update theme and geometry before reusing resources at the n
   }
 
   const initial = await steady('initial Default');
-  await tap(browser, 'Theme: Default');
-  await until(() => browser.evaluate(() => window.renderAudit.labels.some(({ label }) => label === 'Theme: Win-55')),
+  await tap(browser, 'vgui2');
+  await until(() => browser.evaluate(() => window.renderAudit.labels.some(({ label }) => label === 'win-55')),
     'Touch did not select Win-55');
   const rethemed = await steady('Win-55');
   assert.notDeepEqual(rethemed.swatch, initial.swatch, 'the painted theme updates');
   assert.deepEqual(rethemed.buffer, initial.buffer, 'theme switching keeps the physical buffer');
 
-  await tap(browser, 'Theme: Win-55');
-  await until(() => browser.evaluate(() => window.renderAudit.labels.some(({ label }) => label === 'Theme: Default')),
+  await tap(browser, 'win-55');
+  await until(() => browser.evaluate(() => window.renderAudit.labels.some(({ label }) => label === 'vgui2')),
     'Touch did not return to Default');
   const restored = await steady('restored Default');
   assert.deepEqual(restored.swatch, initial.swatch, 'the original theme pixels return');

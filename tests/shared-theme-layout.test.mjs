@@ -70,8 +70,8 @@ async function key(browser, code, modifiers = 0) {
 
 function waitTheme(browser, caption) {
   return until(() => browser.evaluate((caption) =>
-    window.sharedThemeFrame?.labels.some(({ label }) => label === 'Theme: ' + caption), caption),
-  'The Desktop did not paint Theme: ' + caption);
+    window.sharedThemeFrame?.labels.some(({ label }) => label === caption), caption),
+  'The Desktop did not paint the theme caption ' + caption);
 }
 
 function session(browser) {
@@ -133,14 +133,14 @@ test('Desktop theme switches retain a live four-tile session', { timeout: 30000 
 
   const anchorY = ({ paragraphs }) => paragraphs.find(({ label }) => label === 'Paragraph20')?.y;
   const noteAtTop = new Map();
-  for (const theme of ['Default', 'Win-55']) {
+  for (const theme of ['vgui2', 'win-55']) {
     await waitTheme(browser, theme);
     const top = await session(browser);
     assert.ok(top.paragraphs.some(({ label }) => label === 'Paragraph0'), theme + ' starts with the note at the top');
     noteAtTop.set(theme, anchorY(top));
     await key(browser, 'F2', 8);
   }
-  await waitTheme(browser, 'Default');
+  await waitTheme(browser, 'vgui2');
   await browser.evaluate(async () => {
     const scroll = document.querySelector('#canvas-controls button[aria-label="Scroll"]');
     for (let i = 0; i < 15; i++) scroll.click();
@@ -165,7 +165,7 @@ test('Desktop theme switches retain a live four-tile session', { timeout: 30000 
   });
 
   const before = await session(browser);
-  const scrolledBy = noteAtTop.get('Default') - anchorY(before);
+  const scrolledBy = noteAtTop.get('vgui2') - anchorY(before);
   assert.ok(scrolledBy > 0, 'scrolling moves the painted note anchor up');
   assert.deepEqual(before.tiles, ['Close note', 'Close video', 'Close plug-run.exe', 'Close pmc'].sort());
   assert.equal(before.focus, 'readme.md');
@@ -174,7 +174,7 @@ test('Desktop theme switches retain a live four-tile session', { timeout: 30000 
   assert.equal(before.video.src, '/content/' + videoPath);
   assert.equal(before.video.playing, true);
 
-  for (const theme of ['Win-55', 'Default']) {
+  for (const theme of ['win-55', 'vgui2']) {
     await key(browser, 'F2', 8);
     await waitTheme(browser, theme);
     const after = await session(browser);
@@ -197,7 +197,7 @@ test('Desktop theme switches retain a live four-tile session', { timeout: 30000 
     await until(() => browser.evaluate((frames, time) =>
       window.sessionFrame.contentWindow.n > frames && window.sessionVideo.currentTime > time,
     after.app.frames, after.video.time), 'The app and video stopped advancing after switching to ' + theme);
-    if (theme === 'Default') assert.deepEqual(after.paragraphs, before.paragraphs, 'the same note lines return at the same offsets');
+    if (theme === 'vgui2') assert.deepEqual(after.paragraphs, before.paragraphs, 'the same note lines return at the same offsets');
   }
 });
 
@@ -267,7 +267,7 @@ test('Desktop paints the normal command bar and all catalog states in both theme
     await browser.send('Input.dispatchMouseEvent', { ...file, type, button: 'left', clickCount: 1 });
   }
 
-  for (const [theme, caption] of [['default', 'Default'], ['win-55', 'Win-55']]) {
+  for (const [theme, caption] of [['default', 'vgui2'], ['win-55', 'win-55']]) {
     await waitTheme(browser, caption);
     await capture(browser, theme + '-desktop-command-bar', await commandRow(browser));
     await capture(browser, theme + '-catalog-done', await catalogRow(browser, 'done'));
@@ -277,7 +277,7 @@ test('Desktop paints the normal command bar and all catalog states in both theme
   await activate(browser, 'restricted/');
   await until(() => browser.evaluate(() => typeof window.failListing === 'function'), 'The restricted folder did not request its listing');
   for (const state of ['load', 'errr']) {
-    for (const [theme, caption] of [['default', 'Default'], ['win-55', 'Win-55']]) {
+    for (const [theme, caption] of [['default', 'vgui2'], ['win-55', 'win-55']]) {
       await waitTheme(browser, caption);
       await capture(browser, theme + '-catalog-' + state, await catalogRow(browser, state));
       await key(browser, 'F2', 8);

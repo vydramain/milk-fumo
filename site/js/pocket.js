@@ -476,25 +476,18 @@ export class Pocket {
     return T.tile[a] || a;
   }
 
-  // The title bar: the tile's title on a plate over the dither, the theme button and clock on the right.
+  // The title bar: the tile's title over the backdrop, with the theme button on the right.
   titleBar(p, r) {
-    const font = uiFont();
     titleBackdrop(p, r);
-    const now = new Date();
-    const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-    const [beforeClock, clock] = splitRight(r, textWidth(font, time) + 8);
-    let title = beforeClock;
+    let title = r;
     if (this.toggleTheme) {
-      const [leading, control] = splitRight(beforeClock, textWidth(RV, T.theme.default) + 2 * FIELD_TEXT_INSET);
+      const label = T.theme[theme];
+      const [leading, control] = splitRight(r, textWidth(uiFont(), label) + 2 * FIELD_TEXT_INSET);
       title = leading;
-      button(p, this.hits, control, T.theme[theme], {
-        id: 'theme', pressed: style.themeTogglePressed, accessibleLabel: T.theme['win-55'], click: this.toggleTheme,
-      });
+      button(p, this.hits, control, label, { id: 'theme', click: this.toggleTheme });
     }
     const inset = TITLE_LABEL_PAD + CONTROL_GAP;
     titleLabel(p, r, this.title(), inset, title.w - inset - TITLE_LABEL_PAD);
-    wellFrame(p, clock, C.win, style.title.clockBorder);
-    p.text(font, clock.x + 4, centeredY(clock, font.rows), time, C.text);
   }
 
   // The tab strip and the ppmc cell at the right. ppmc opens pmc; while
