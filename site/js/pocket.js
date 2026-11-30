@@ -169,7 +169,7 @@ export class Pocket {
     if (id === 'Image' && this.image) { this.image.dispose(); this.image = null; }
     if (id === 'App' && this.app) { this.app.dispose(); this.app = null; }
     if (id === 'Note') this.note?.dispose();
-    this.tiles =this.tiles.filter((x) => x !== id);
+    this.tiles = this.tiles.filter((x) => x !== id);
     this.recent = this.recent.filter((x) => x !== id);
     this.active = this.recent.at(-1);
     this.progress.add('close');
@@ -203,7 +203,7 @@ export class Pocket {
     if (!this.useHistory) return;
     if (!on) {
       if (this.fullInHistory) window.history.back();
-      else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
       return;
     }
     const fallback = () => {
@@ -380,9 +380,11 @@ export class Pocket {
         });
       } else {
         this.appBounds = screen;
-        hits.add(screen, { accessible: {
-          id: 'full-exit', label: 'Exit fullscreen', activate: () => this.fullscreen(false),
-        } });
+        hits.add(screen, {
+          accessible: {
+            id: 'full-exit', label: 'Exit fullscreen', activate: () => this.fullscreen(false),
+          }
+        });
       }
       return;
     }
@@ -565,7 +567,7 @@ export class Pocket {
     if (id === 'pmc') {
       const cur = () => this.rows()[this.pmc.cursor];
       return [c('>', 'Open', () => cur() && this.openRow(cur())), c('^', 'Up', () => this.moveCursor(-1)),
-        c('v', 'Down', () => this.moveCursor(1)), BACK];
+      c('v', 'Down', () => this.moveCursor(1)), BACK];
     }
     if ((id === 'Player' || id === 'Video') && this.players[id === 'Player' ? 'audio' : 'video']) {
       const pl = this.players[id === 'Player' ? 'audio' : 'video'];
@@ -647,16 +649,18 @@ export class Pocket {
     if (pm.error) p.text(font, well.x + 4, listY + rowTop, T.folderError, C.red);
     else if (!pm.entries) p.text(font, well.x + 4, listY + rowTop, T.loading, C.dim);
     // A drag comes in steps of a few pixels: they add up until they make a whole row.
-    hits.add(well, { scroll: (dy) => {
-      pm.drag = (pm.drag || 0) + dy;
-      const n = Math.trunc(pm.drag / rowH);
-      if (!n) return;
-      const count = this.rows().length;
-      const current = catalogTop(pm.top, count, view);
-      const next = catalogTop(current - n, count, view);
-      if (next !== current) pm.top = next;
-      pm.drag -= n * rowH;
-    } });
+    hits.add(well, {
+      scroll: (dy) => {
+        pm.drag = (pm.drag || 0) + dy;
+        const n = Math.trunc(pm.drag / rowH);
+        if (!n) return;
+        const count = this.rows().length;
+        const current = catalogTop(pm.top, count, view);
+        const next = catalogTop(current - n, count, view);
+        if (next !== current) pm.top = next;
+        pm.drag -= n * rowH;
+      }
+    });
 
     const statusRow = { ...r, y: r.y + r.h - CONTROL_H, h: CONTROL_H };
     const [status, progress] = splitRight(statusRow, style.load.width);
@@ -691,7 +695,7 @@ export class Pocket {
     const pr = this.hits.find(x, y, 'press');
     if (pr) {
       const r = pr.on.press(x, y);
-      this.down.drag = typeof r === 'function' ? r : (r && r.move) || (() => {});
+      this.down.drag = typeof r === 'function' ? r : (r && r.move) || (() => { });
       this.requestDraw();
     }
   }

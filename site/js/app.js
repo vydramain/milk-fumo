@@ -120,7 +120,7 @@ export class AppSession {
   // The browser's fullscreen for the iframe. A second request leaves it.
   fullscreen() {
     const done = document.fullscreenElement === this.#frame ? document.exitFullscreen() : this.#frame.requestFullscreen();
-    done?.catch(() => {});
+    done?.catch(() => { });
   }
 
   restart() {

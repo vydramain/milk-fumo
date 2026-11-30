@@ -489,7 +489,7 @@ class FolderInfo {
     });
   }
 
-  dispose() {}
+  dispose() { }
 }
 
 // A quick view that is only a message: a file that has no viewer.
@@ -499,5 +499,5 @@ class Message {
     p.text(uiFont(), r.x + 8, r.y + 8, T.noViewer, C.ct);
   }
 
-  dispose() {}
+  dispose() { }
 }

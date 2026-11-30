@@ -37,7 +37,7 @@ export class LoadingBody {
     p.text(uiFont(), r.x + 4, r.y + 4, T.loading, C.cov);
   }
   key() { return false; }
-  dispose() {}
+  dispose() { }
 }
 
 // `address`: the content path the address shows while this tile is focused (none: the address stays as it is).
@@ -45,7 +45,7 @@ export class MessageBody {
   constructor(text, address) { this.text = text; this.address = address; this.minimum = TILE_MIN; }
   draw(p, r) { p.fill(r.x, r.y, r.w, r.h, C.cb); p.text(RV, r.x + 6, r.y + 6, this.text, C.ct); }
   key() { return false; }
-  dispose() {}
+  dispose() { }
 }
 
 // A tile: a body in the layout, with its label and type.
@@ -744,9 +744,11 @@ export class Workspace {
     p.fill(frame.x, frame.y, frame.w, frame.h, C.crust);
     v.drawFrame(p, frame);
     if (!this.panelShown()) {
-      this.hits.add(frame, { accessible: {
-        id: 'key:Shift+F', label: PLAYER_KEYS.full.accessibleLabel, pressed: true, activate: () => v.fullscreen(),
-      } });
+      this.hits.add(frame, {
+        accessible: {
+          id: 'key:Shift+F', label: PLAYER_KEYS.full.accessibleLabel, pressed: true, activate: () => v.fullscreen(),
+        }
+      });
       return;
     }
     const r = this.panelRect();

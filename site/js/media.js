@@ -325,8 +325,10 @@ export class Player {
     const full = this.ws.fullVideo === this;
     return [
       { ...K.prev, codes: ['KeyP'], click: () => this.step(-1) },
-      { ...(playing ? K.pause : K.play), accessibleLabel: undefined,
-        codes: ['Space'], clickOnRelease: true, click: playing ? () => this.pause() : () => this.play() },
+      {
+        ...(playing ? K.pause : K.play), accessibleLabel: undefined,
+        codes: ['Space'], clickOnRelease: true, click: playing ? () => this.pause() : () => this.play()
+      },
       { ...K.stop, codes: ['KeyS'], click: () => this.stop() },
       { ...K.next, codes: ['KeyN'], click: () => this.step(1) },
       { ...K.mute, pressed: muted, codes: ['KeyM'], click: () => this.toggleMute() },
@@ -375,10 +377,12 @@ export class Player {
     const volumeAt = (x) => setVolume((x - vol.x) / vol.w);
     hits.add(vol, {
       press: (x) => { volumeAt(x); return volumeAt; },
-      accessible: { id: 'volume', label: 'Volume', range: {
-        max: 100, step: 1, value: Math.round(volume * 100), text: Math.round(volume * 100) + '%',
-        set: (value) => setVolume(value / 100),
-      } },
+      accessible: {
+        id: 'volume', label: 'Volume', range: {
+          max: 100, step: 1, value: Math.round(volume * 100), text: Math.round(volume * 100) + '%',
+          set: (value) => setVolume(value / 100),
+        }
+      },
     });
     return vol.y + vol.h;
   }
@@ -398,11 +402,13 @@ export class Player {
     const go = (x) => this.#playback.seek((x - seek.x) / seek.w);
     hits.add(big ? { x: seek.x, y: seek.y - 2, w: seek.w, h: 18 } : seek, {
       press: (x) => { go(x); return go; },
-      accessible: { id: 'position', label: 'Position', range: {
-        max: Math.ceil(duration || 0), step: 1, value: Math.round(position),
-        text: timeText(position) + ' of ' + timeText(duration),
-        set: (value) => this.#playback.seek(value / duration),
-      } },
+      accessible: {
+        id: 'position', label: 'Position', range: {
+          max: Math.ceil(duration || 0), step: 1, value: Math.round(position),
+          text: timeText(position) + ' of ' + timeText(duration),
+          set: (value) => this.#playback.seek(value / duration),
+        }
+      },
     });
     const ruler = { x: seek.x, y: seek.y + th + SEEK_RULER_TOP, w: seek.w, h: 8 };
     for (let x = 0; x < ruler.w; x += 6) p.fill(ruler.x + x, ruler.y + (x % 30 ? 4 : 0), 1, x % 30 ? 4 : 8, C.dim);
