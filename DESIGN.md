@@ -57,7 +57,7 @@ What Shift costs: it types capitals in text fields, it takes `Shift`+arrows and 
 
 The table of actions with their mouse and keyboard ways is in the [Controls section of README.md](README.md#controls).
 
-The environment bar at the bottom is always visible. It shows the key for each action, and every cell can be clicked. Every tile also ends with its own key bar, and its cells can be clicked too. Above it is a message line, for example one that says why a border will not move further. In Win-55, the theme button sits just left of Scale in the bottom environment bar. A message row appears above the bar when needed. In Default the theme button sits at the end of the message row.
+The environment bar at the bottom is always visible. It shows the key for each action, and every cell can be clicked. Every tile also ends with its own key bar, and its cells can be clicked too. Above it is a message line, for example one that says why a border will not move further. In both themes, Theme is the command immediately left of Scale in the bottom row. The message row appears above the bar when needed. The screen owns the controls, their order and their rows; the selected theme supplies their fonts, dimensions, spacing and drawing style. Switching themes redraws the same screen in place and preserves the open session.
 
 ## Tiles
 
@@ -93,7 +93,7 @@ pmc (PSEUDO Midnight Commander) is the file panel. The UI is that of the editor'
 - **Columns** - Name, Size, Modified. Folders come first and show `SUB-DIR` instead of a size; `..` shows `UP--DIR`. A folder's name ends in `/`, except an app's (`plug-run.exe`, `APP-DIR`), which is a program rather than a place; the quick view's Path line of an app has no trailing slash either. A status line under the list describes the file under the cursor and the folder's total.
 - There is no copy, move or delete: the site is read-only.
 - The tile's bottom line is pmc's key bar: Enter Open, F3 View, Tab Panel, Ctrl+PgUp Up, Letters Search. Every key in it can be clicked. `Esc` has no cell; it works as described above.
-- The status line under each list shows the loading bar (`load`, `done`, `errr`).
+- On Desktop, the status line under each pmc list has three adjacent fields: the cursor item's status text, the load indicator and the date. Each field has its own frame, and the indicator's frame spans the full row height. The indicator shows `load`, `done` or `errr`.
 
 ## Tile types
 
@@ -108,7 +108,7 @@ pmc (PSEUDO Midnight Commander) is the file panel. The UI is that of the editor'
 
 Each tile, in its states, is in the Tiles section of the [design system](#design-system).
 
-Every tile ends with a key bar; its cells are buttons (clicking `Seek` moves +5 s, `Volume` +5%). Tiles other than pmc, player and video also have a foot panel: the file's line, the loading bar and a `Keyboard:` field.
+Every tile ends with a key bar; its cells are buttons (clicking `Seek` moves +5 s, `Volume` +5%). Tiles other than pmc, player and video also have a foot panel: the file's address, a loading bar and a `Keyboard:` field. The address and keyboard fields have separate frames.
 
 | Tile | Key bar |
 |---|---|
@@ -120,7 +120,7 @@ Every tile ends with a key bar; its cells are buttons (clicking `Seek` moves +5 
 
 Player and video Play/Pause, Mute and Loop buttons show their active state as pressed. The transparent HTML controls expose the same state with `aria-pressed`.
 
-The player's and the video's key bars never cut a name: the bar takes the fewest rows in which every cell holds its key and its whole name (`keyRows` in `widgets.js`), so the player's bar has two rows at its 286 px minimum and one at 700, the video's three at 322 and two at 440. The other key bars stay one row and cut a name to two letters. A video in pmc's quick view has no Full cell: there `Shift+F` belongs to pmc and maximizes it.
+The player's and the video's key bars never cut a name: their rows are calculated by `playerCommandRows` in `media.js` for the available width, so the player's bar has two rows at its 286 px minimum and one at 700, the video's three at 322 and two at 440. The other key bars stay one row and cut a name to two letters. A video in pmc's quick view has no Full cell: there `Shift+F` belongs to pmc and maximizes it. At a 694x122 quick-view frame the existing video overlap remains a known small-viewport limit; the audited Chromium emulation checks cover the agreed screen sizes.
 
 **Loading.** The bar shows `load`, `done` or `errr` in the player's rows, at the end of the video's format line, in the foot panels (image, note, app) and in pmc's status line. Files are downloaded counting bytes and kept while the tile is open; the next file of the folder is preloaded; an `errr` file is retried when it is selected again. An app counts progress only by its `index.html`.
 

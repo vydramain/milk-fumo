@@ -116,11 +116,11 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <div class="scroll"><div class="stage" data-demo="loadbars"></div></div>
 
 <h3>Key bar</h3>
-<p>Cells of equal width, the key in a dark box and its name. A cell sinks while one of its keys is held, but only with its own modifiers: a Shift cell with Shift, any other without. Click the stage and hold keys to see the bars sink. The player and video bars never cut a name: they wrap into as many rows as it takes (<code>keyRows</code>), and the captions give the row count at the minimum widths and at 440 and 700 px. The other bars stay one row, and a name that does not fit is cut to two letters. The cells here are a copy of the ones the tiles build; each tile's own bar is on its stage under Tiles.</p>
+<p>Cells of equal width, the key in a dark box and its name. A cell sinks while one of its keys is held, but only with its own modifiers: a Shift cell with Shift, any other without. Click the stage and hold keys to see the bars sink. The player and video bars never cut a name: they wrap into as many rows as <code>playerCommandRows</code> in <code>media.js</code> needs for the available width. The captions give the row count at the minimum widths and at 440 and 700 px. The other bars stay one row, and a name that does not fit is cut to two letters. The cells here are a copy of the ones the tiles build; each tile's own bar is on its stage under Tiles.</p>
 <div class="scroll"><div class="stage" data-demo="keybars"></div></div>
 
 <h3>Foot panel</h3>
-<p>The file's line, the load bar, and the keyboard field: <code>Keyboard: app</code> in brass while an app has the keys.</p>
+<p>The foot panel shows file details and a separate <code>Keyboard:</code> field. When present, the load indicator spans the row height. Desktop pmc has three framed fields in its status row for the status text, load indicator and date.</p>
 <div class="scroll"><div class="stage" data-demo="footbars"></div></div>
 
 <h3>Screens</h3>

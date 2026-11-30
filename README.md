@@ -24,7 +24,7 @@ The modifier key is **Shift**. Keys are matched by physical position (`KeyboardE
 | Close a tile | `X` in the title bar | `Shift+Q`, also inside a game or app |
 | Restart an app | the **Restart** cell of its key bar | `Shift+0`, also inside the app's frame |
 | UI scale 1x, 1.5x or 2x | the **Scale** cell of the bottom bar | `Shift+S` |
-| Switch theme | the **Theme** button (message line in Default, bottom bar in Win-55) | `Shift+F2` |
+| Switch theme | the **Theme** button immediately left of **Scale** in the bottom bar | `Shift+F2` |
 
 In Pocket, tap the **Theme** button next to the clock in the title bar.
 The button switches between **Default** and **Win-55**. The first visit uses the **Default** theme. The browser remembers your choice in `localStorage`.
