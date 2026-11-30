@@ -14,7 +14,7 @@ A paragraph is rv_font in the main text color. **Bold words are bright and one p
 
 ---
 
-Box and rule characters are drawn as glyphs of the same cell: a · b │ c ─ d — e.
+The font stand shows box and rule characters drawn in the same cell as the letters.
 
 ```
 code is PxPlus IBM VGA 9x16 on navy

@@ -2,7 +2,7 @@
 
 A personal portfolio site shaped as a tiling window manager. The browser window is divided into tiles, as in i3: the tiles hold a file browser over the published content, notes, audio and video players, and web games. The content is a plain directory on the owner's server, served by nginx.
 
-- The interface is drawn in one `<canvas>`. The site is plain JavaScript modules in [`site/`](site/), with no dependencies and no build step.
+- The interface is drawn in one `<canvas>`. Transparent HTML controls provide names, roles and keyboard focus for the main actions. App iframes and Pocket video sit over their tiles. The site uses plain JavaScript modules in [`site/`](site/) and has no dependencies or build step.
 - Everything can be done with the keyboard, with the mouse, or with both.
 - The site is read-only for visitors; they write nothing to the published content.
 - Chromium and Firefox are supported.
@@ -19,18 +19,20 @@ The modifier key is **Shift**. Keys are matched by physical position (`KeyboardE
 | Go to another tile | click it | `Shift` + arrows |
 | Open or focus pmc | the **Open** cell of the bottom bar | `Shift+Enter` |
 | Move a tile | drag its title bar to the edge of another | `Ctrl+Shift` + arrows |
-| Stack into tabs | drop its title bar onto the tabs | `Shift+W` |
 | Resize | drag the border | `Shift+R`, then arrows; `Enter` or `Esc` to finish |
 | Fullscreen and back | `M` in the title bar (a video also: its **Full** cell, or a double click on its frame) | `Shift+F` |
 | Close a tile | `X` in the title bar | `Shift+Q`, also inside a game or app |
 | Restart an app | the **Restart** cell of its key bar | `Shift+0`, also inside the app's frame |
 | UI scale 1x, 1.5x or 2x | the **Scale** cell of the bottom bar | `Shift+S` |
-| Switch theme | the **Theme** button at the right end of the message line | `Shift+F2` |
+| Switch theme | the **Theme** button immediately left of **Scale** in the bottom bar | `Shift+F2` |
 
-In Pocket, tap the **Theme** button next to the clock in the title bar.
-The button switches between **Default** and **Win-55**. The first visit uses the **Default** theme. The browser remembers your choice in `localStorage`.
+The Desktop theme button is labeled **Theme: vgui2** in the default theme and **Theme: win-55** in Win-55. Tap the Pocket title-bar button labeled **Theme: vgui2** or **Theme: win-55** to switch themes; Pocket has no clock in its title bar.
+
+In Pocket, the title bar shows the current file name (or `ppmc` for the catalog) and the theme button at the right. The first visit uses the **vgui2** theme. The browser remembers your choice in `localStorage`.
 
 Why Shift, and what it costs: see [DESIGN.md](DESIGN.md#controls).
+
+On Desktop, each tile has its own place in the split layout. Drag a title bar to an edge of another tile to move it there; dropping in the center does nothing. Pocket keeps its bottom tabs for switching between open tiles. Rotating the phone rearranges the current Pocket layout without reloading the page; open tiles, app state, the selected media file and playback position are retained.
 
 ## Running
 
@@ -38,26 +40,17 @@ Three things run from this repository: the design system, the dev build and the 
 
 | What | Needs |
 |---|---|
-| Design system | any static HTTP server; the example uses Python 3 |
-| Dev and prod builds | Docker with the Compose plugin |
+| Local app at `http://127.0.0.1:10010/` | Docker with the Compose plugin |
+| Desktop and Pocket design stands on port 8000 | Python 3 or another static HTTP server |
+| Production app | Docker with the Compose plugin |
 
-### Opening the design system
-
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-Open <http://localhost:8000/docs/design-system/>. The server must serve the repository root, because the page loads the site's modules from `../../site/js/`; a page opened as a file does not work, since browsers do not load ES modules from `file://`. The content is the fixtures in [`docs/design-system/content/`](docs/design-system/content/); Docker and nginx are not needed. The scale and the network are set by the controls on the page, or in the address: `?ui=2&net=slow` (`net` is `fast`, `slow`, `stalled` or `offline`). The pocket version's design system is <http://localhost:8000/docs/pocket-design-system/>, from the same server. `Ctrl+C` stops the server.
-
-Both design systems use Default on the initial visit. Add `?theme=win-55` or combine it with settings such as `?theme=win-55&net=slow`. For screenshots and tested configurations, see the [Pocket audio and visual audit](docs/audit/README.md).
-
-### Dev build
+### Run the app locally
 
 ```sh
 docker compose --env-file .env.dev up
 ```
 
-Open <http://localhost:8080>. [`.env.dev`](.env.dev) publishes port 8080 on `127.0.0.1` and mounts the example content in [`example/`](example/). All files in the example are test files.
+Open <http://localhost:10010>. [`.env.dev`](.env.dev) publishes port 10010 on `127.0.0.1` and mounts the example content in [`example/`](example/). All files in the example are test files.
 
 **Content.** A variable set in the shell takes precedence over the env file, so other content is served with, for example:
 
@@ -68,6 +61,17 @@ CONTENT_DIR=./docs/design-system/content docker compose --env-file .env.dev up
 **Editing.** `site/` and the content are mounted, so a changed file is served on the next reload of the page, without a restart. A change to [`nginx/nginx.conf`](nginx/nginx.conf) needs `docker compose --env-file .env.dev restart`.
 
 **Stopping.** `Ctrl+C`, then `docker compose --env-file .env.dev down`. Every compose command needs the env file, because [`compose.yml`](compose.yml) requires `HOST_PORT` and `CONTENT_DIR`.
+
+### Open the design stands
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+- Desktop stand at <http://127.0.0.1:8000/docs/design-system/>
+- Pocket stand at <http://127.0.0.1:8000/docs/pocket-design-system/>
+
+The Python server serves the repository root so the stands can load `site/js/`. Opening <http://127.0.0.1:8000/> shows the repository directory listing. Both stands use the fixtures in [`docs/design-system/content/`](docs/design-system/content/). Set the scale and network in the stand controls or with `?ui=2&net=slow`. The network settings are `fast`, `slow`, `stalled` and `offline`. Add `theme=win-55` to the query string to open Win-55. `Ctrl+C` stops the server.
 
 ### Prod build
 
@@ -114,3 +118,9 @@ The project document, covering the purpose, the structure and the reasons behind
 The screen is divided into tiles of six types: pmc, note, player, video, app and image. Each of pmc, note, player, video and image has one tile; an app has one tile per app. Every tile ends with a key bar whose cells can be clicked.
 
 pmc is the file manager: two panels in one tile, in the spirit of early Midnight Commander. Details of the tiles and of pmc are in [DESIGN.md](DESIGN.md).
+
+## UI refactor verification
+
+The UI refactor records 142 matching before/after captures, 34 supplementary captures and 116 passing local tests. See the [completion report](docs/audit/ui-refactor-report.md) for the acceptance criteria and remaining coverage gaps, or the [visual comparison](docs/audit/ui-refactor-after/README.md) for screenshots and frame timings.
+
+The later [UI fixes audit](docs/audit/ui-fixes/README.md) records the Desktop and Pocket fixes, 65 captures and its Chromium emulation limits.

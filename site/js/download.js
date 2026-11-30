@@ -50,7 +50,7 @@ export class Download {
       if (!res.ok) throw new Error(`${res.status} ${url}`);
       this.total = Number(res.headers.get('content-length')) || 0;
       const reader = res.body.getReader();
-      for (;;) {
+      for (; ;) {
         const { done, value } = await reader.read();
         if (this.#stopped) return;
         if (done) break;
@@ -85,6 +85,12 @@ export class Downloads {
   }
 
   peek(path) { return this.#map.get(path); }
+
+  discard(path, download) {
+    if (this.#map.get(path) !== download) return;
+    download.abort();
+    this.#map.delete(path);
+  }
 
   dispose() {
     for (const d of this.#map.values()) d.abort();

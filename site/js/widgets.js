@@ -1,48 +1,66 @@
 // Widgets of the immediate-mode UI. A widget draws itself and, in the same call, registers its rectangle
 // with the frame's hit list. A click is checked against the list from the top down.
-import { C, theme } from './theme.js';
-import { RV, VGA, uiFont, textWidth, fitText } from './font.js';
+import { C, style } from './theme.js';
+import { RV, VGA, uiFont, charAdvance, textWidth, fitText } from './font.js';
 import { T, ERRORS } from './texts.js';
-import { TITLE_H } from './metrics.js';
+import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, TITLE_H } from './metrics.js';
+import { centeredY, inside, rowCell, splitRight } from './layout.js';
+import { intersectRects, rasterRect, view } from './view.js';
 
 // The hits of one frame. A later hit is on top of an earlier one, so a widget is added after its container.
 export class Hits {
-  constructor() { this.list = []; this.clips = []; }
+  constructor() { this.list = []; this.clips = []; this.scope = ''; }
 
-  // A tile's body is drawn inside its content rectangle, and its hits are kept inside it too: a button that
-  // reaches past the edge of its tile is not drawn, so it must not take a click that belongs to the next tile.
-  clip(r) { this.clips.push(r); }
+  // Like the canvas clip stack, each clip is restricted by all clips already in effect.
+  clip(r) {
+    const parent = this.clips.at(-1);
+    this.clips.push(parent ? intersectRects(parent, r) : r);
+  }
   unclip() { this.clips.pop(); }
 
-  // on: { click(x, y), drawPressed(p), wheel(dy), press(x, y) -> { move, up } | move | undefined }
-  add(r, on) {
+  // on: { click(x, y), clickOnRelease, drawPressed(p), wheel(dy), press(x, y) -> { move, up } | move | undefined }
+  add(r, on, contains) {
     const c = this.clips.at(-1);
     if (c) {
-      const x0 = Math.max(r.x, c.x), y0 = Math.max(r.y, c.y);
-      const x1 = Math.min(r.x + r.w, c.x + c.w), y1 = Math.min(r.y + r.h, c.y + c.h);
-      if (x1 <= x0 || y1 <= y0) return;
-      r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      const { x, y, w, h } = intersectRects(r, c);
+      // Match the canvas clip's device edges while keeping the hit in layout units.
+      const scale = view.ui;
+      const [left, top, width, height] = rasterRect(x, y, w, h, scale);
+      const snappedX = left / scale, snappedY = top / scale;
+      r = { x: snappedX, y: snappedY, w: (left + width) / scale - snappedX, h: (top + height) / scale - snappedY };
     }
-    this.list.push({ r, on });
+    if (r.w <= 0 || r.h <= 0) return;
+    const hit = { r, on, contains };
+    if (on.accessible) {
+      const { id, group, fallback } = on.accessible;
+      hit.accessible = {
+        ...on.accessible,
+        id: group === undefined ? this.scope + ':' + id : id,
+        fallback: fallback && this.scope + ':' + fallback,
+      };
+    }
+    this.list.push(hit);
   }
 
-  // The topmost hit under a point that has the handler `key`, or null.
-  find(x, y, key) {
+  // The topmost hit under a point, optionally requiring the handler `key`.
+  find(x, y, key, testBounds = (h) => inside(h.r, x, y)) {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const h = this.list[i];
-      if (h.on[key] && x >= h.r.x && y >= h.r.y && x < h.r.x + h.r.w && y < h.r.y + h.r.h) return h;
+      if (key !== undefined && !h.on[key]) continue;
+      if (testBounds(h) && (!h.contains || h.contains(x, y))) return h;
     }
     return null;
   }
 
-  // The topmost hit under a point, whatever its handlers are.
-  at(x, y) {
-    for (let i = this.list.length - 1; i >= 0; i--) {
-      const h = this.list[i];
-      if (x >= h.r.x && y >= h.r.y && x < h.r.x + h.r.w && y < h.r.y + h.r.h) return h;
-    }
-    return null;
-  }
+  at(x, y, testBounds) { return this.find(x, y, undefined, testBounds); }
+}
+
+export function drawPressedHit(p, hit) {
+  if (hit.on.drawPressed) {
+    p.clip(hit.r);
+    hit.on.drawPressed(p);
+    p.unclip();
+  } else p.bevel(hit.r, 2, false);
 }
 
 // A raised or sunken box with a bevel `width` px wide: 1 px for small boxes, 2 px for buttons and fields.
@@ -64,48 +82,56 @@ const TITLE_BAYER = [
 ];
 
 export function titleBackdrop(p, r) {
-  if (theme !== 'win-55') {
+  const { gradient } = style.title;
+  if (!gradient) {
     p.dither(r, C.win, C.lo);
     return;
   }
   const cols = Math.ceil(r.w / 2);
   const span = Math.max(1, Math.floor(r.w / 2) + Math.floor(r.h / 2) - 6);
   const height = Math.max(0, r.h - 2);
-  p.fill(r.x, r.y, r.w, height, '#5555ff');
+  p.fill(r.x, r.y, r.w, height, gradient.start);
   for (let y = 0; 2 * y < height; y++) {
     for (let x = 0; x < cols; x++) {
       if ((x + y) / span > (TITLE_BAYER[y % 8][x % 8] + 0.5) / 64) {
-        p.fill(r.x + 2 * x, r.y + 2 * y, Math.min(2, r.w - 2 * x), Math.min(2, height - 2 * y), C.blue);
+        p.fill(r.x + 2 * x, r.y + 2 * y, Math.min(2, r.w - 2 * x), Math.min(2, height - 2 * y), gradient.end);
       }
     }
   }
   p.fill(r.x, r.y + height, r.w, r.h - height, C.lo);
 }
 
-// The title keeps a 6 px inset on its default plate. Win-55 draws white type with a black shadow.
+// The title label can have a plate and a text shadow.
 export function titleLabel(p, r, title, left, width) {
   const font = uiFont();
   const label = fitText(font, title, width);
   const x = r.x + left;
-  const y = r.y + Math.floor((r.h - font.rows) / 2);
-  if (theme === 'win-55') {
-    if (!label) return;
-    p.clip(r);
-    p.text(font, x + 1, y + 1, label, C.text, 1, true);
-    p.text(font, x, y, label, C.hi, 1, true);
-    p.unclip();
-  } else {
-    p.fill(x - 6, r.y, textWidth(font, label) + 12, r.h, C.win);
-    p.text(font, x, y, label, C.bright);
+  const y = centeredY(r, font.rows);
+  const { ink, plate, shadow, bold, clip } = style.title.label;
+  if (clip) p.clip(r);
+  if (plate) {
+    const { fill, padding } = plate;
+    p.fill(x - padding, r.y, textWidth(font, label) + 2 * padding, r.h, fill);
   }
+  if (label) {
+    if (shadow) p.text(font, x + 1, y + 1, label, shadow, 1, bold);
+    p.text(font, x, y, label, ink, 1, bold);
+  }
+  if (clip) p.unclip();
 }
 
-// A tab's visible shape. Callers keep their own hit rectangles.
+export function tabWidth(font, label) {
+  return textWidth(font, label) + 18;
+}
+
+// A tab's visible shape. Slanted tabs return the left edge of each row for callers that need the contour.
 export function tileTab(p, r, title, active, pressed = false) {
-  if (theme === 'win-55') {
+  const { shape, border } = style.tab;
+  if (shape === 'rectangular') {
     const tab = { ...r, w: r.w + 2 };
     if (tab.w < 2) return;
-    box(p, tab, !pressed, active ? C.sel : C.btn, 2);
+    p.fill(tab.x, tab.y, tab.w, tab.h, active ? C.sel : C.btn);
+    if (border) p.bevel(tab, border, !pressed);
     const font = uiFont();
     const label = fitText(font, title, tab.w - 8);
     const offset = pressed ? 1 : 0;
@@ -129,14 +155,16 @@ export function tileTab(p, r, title, active, pressed = false) {
   }
   const label = fitText(RV, title, w - 18);
   p.text(RV, x + (pressed ? 10 : 9), y + (pressed ? 4 : 3), label, active ? C.dark : C.text);
+  return rows;
 }
 
 // The panel frame: a 1 px dark line on the top and left, a light line inside it, and a light
 // shadow outside on the right and bottom. Returns the inside, which is 1 px border and 4 px padding in.
 export function panelFrame(p, r) {
-  if (theme === 'win-55') {
+  const { cornerShadow } = style.panel;
+  if (cornerShadow) {
     p.fill(r.x, r.y, r.w, r.h, C.win);
-    p.edge(r, 1, C.win, C.blue);
+    p.edge(r, 1, C.win, cornerShadow);
     p.edge({ x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 }, 1, C.hi, C.lo);
   } else {
     p.fill(r.x, r.y, r.w, 1, C.lo);
@@ -160,20 +188,79 @@ export function wellFrame(p, r, color = C.inset, width = 2) {
 export function centerText(font, r, s, scale = 1) {
   return {
     x: r.x + Math.floor((r.w - textWidth(font, s, scale)) / 2),
-    y: r.y + Math.floor((r.h - font.rows * scale) / 2),
+    y: centeredY(r, font.rows * scale),
   };
 }
 
-// A button: a raised box with a label. `on` makes it pressed.
-export function button(p, hits, r, label, { on = false, color = C.text, click } = {}) {
-  const win55 = theme === 'win-55';
-  box(p, r, !on, on && !win55 ? C.inset : C.btn, 2);
+// A button: `pressed` is the toggle state, or undefined for a momentary command.
+export function button(p, hits, r, label, { color = C.text, click, id = label, pressed, accessibleLabel = label } = {}) {
+  const accessible = { id, label: accessibleLabel, pressed };
+  const { pressedFill, pressOffset, trimLabel, redrawPressed } = style.button;
   const font = uiFont();
-  if (win55) label = fitText(font, label, r.w - 6);
+  if (trimLabel) label = fitText(font, label, r.w - 6);
   const at = centerText(font, r, label);
-  const offset = on && win55 ? 1 : 0;
-  p.text(font, at.x + offset, at.y + offset, label, on ? C.bright : color);
-  if (click) hits.add(r, { click, drawPressed: win55 ? (q) => button(q, hits, r, label, { on: true, color }) : undefined });
+  const draw = (q, down) => {
+    box(q, r, !down, down ? pressedFill ?? C.btn : C.btn, 2);
+    const offset = down ? pressOffset : 0;
+    q.text(font, at.x + offset, at.y + offset, label, down ? C.bright : color);
+  };
+  draw(p, pressed);
+  if (click) hits.add(r, { click, accessible, drawPressed: redrawPressed ? (q) => draw(q, true) : undefined });
+}
+
+// Pocket's catalog launcher uses the same touch target with either face.
+export function catalogLauncher(p, hits, r, hitRect, label, { active, opened, click, accessible }) {
+  const { launcherKeycap } = style.catalog;
+  const drawButton = (q, pressed) => button(q, hits, r, label, { pressed });
+  if (launcherKeycap) {
+    box(p, r, !active, active ? C.inset : C.btn, 1);
+    p.fill(r.x + 3, r.y + 2, textWidth(RV, label) + 6, 10, C.dark);
+    p.text(RV, r.x + 6, r.y + 3, label, active ? C.dim : opened ? C.bright : C.sel);
+  } else drawButton(p, active);
+  if (click) hits.add(hitRect, {
+    click,
+    accessible,
+    drawPressed: launcherKeycap ? (q) => q.bevel(r, 2, false) : (q) => drawButton(q, true),
+  });
+}
+
+// A row of Desktop commands, with enough width for each caption and shortcut where space permits.
+export function commandBar(p, hits, row, cells) {
+  const font = uiFont();
+  const padding = 8;
+  const keyPadding = 6;
+  const gap = textWidth(font, ' ');
+  const widths = cells.map(({ key, label }) =>
+    padding + (key ? textWidth(font, key) + keyPadding + gap : 0) + textWidth(font, label));
+  const spare = row.w - widths.reduce((sum, width) => sum + width, 0);
+  const fit = spare >= CONTROL_GAP * (cells.length - 1);
+  const space = fit ? { ...row, w: spare } : row;
+  let used = 0;
+  cells.forEach(({ key, label, down, click, accessible }, index) => {
+    const r = rowCell(space, cells.length, index);
+    if (fit) {
+      r.x += used;
+      r.w += widths[index];
+      used += widths[index];
+    }
+    const y = centeredY(r, font.rows);
+    const shortcut = fitText(font, key, r.w - padding - keyPadding - gap);
+    const keyWidth = shortcut ? textWidth(font, shortcut) + keyPadding : 0;
+    const labelOffset = keyWidth ? keyWidth + gap : 0;
+    const caption = fitText(font, label, r.w - padding - labelOffset);
+    const x = r.x + padding / 2;
+    const keyHeight = Math.min(r.h - 2 * style.controlBorder, font.rows + 2);
+    const draw = (q, down) => {
+      box(q, r, !down, down ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
+      if (shortcut) {
+        q.fill(x, centeredY(r, keyHeight), keyWidth, keyHeight, C.keycap);
+        q.text(font, x + keyPadding / 2, y, shortcut, C.bright);
+      }
+      if (caption) q.text(font, x + labelOffset, y, caption, C.text);
+    };
+    draw(p, down);
+    hits.add(r, { click, accessible, rasterBounds: true, drawPressed: (q) => draw(q, true) });
+  });
 }
 
 // A scroll bar at the right of a rectangle: arrows at both ends, a dithered track, a thumb.
@@ -181,11 +268,11 @@ export function button(p, hits, r, label, { on = false, color = C.text, click } 
 export function scrollbar(p, hits, r, { top, view, total, onTop }) {
   const w = 14;
   const x = r.x + r.w - w;
-  const win55 = theme === 'win-55';
+  const { track: trackFill, recessed } = style.scrollbar;
   const track = { x, y: r.y + 14, w, h: r.h - 28 };
-  if (!win55) p.dither({ x, y: r.y, w, h: r.h }, C.inset, C.lo);
-  else if (track.h > 0) {
-    p.fill(x, track.y, w, track.h, C.track);
+  if (trackFill) p.fill(x, track.y, w, track.h, trackFill);
+  else p.dither(track, C.inset, C.lo);
+  if (recessed && track.h > 0) {
     p.edge(track, 1, C.blue, C.dark);
     if (track.h > 2) {
       p.edge({ x: x + 1, y: track.y + 1, w: w - 2, h: track.h - 2 }, 1, C.text, null);
@@ -194,29 +281,29 @@ export function scrollbar(p, hits, r, { top, view, total, onTop }) {
     }
   }
   const up = { x, y: r.y, w, h: 14 }, dn = { x, y: r.y + r.h - 14, w, h: 14 };
-  if (!win55) {
+  if (!recessed) {
     box(p, up, true);
     box(p, dn, true);
   }
   arrow(p, up, true);
   arrow(p, dn, false);
-  if (total > view && track.h > (win55 ? 2 : 0)) {
+  if (total > view && track.h > (recessed ? 2 : 0)) {
     const idealHeight = Math.max(8, Math.floor(track.h * view / total));
-    const th = win55 ? Math.min(track.h, idealHeight) : idealHeight;
+    const th = recessed ? Math.min(track.h, idealHeight) : idealHeight;
     const max = total - view;
     const ty = track.y + Math.floor((track.h - th) * top / max);
-    if (win55) {
+    if (recessed) {
       panelFrame(p, { x: x + 2, y: ty + 1, w: w - 3, h: th - 2 });
       p.fill(x + w - 2, ty + 1, 1, 1, C.win);
     } else box(p, { x, y: ty, w, h: th }, true);
   }
   hits.add(up, {
     click: () => onTop(Math.max(0, top - 1)),
-    drawPressed: win55 ? (paint) => arrow(paint, up, true, true) : undefined,
+    drawPressed: recessed ? (paint) => arrow(paint, up, true, true) : undefined,
   });
   hits.add(dn, {
     click: () => onTop(Math.min(Math.max(0, total - view), top + 1)),
-    drawPressed: win55 ? (paint) => arrow(paint, dn, false, true) : undefined,
+    drawPressed: recessed ? (paint) => arrow(paint, dn, false, true) : undefined,
   });
   hits.add(track, {
     press: (px, py) => {
@@ -230,8 +317,8 @@ export function scrollbar(p, hits, r, { top, view, total, onTop }) {
 
 // A 7-pixel triangle in a 14-pixel button: the apex is up or down.
 function arrow(p, r, upward, pressed = false) {
-  const win55 = theme === 'win-55';
-  if (win55) {
+  const { recessed, arrowLeft, upTop } = style.scrollbar;
+  if (recessed) {
     box(p, r, !pressed, C.btn, 2);
     if (pressed) {
       p.fill(r.x + r.w - 2, r.y + 1, 1, 1, C.lo);
@@ -243,8 +330,8 @@ function arrow(p, r, upward, pressed = false) {
       p.fill(r.x, r.y + r.h - 1, 1, 1, C.lo);
     }
   }
-  const x = r.x + (win55 ? -1 : 0) + Number(pressed);
-  const y = r.y + (win55 && upward ? 4 : 5) + Number(pressed);
+  const x = r.x + arrowLeft + Number(pressed);
+  const y = r.y + (upward ? upTop : 5) + Number(pressed);
   for (let i = 0; i < 4; i++) {
     if (upward) p.fill(x + 7 - i, y + i, 1 + 2 * i, 1, C.bright);
     else p.fill(x + 4 + i, y + i, 7 - 2 * i, 1, C.bright);
@@ -260,93 +347,113 @@ export function bitmap(p, x, y, rows, cols, color, scale = 1) {
   });
 }
 
-export const LOAD_W = 37, LOAD_H = 11;
-
-// The load bar: a 1 px sunken well, a fill of floor(share * 35) px, and the
-// word `load`, `done` or `errr` in contrasting colors over the two parts of the bar. `load` is
-// { state, share } or null, which draws nothing.
-export function loadBar(p, x, y, load) {
+// The footer supplies its row height. Standalone bars use the theme height.
+export function loadBar(p, x, y, load, h = style.load.height) {
   if (!load) return;
-  const well = { x, y, w: LOAD_W, h: LOAD_H };
-  p.fill(x, y, LOAD_W, LOAD_H, C.inset);
+  const { width, segmentCount } = style.load;
+  const well = { x, y, w: width, h };
+  p.fill(x, y, width, h, C.inset);
   p.bevel(well, 1, false);
-  const fill = load.state === 'done' ? 35 : load.state === 'errr' ? 0 : Math.floor(Math.min(1, Math.max(0, load.share)) * 35);
-  const inner = { x: x + 1, y: y + 1, w: fill, h: 9 };
-  const win55 = theme === 'win-55';
-  if (fill > 0) {
-    if (win55) p.fill(inner.x, inner.y, inner.w, inner.h, C.sel);
-    else p.dither(inner, C.sel, C.inset);
+  if (segmentCount) {
+    drawSegmentedLoad(p, well, load);
+    return;
   }
-  p.text(RV, x + 7, y + 2, load.state, win55 && load.state === 'errr' ? C.red : C.bright);
+
+  const { loadingFill, doneFill, dither, loadingInk, doneInk, errorInk } = style.load;
+  const done = load.state === 'done';
+  const span = width - 2;
+  const fill = done ? span : load.state === 'errr' ? 0 : Math.floor(Math.min(1, Math.max(0, load.share)) * span);
+  const inner = { x: x + 1, y: y + 1, w: fill, h: h - 2 };
+  const color = done ? doneFill : loadingFill;
+  if (fill > 0) {
+    if (dither) p.dither(inner, color, C.inset);
+    else p.fill(inner.x, inner.y, inner.w, inner.h, color);
+  }
+  const textY = y + Math.ceil((h - RV.rows) / 2);
+  p.text(RV, x + 7, textY, load.state, load.state === 'errr' ? errorInk : C.bright);
   if (fill > 0) {
     p.clip(inner);
-    p.text(RV, x + 7, y + 2, load.state, win55 ? C.hi : C.dark);
+    p.text(RV, x + 7, textY, load.state, done ? doneInk : loadingInk);
     p.unclip();
   }
 }
 
-// The key bar: cells of equal width, 2 px apart, the key in a dark box and the name after it. A cell with `click` is
-// a button; it is drawn sunken while one of its `codes` is in `held`.
-// The held set of a tile that is not focused: its cells never sink.
-export const NO_KEYS = Object.freeze(new Set());
-
-// The fewest rows in which every cell holds its key and its whole name (`wide`, when a cell has one, is the longest
-// name it may switch to, so the rows stay put when it does). Cells are equal and 2 px apart in a row of w px.
-export function keyRows(cells, w) {
-  const n = cells.length;
-  const font = uiFont();
-  const padding = theme === 'win-55' ? 12 : 10;
-  const need = Math.max(...cells.map((k) =>
-    textWidth(font, k.key) + Math.max(textWidth(font, k.label), textWidth(font, k.wide || k.label)) + padding));
-  for (let rows = 1; rows < n; rows++) {
-    const cols = Math.ceil(n / rows);
-    if (Math.floor((w - 2 * (cols - 1)) / cols) >= need) return rows;
+function drawSegmentedLoad(p, well, { state, share }) {
+  const { x, y, w, h } = well;
+  const { segmentCount, inset, gap, loadingFill, emptyFill, loadingInk, errorInk } = style.load;
+  const innerHeight = h - 2 * inset;
+  const font = innerHeight >= uiFont().rows ? uiFont() : RV;
+  const textY = centeredY(well, font.rows);
+  if (state === 'errr') {
+    p.text(font, x + Math.floor((w - textWidth(font, state)) / 2), textY, state, errorInk);
+    return;
   }
-  return n;
+
+  const segmentWidth = (w - 2 * inset - (segmentCount - 1) * gap) / segmentCount;
+  const filled = state === 'done' ? segmentCount : Math.floor(Math.min(1, Math.max(0, share)) * segmentCount);
+  for (let i = 0; i < segmentCount; i++) {
+    const left = x + inset + i * (segmentWidth + gap);
+    const active = i < filled;
+    p.fill(left, y + inset, segmentWidth, innerHeight, active ? loadingFill : emptyFill);
+    const letter = state[i - 1];
+    if (letter) {
+      const textX = left + Math.floor((segmentWidth - textWidth(font, letter)) / 2);
+      p.text(font, textX, textY, letter, active ? loadingInk : C.text);
+    }
+  }
 }
 
-// `whole`: the bar holds (r.h + 2) / 16 rows of equal columns and every cell shows its key and its whole name (the
-// player's bar, sized by keyRows). Otherwise one row, and a name that does not fit is cut to two letters.
-export function keyBar(p, hits, r, cells, held, whole = false) {
-  const rows = whole ? Math.max(1, Math.round((r.h + 2) / 16)) : 1;
+// The key bar: evenly spaced cells with the key in a dark box and the name after it. A cell with `click` is a button;
+// it is drawn sunken while its toggle is `pressed` or one of its `codes` is in `held`.
+// An unfocused tile has no held keys.
+export const NO_KEYS = Object.freeze(new Set());
+
+// The player supplies a height for its command rows. Other bars hold one row and abbreviate narrow labels.
+export function keyBar(p, hits, r, cells, held, wrapped = false) {
+  const rows = wrapped ? Math.max(1, Math.round((r.h + CONTROL_GAP) / CONTROL_ROW)) : 1;
   const cols = Math.ceil(cells.length / rows);
-  const w = Math.floor((r.w - 2 * (cols - 1)) / cols);
-  const ch = whole ? 14 : r.h;
+  const ch = wrapped ? CONTROL_H : r.h;
   // A cell sinks only with its own modifiers: a Shift cell with Shift held, any other without Shift; a plain code
   // without Ctrl (a Ctrl key is held as 'Ctrl+' + code). So the environment's Shift combinations sink no tile cell.
   const shift = held.has('ShiftLeft') || held.has('ShiftRight');
   const ctrl = held.has('ControlLeft') || held.has('ControlRight');
   cells.forEach((k, i) => {
-    const cell = { x: r.x + (i % cols) * (w + 2), y: r.y + Math.floor(i / cols) * 16, w, h: ch };
-    const down = shift === k.key.startsWith('Shift+') && k.codes.some((c) => held.has(c) && (c.startsWith('Ctrl+') || !ctrl));
-    const win55 = theme === 'win-55';
+    const row = { ...r, y: r.y + Math.floor(i / cols) * CONTROL_ROW, h: ch };
+    const cell = rowCell(row, cols, i % cols);
+    const { w } = cell;
+    const down = k.pressed || (shift === k.key.startsWith('Shift+') &&
+      k.codes.some((c) => held.has(c) && (c.startsWith('Ctrl+') || !ctrl)));
+    const { clip, labelEndInset } = style.keyBar;
     const font = uiFont();
-    const y = cell.y + (win55 ? Math.floor((cell.h - font.rows) / 2) : 3);
-    box(p, cell, !down, down && !win55 ? C.inset : C.btn, win55 ? 2 : 1);
-    if (win55) p.clip(cell);
-    if (whole) {
+    const y = centeredY(cell, font.rows);
+    box(p, cell, !down, down ? style.button.pressedFill ?? C.btn : C.btn, style.controlBorder);
+    if (clip) p.clip(cell);
+    if (wrapped) {
       const key = fitText(font, k.key, w - 12);
       const kw = textWidth(font, key);
-      p.fill(cell.x + 3, cell.y + 2, kw + 4, 10, C.dark);
+      p.fill(cell.x + 3, cell.y + 2, kw + 4, 10, C.keycap);
       p.text(font, cell.x + 5, y, key, C.bright);
       const nx = cell.x + 3 + kw + 4 + 3;
-      p.text(font, nx, y, fitText(font, k.label, cell.x + w - nx - (win55 ? 2 : 0)), C.text);
+      p.text(font, nx, y, fitText(font, k.label, cell.x + w - nx - labelEndInset), C.text);
     } else {
       // A name that does not fit whole is cut to its first two letters, and the key gives way to them, down to one letter.
       let key = fitText(font, k.key, w - 14);
       let label = k.label;
       if (textWidth(font, label) > w - textWidth(font, key) - 16) {
         label = [...label].slice(0, 2).join('');
-        key = fitText(font, k.key, Math.max(RV.advance, w - 16 - textWidth(font, label)));
+        key = fitText(font, k.key, Math.max(charAdvance(font, [...k.key][0] || ' '), w - 16 - textWidth(font, label)));
       }
       const keyW = textWidth(font, key);
-      p.fill(cell.x + 4, cell.y + 2, keyW + 6, 10, C.dark);
+      p.fill(cell.x + 4, cell.y + 2, keyW + 6, 10, C.keycap);
       p.text(font, cell.x + 7, y, key, C.bright);
       const nx = cell.x + 4 + keyW + 6 + 4;
       p.text(font, nx, y, fitText(font, label, cell.x + w - nx - 2), C.text);
     }
-    if (win55) p.unclip();
-    if (k.click) hits.add(cell, { click: k.click });
+    if (clip) p.unclip();
+    if (k.click) hits.add(cell, {
+      click: k.click, clickOnRelease: k.clickOnRelease,
+      accessible: { id: 'key:' + (k.id ?? k.key), label: k.accessibleLabel ?? k.label, pressed: k.pressed },
+    });
   });
 }
 
@@ -356,21 +463,20 @@ export function messageScreen(p, size, title, lines) {
   p.fill(0, 0, size.w, size.h, C.dark);
   const lineList = Array.isArray(lines) ? lines : [lines];
   const head = title ? TITLE_H + 6 : 0;
-  const win55 = theme === 'win-55';
+  const { fitWidth, bodyBorder, titleEndInset } = style.message;
   const font = uiFont();
-  const w = win55 ? Math.min(size.w, 360) : 360;
+  const w = fitWidth ? Math.min(size.w, 360) : 360;
   const h = 7 + head + 8 + lineList.length * 12 + 8 + 7;
   const frame = { x: Math.round((size.w - w) / 2), y: Math.round((size.h - h) / 2), w, h };
   box(p, frame, true, C.win, 2);
   if (title) {
     const tr = { x: frame.x + 7, y: frame.y + 7, w: frame.w - 14, h: TITLE_H };
     titleBackdrop(p, tr);
-    titleLabel(p, tr, title, 20, win55 ? tr.w - 26 : Infinity);
+    titleLabel(p, tr, title, 20, titleEndInset === null ? Infinity : tr.w - titleEndInset);
   }
   const body = { x: frame.x + 7, y: frame.y + 7 + head, w: frame.w - 14, h: h - 14 - head };
-  if (win55) box(p, body, false, C.inset, 2);
-  else p.fill(body.x, body.y, body.w, body.h, C.inset);
-  lineList.forEach((s, i) => p.text(font, body.x + 8, body.y + 8 + i * 12, win55 ? fitText(font, s, body.w - 16) : s, C.text));
+  wellFrame(p, body, C.inset, bodyBorder);
+  lineList.forEach((s, i) => p.text(font, body.x + 8, body.y + 8 + i * 12, style.trimWellText ? fitText(font, s, body.w - 16) : s, C.text));
 }
 
 // The desktop error stub, centered on the darkest surface: a 360 px box with the code's name on its title plate, the code
@@ -383,15 +489,14 @@ export function errorScreen(p, hits, size, { code, line }, held, click) {
   const w = 360, h = 7 + 20 + bodyH + 2 + 14 + 7;
   const frame = { x: Math.round((size.w - w) / 2), y: Math.round((size.h - h) / 2), w, h };
   box(p, frame, true, C.win, 2);
-  const win55 = theme === 'win-55';
+  const { bodyBorder, titleEndInset } = style.message;
   const font = uiFont();
   const name = ERRORS[code].name;
   const tr = { x: frame.x + 7, y: frame.y + 7, w: frame.w - 14, h: TITLE_H };
   titleBackdrop(p, tr);
-  titleLabel(p, tr, name, 20, win55 ? tr.w - 26 : Infinity);
+  titleLabel(p, tr, name, 20, titleEndInset === null ? Infinity : tr.w - titleEndInset);
   const body = { x: frame.x + 7, y: frame.y + 27, w: frame.w - 14, h: bodyH };
-  if (win55) box(p, body, false, C.inset, 2);
-  else p.fill(body.x, body.y, body.w, body.h, C.inset);
+  wellFrame(p, body, C.inset, bodyBorder);
   p.text(VGA, body.x + 10, body.y + 8, String(code), C.sel, 2);
   const lx = body.x + 10 + 54 + 12;
   p.text(font, lx, body.y + 20, fitText(font, line, body.x + body.w - 8 - lx), C.text);
@@ -399,20 +504,33 @@ export function errorScreen(p, hits, size, { code, line }, held, click) {
   keyBar(p, hits, cell, [{ key: 'Enter', label: T.returnTo, codes: ['Enter'], click }], held);
 }
 
-// The foot panel: a sunken field with the line `text`, the load bar after it (2 px from the keyboard field, 1 px down),
-// then the keyboard field: `Keyboard: app` in C.sel when `appKeys`, `Keyboard: —` in C.cov otherwise.
+export function statusContents(p, r, text) {
+  const font = uiFont();
+  const width = r.w - 2 * FIELD_TEXT_INSET;
+  p.text(font, r.x + FIELD_TEXT_INSET, centeredY(r, font.rows), fitText(font, text, width), style.catalog.statusInk);
+}
+
+// The address gives way to the progress and Keyboard fields when the foot panel narrows.
 export function footBar(p, r, text, load, appKeys) {
   const font = uiFont();
-  const y = r.y + (theme === 'win-55' ? Math.floor((r.h - font.rows) / 2) : 4);
-  const kw = textWidth(font, T.keyboardApp) + 12;
-  const kx = r.x + r.w - kw;
-  const bx = kx - 2 - LOAD_W;
-  const addr = { x: r.x, y: r.y, w: (load ? bx : kx) - 2 - r.x, h: r.h };
-  p.fill(addr.x, addr.y, addr.w, addr.h, C.inset);
-  p.bevel(addr, 1, false);
-  p.text(font, addr.x + 4, y, fitText(font, text, addr.w - 8), C.bright);
-  loadBar(p, bx, r.y + 1, load);
-  p.fill(kx, r.y, kw, r.h, C.inset);
-  p.bevel({ x: kx, y: r.y, w: kw, h: r.h }, 1, false);
-  p.text(font, kx + 6, y, appKeys ? T.keyboardApp : T.keyboardNone, appKeys ? C.sel : C.cov);
+  const { width: loadWidth, minHeight } = style.load;
+  const loadFits = load && r.w > loadWidth + CONTROL_GAP && r.h >= minHeight;
+  const available = r.w - (loadFits ? loadWidth + CONTROL_GAP : 0);
+  const keyboardWidth = textWidth(font, T.keyboardApp) + 2 * FIELD_TEXT_INSET;
+  const [leading, keyboard] = splitRight(r, Math.min(available, keyboardWidth));
+  let address = leading;
+  if (loadFits) {
+    const [field, progress] = splitRight(leading, loadWidth);
+    address = field;
+    loadBar(p, progress.x, progress.y, load, progress.h);
+  }
+  if (address.w > 0) {
+    box(p, address, false, C.inset);
+    p.text(font, address.x + 4, centeredY(address, font.rows), fitText(font, text, address.w - 8), C.bright);
+  }
+  if (keyboard.w > 0) {
+    box(p, keyboard, false, C.inset);
+    const label = fitText(font, appKeys ? T.keyboardApp : T.keyboardNone, keyboard.w - 2 * FIELD_TEXT_INSET);
+    p.text(font, keyboard.x + FIELD_TEXT_INSET, centeredY(keyboard, font.rows), label, appKeys ? style.keyboard.appInk : style.keyboard.ink);
+  }
 }

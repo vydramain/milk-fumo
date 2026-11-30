@@ -1,26 +1,30 @@
 // The pocket version: the site on a touch-first device (DESIGN.md, Pocket version). One tile fills the screen, as one
 // program on a Pocket PC; the open tiles are slanted tabs at the bottom; Back closes the current tile.
-// The tiles' bodies are the desktop's (note.js, media.js, image.js, app.js). Their draw() lays out keyboard key bars
-// and foot panels, so this module draws their pocket layout from their parts, and its own chrome: the title bar,
-// a key bar of touch cells, the message line and the tab strip with ppmc.
-import { C, theme } from './theme.js';
+// Pocket shares the tile bodies and adds its title bar, touch controls, message line and tab strip.
+import { C, style, theme, catalogMarkerInk } from './theme.js';
 import { RV, VGA, uiFont, textWidth, fitText, wrapText } from './font.js';
-import { Hits, box, button, wellFrame, keyBar, loadBar, NO_KEYS, titleBackdrop, titleLabel, tileTab } from './widgets.js';
-import { KIND, kindOf, list, setOf, formatSize, isApp, linkOf, resolveLink } from './catalog.js';
-import { layout } from './markdown.js';
+import {
+  Hits, box, button, drawPressedHit, wellFrame, keyBar, NO_KEYS, titleBackdrop, titleLabel, tileTab, tabWidth, catalogLauncher,
+  statusContents, loadBar,
+} from './widgets.js';
+import { CONTROL_GAP, CONTROL_H, CONTROL_ROW, FIELD_TEXT_INSET, MSG_H, TILE_BORDER, TITLE_LABEL_PAD } from './metrics.js';
+import { centeredY, contentRect, equalCellGap, rowCell, splitRight, tabsRect, titleRect } from './layout.js';
+import { FolderState, KIND, DIRECTORY_SIZE_LABELS, kindOf, setOf, formatSize, isApp, resolveLink } from './catalog.js';
 import { NoteBody } from './note.js';
-import { Player, nowWell } from './media.js';
+import { Player, TRANSPORT_GAP } from './media.js';
 import { ImageView } from './image.js';
 import { AppPane } from './app.js';
 import { HOME_NOTE, START_DIR } from './config.js';
-import { POCKET_ACTIONS, P, T, ERRORS, LINK_LINES } from './texts.js';
-import { placeOverlay } from './view.js';
+import { POCKET_ACTIONS, PLAYER_KEYS, P, T, ERRORS, LINK_LINES } from './texts.js';
+import { placeOverlay, replaceAddress } from './view.js';
 
 export const POCKET_W = 240;   // the layout width of a Pocket PC screen; the scale is the largest whole one that fits
-export const ROW = 16;         // a list row: pmc's 12 grown for a finger
-export const BAR = 16;         // a key-bar row: a 14 px cell and 2 px between rows
+export const ROW = RV.lines.pocketListRow.height; // Default list row sized for touch
+export const BAR = CONTROL_ROW;
 export const SLOTS = 4;        // key-bar cells in a row; Back is always the last slot of the last row
+const POCKET_TABS = 'Pocket tabs';
 const KEYCOL = 64;             // the key column of the landscape layout
+const CATALOG_WELL_BORDER = 2;
 const DRAG = 4;                // layout pixels a finger moves before a tap is a drag
 
 // The layout of a screen `devW` x `devH` device pixels: a whole scale k, so font pixels stay whole, and the size in
@@ -31,19 +35,26 @@ export function layoutOf(devW, devH) {
 }
 
 const join = (dir, name) => (dir ? dir + '/' : '') + name;
+const catalogTop = (top, count, view) => Math.max(0, Math.min(top, count - view));
 const TILE_OF = { audio: 'Player', video: 'Video', image: 'Image', note: 'Note' };
 
 export class Pocket {
+  #navigation = 0;
+
   // `history`: Back and the system back gesture go through the browser history (the site; one screen on the page).
   // `link`: a content path to open as the only tile; `stub`: { code, line } to show instead of any tile (main.js).
   constructor(requestDraw, { history = false, link = null, stub = null, toggleTheme = null } = {}) {
-    this.requestDraw = requestDraw;
+    this.requestDraw = () => {
+      this.syncAddress();
+      requestDraw();
+    };
     this.toggleTheme = toggleTheme;
     this.useHistory = history;
     // What the desktop bodies read from their workspace.
     this.drawHeld = NO_KEYS;
     this.fullVideo = null;
-    this.frame = 0;
+    this.appBounds = null;
+    this.videoBounds = null;
 
     // A link or a stub starts with no tiles: the loading screen or the stub is drawn until a tile opens.
     const bare = !!(link || stub);
@@ -57,7 +68,7 @@ export class Pocket {
     this.full = false;         // the video or the game fills the screen
     this.fullInHistory = false;
     this.note = bare ? null : new NoteBody(this, HOME_NOTE);
-    this.pmc = { dir: START_DIR, entries: null, error: false, load: null, cursor: 0, top: 0, view: 1 };
+    this.pmc = Object.assign(new FolderState(START_DIR), { cursor: 0, top: 0, view: 1 });
     this.players = { audio: null, video: null };
     this.image = null;
     this.app = null;
@@ -71,7 +82,10 @@ export class Pocket {
       const state = window.history.state;
       const n = (state?.pocket || 1) + Number(!!state?.pocketFull);
       if (n > 1) window.history.go(1 - n);
-      else window.history.replaceState({ pocket: 1 }, '');
+      else {
+        window.history.replaceState({ pocket: 1 }, '');
+        this.syncAddress();
+      }
       window.addEventListener('popstate', (e) => {
         // Forward (an entry with as many tiles or more) opens nothing back; only going back closes.
         if (this.fullInHistory) {
@@ -91,9 +105,12 @@ export class Pocket {
   // A share link: the folder is listed first, so pmc opened later starts there with the cursor on the file, then
   // exactly the linked tile opens (a folder: pmc).
   async openLink(link) {
+    const navigation = ++this.#navigation;
     const r = await resolveLink(link);
+    if (navigation !== this.#navigation) return;
     if (r.code) { this.showStub(r.code, r.name); return; }
-    await this.changeDir(r.dir, r.kind === 'folder' ? undefined : r.entry.name);
+    const applied = await this.changeDir(r.dir, r.kind === 'folder' ? undefined : r.entry.name, navigation);
+    if (!applied || navigation !== this.#navigation) return;
     const row = r.kind === 'folder' ? null : this.rows().find((e) => e.name === r.entry.name);
     if (r.kind !== 'folder' && !row) { this.showStub(404, r.entry.name); return; }
     this.loading = false;
@@ -148,11 +165,11 @@ export class Pocket {
     if (this.tiles.length === 1) { this.msg = P.lastTile; return; }
     const id = this.active;
     const kind = id === 'Player' ? 'audio' : id === 'Video' ? 'video' : null;
-    if (kind && this.players[kind]) { this.players[kind].element.remove(); this.players[kind].dispose(); this.players[kind] = null; }
+    if (kind && this.players[kind]) { this.players[kind].dispose(); this.players[kind] = null; }
     if (id === 'Image' && this.image) { this.image.dispose(); this.image = null; }
     if (id === 'App' && this.app) { this.app.dispose(); this.app = null; }
     if (id === 'Note') this.note?.dispose();
-    this.tiles =this.tiles.filter((x) => x !== id);
+    this.tiles = this.tiles.filter((x) => x !== id);
     this.recent = this.recent.filter((x) => x !== id);
     this.active = this.recent.at(-1);
     this.progress.add('close');
@@ -186,7 +203,7 @@ export class Pocket {
     if (!this.useHistory) return;
     if (!on) {
       if (this.fullInHistory) window.history.back();
-      else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
       return;
     }
     const fallback = () => {
@@ -202,36 +219,42 @@ export class Pocket {
     else fallback();
   }
 
+  // Update the active history entry after the tile or file transition.
+  syncAddress() {
+    if (!this.useHistory || this.stub || this.loading || !this.active) return;
+    replaceAddress(this.#activeAddress());
+  }
+
+  #activeAddress() {
+    const a = this.active;
+    return a === 'pmc' ? this.pmc.dir : a === 'Note' ? this.note?.address : a === 'Image' ? this.image?.address
+      : a === 'App' ? this.app?.address : this.players[a === 'Player' ? 'audio' : 'video']?.address;
+  }
+
   // ---- pmc: one panel ----
 
-  // Loads a folder. Only the latest load is applied: a listing that comes after pmc moved on is dropped.
-  changeDir(dir, cursorName) {
+  // Resets the viewport and puts the named row in view once the current listing arrives.
+  async changeDir(dir, cursorName, navigation = ++this.#navigation) {
     const pm = this.pmc;
-    Object.assign(pm, { dir, entries: null, error: false, cursor: 0, top: 0 });
-    const load = list(dir);
-    pm.load = load;
-    return load
-      .then((entries) => {
-        if (pm.load !== load) return;
-        pm.entries = entries;
-        const i = cursorName ? this.rows().findIndex((r) => r.name === cursorName) : -1;
-        if (i >= 0) { pm.cursor = i; pm.top = Math.max(0, i - pm.view + 1); }
-      })
-      .catch(() => { if (pm.load === load) { pm.error = true; pm.entries = []; } })
-      .then(() => this.requestDraw());
+    pm.cursor = 0;
+    pm.top = 0;
+    const applied = await pm.open(dir);
+    if (!applied || navigation !== this.#navigation) return false;
+    const i = cursorName ? pm.rows().findIndex((r) => r.name === cursorName) : -1;
+    if (i >= 0) { pm.cursor = i; pm.top = Math.max(0, i - pm.view + 1); }
+    this.requestDraw();
+    return true;
   }
 
-  rows() {
-    const pm = this.pmc;
-    const items = pm.entries || [];
-    return pm.dir ? [{ name: '..', up: true }, ...items] : items;
-  }
+  rows() { return this.pmc.rows(); }
 
   moveCursor(d) {
     const pm = this.pmc;
-    pm.cursor = Math.max(0, Math.min(this.rows().length - 1, pm.cursor + d));
-    if (pm.cursor < pm.top) pm.top = pm.cursor;
-    else if (pm.cursor >= pm.top + pm.view) pm.top = pm.cursor - pm.view + 1;
+    const count = this.rows().length;
+    const top = catalogTop(pm.top, count, pm.view);
+    pm.cursor = Math.max(0, Math.min(count - 1, pm.cursor + d));
+    if (pm.cursor < top) pm.top = pm.cursor;
+    else if (pm.cursor >= top + pm.view) pm.top = pm.cursor - pm.view + 1;
   }
 
   // Opens the row: a folder in pmc, a file in the tile of its type (one tile per type, as on the desktop).
@@ -270,7 +293,6 @@ export class Pocket {
         if (pl) { pl.open(pm.dir, set, index); if (!autoplay) pl.pause(); }
         else {
           const made = this.players[kind] = new Player(this, kind, pm.dir, set, index);
-          if (kind === 'video') made.element.addEventListener('loadeddata', () => this.requestDraw());   // the first frame
           if (autoplay) made.play();
         }
       }
@@ -280,10 +302,15 @@ export class Pocket {
 
   // A state to start from, for the design system: `path` is a folder (ending in /) or a file under the content root.
   async go(path, { autoplay = true } = {}) {
+    const navigation = ++this.#navigation;
     const parts = path.split('/').filter(Boolean);
     const file = path && !path.endsWith('/') ? parts.pop() : null;
+    if (this.loading || this.stub) this.msg = '';
+    this.loading = false;
+    this.stub = null;
     this.open('pmc');
-    await this.changeDir(parts.join('/'), file);
+    const applied = await this.changeDir(parts.join('/'), file, navigation);
+    if (!applied || navigation !== this.#navigation) return;
     if (file) {
       const row = this.pmc.entries?.find((e) => e.name === file);
       if (row) await this.openRow(row, autoplay);
@@ -291,106 +318,125 @@ export class Pocket {
     this.requestDraw();
   }
 
+  // Refresh the number of rows available to catalog navigation.
+  prepareFrame(W, H) {
+    if (this.full) return;
+    const layout = this.frameLayout(W, H);
+    if (!layout.start && this.active === 'pmc') this.pmc.view = this.catalogPageSize(layout.body);
+    return layout;
+  }
+
   // ---- drawing ----
 
-  // The outer frame may reach past the last whole layout pixel.
-  render(p, W, H, screen = { x: 0, y: 0, w: W, h: H }) {
-    this.frame++;
-    const hits = this.hits = new Hits();
-    const video = this.active === 'Video' && this.players.video;
-    const game = this.active === 'App' && this.app;
-    // Full: a video or a game covers the whole screen. The video's tap leaves it; the game's iframe lies over the
-    // canvas and takes the touches, so Back or the system back leaves it.
-    if (this.full && (video || game)) {
-      p.fill(screen.x, screen.y, screen.w, screen.h, C.crust);
-      if (video) {
-        if (this.app) this.app.hide();
-        this.placeVideo(screen);
-        hits.add(screen, { click: () => this.fullscreen(false) });
-      } else {
-        this.placeVideo(null);
-        this.app.place(screen);
-      }
-      return;
-    }
-    if (!video) this.placeVideo(null);
-
-    // The one tile: a raised frame over the whole screen, as a maximized tile.
-    box(p, screen, true, C.win, 2);
-    this.titleBar(p, { x: 4, y: 4, w: W - 8, h: 14 });
+  frameLayout(W, H) {
+    const tile = { x: 0, y: 0, w: W, h: H };
 
     const start = this.stub || this.loading;   // no tile yet: the stub, or the screen of a link that loads
     const keys = start ? [] : this.keysOf(this.active);
-    const tabsY = H - 4 - 14;
-    const msgY = tabsY - 2 - 14;
-    // Landscape (W > H): the key cells are a column on the right, from under the title bar, Back at its bottom.
-    // Portrait: a key bar of SLOTS cells a row above the message line; an empty slot stays blank, so Back keeps its
-    // place on every tile.
+    const tabs = tabsRect(tile);
+    const msg = { ...tabs, y: tabs.y - CONTROL_GAP - MSG_H, h: MSG_H };
+    const content = contentRect(tile);
+    const bottom = msg.y - CONTROL_GAP;
+    // Landscape uses a command column; in portrait Back stays in the last slot of the last row.
     const cells = [];   // [cell, rect]
-    let body;
-    if (start) {
-      body = { x: 4, y: 20, w: W - 8, h: msgY - 2 - 20 };
-    } else if (W > H) {
-      body = { x: 4, y: 20, w: W - 8 - KEYCOL - 2, h: msgY - 2 - 20 };
-      const x = W - 4 - KEYCOL;
-      keys.slice(0, -1).filter(Boolean).forEach((c, i) => cells.push([c, { x, y: 20 + i * BAR, w: KEYCOL, h: 14 }]));
-      cells.push([keys.at(-1), { x, y: msgY - 2 - 14, w: KEYCOL, h: 14 }]);
-    } else {
-      const keysY = msgY - 2 - Math.ceil(keys.length / SLOTS) * BAR;
-      body = { x: 4, y: 20, w: W - 8, h: keysY - 2 - 20 };
-      const cellW = Math.floor((W - 8 - 2 * (SLOTS - 1)) / SLOTS);
+    let body = { ...content, h: bottom - content.y };
+    if (!start && W > H) {
+      const [left, column] = splitRight(body, KEYCOL);
+      body = left;
+      keys.slice(0, -1).filter(Boolean).forEach((c, i) => {
+        cells.push([c, { ...column, y: column.y + i * BAR, h: CONTROL_H }]);
+      });
+      cells.push([keys.at(-1), { ...column, y: bottom - CONTROL_H, h: CONTROL_H }]);
+    } else if (!start) {
+      const rows = Math.ceil(keys.length / SLOTS);
+      const gap = equalCellGap(content.w, SLOTS);
+      const pitch = CONTROL_H + gap;
+      const keysY = bottom - rows * pitch + gap;
+      body.h = keysY - CONTROL_GAP - body.y;
       keys.forEach((c, i) => {
-        if (c) cells.push([c, { x: 4 + (i % SLOTS) * (cellW + 2), y: keysY + Math.floor(i / SLOTS) * BAR, w: cellW, h: 14 }]);
+        if (!c) return;
+        const row = { ...content, y: keysY + Math.floor(i / SLOTS) * pitch, h: CONTROL_H };
+        cells.push([c, rowCell(row, SLOTS, i % SLOTS, gap)]);
       });
     }
+
+    return { tile, start, tabs, msg, cells, body };
+  }
+
+  // The outer frame may reach past the last whole layout pixel.
+  render(p, W, H, screen = { x: 0, y: 0, w: W, h: H }, layout) {
+    this.appBounds = this.videoBounds = null;
+    const hits = this.hits = new Hits();
+    const video = this.active === 'Video' && this.players.video;
+    const game = this.active === 'App' && this.app;
+    // Full covers the screen. A tap leaves video Full; Back or the system gesture leaves an app.
+    if (this.full && (video || game)) {
+      p.fill(screen.x, screen.y, screen.w, screen.h, C.crust);
+      if (video) {
+        this.videoBounds = screen;
+        hits.add(screen, {
+          click: () => this.fullscreen(false),
+          accessible: { id: 'full-exit', label: 'Exit fullscreen' },
+        });
+      } else {
+        this.appBounds = screen;
+        hits.add(screen, {
+          accessible: {
+            id: 'full-exit', label: 'Exit fullscreen', activate: () => this.fullscreen(false),
+          }
+        });
+      }
+      return;
+    }
+
+    // The one tile: a raised frame over the whole screen, as a maximized tile.
+    box(p, screen, true, C.win, TILE_BORDER);
+    const { tile, start, tabs, msg, cells, body } = layout ?? this.frameLayout(W, H);
+    this.titleBar(p, titleRect(tile));
 
     p.clip(body);
     hits.clip(body);
     if (start) this.drawStart(p, body);
-    else if (this.active === 'Note') this.drawNote(p, hits, body);
+    else if (this.active === 'Note') this.note.drawPocket(p, body, hits);
     else if (this.active === 'pmc') this.drawPmc(p, hits, body);
     else if (this.active === 'Player') this.drawMedia(p, hits, body, this.players.audio);
-    else if (video) this.drawMedia(p, hits, body, video);
-    else if (this.active === 'Image') this.drawImage(p, body);
-    else if (this.active === 'App') this.drawApp(p, body);
+    else if (video) this.videoBounds = this.drawMedia(p, hits, body, video);
+    else if (this.active === 'Image') this.image.drawPocket(p, body);
+    else if (game) this.appBounds = game.drawPocket(p, body);
     hits.unclip();
     p.unclip();
-    if (this.app && this.active !== 'App') this.app.hide();
 
     for (const [cell, r] of cells) keyBar(p, hits, r, [cell], NO_KEYS);
-    const msg = { x: 4, y: msgY, w: W - 8, h: 14 };
-    const win55 = theme === 'win-55';
     const font = uiFont();
-    box(p, msg, false, C.inset, win55 ? 2 : 1);
+    box(p, msg, false, C.inset, style.fieldBorder);
     if (this.stub) {
-      if (win55) p.clip(msg);
+      if (style.message.clipHint) p.clip(msg);
       this.drawHint(p, msg);
-      if (win55) p.unclip();
+      if (style.message.clipHint) p.unclip();
     } else {
       const label = fitText(font, this.msg.replace(/[[\]]/g, ''), msg.w - 8);
       p.text(font, msg.x + 4, msg.y + Math.floor((msg.h - font.rows) / 2), label, C.bright);
     }
     // While a link loads nothing is tappable: the strip is drawn into a throwaway hit list.
-    this.tabStrip(p, this.loading ? new Hits() : hits, { x: 4, y: tabsY, w: W - 8, h: 14 });
+    this.tabStrip(p, this.loading ? new Hits() : hits, tabs);
     // Every tappable thing looks pressed while the finger is on it, as on the desktop (workspace.js).
-    const pr = this.down && !this.down.moved && this.down.pressed;
-    const held = pr && hits.list.find((h) => h.on.click && h.r.x === pr.x && h.r.y === pr.y && h.r.w === pr.w && h.r.h === pr.h);
+    const down = this.down;
+    const pr = down && !down.moved && down.pressed?.r;
+    let held;
+    if (down?.pressed?.on.clickOnRelease) {
+      const { x, y } = down.point ?? down;
+      held = this.releaseHit(x, y, down.pressed);
+    } else if (pr) {
+      held = hits.list.find((h) => h.on.click && h.r.x === pr.x && h.r.y === pr.y && h.r.w === pr.w && h.r.h === pr.h);
+    }
     const shape = held && this.shapes.find((q) => q.r.x === held.r.x && q.r.y === held.r.y && q.r.w === held.r.w && q.r.h === held.r.h);
     if (shape) shape.sunk(p);
-    else if (held?.on.drawPressed) held.on.drawPressed(p);
-    else if (held) p.bevel(held.r, 2, false);
+    else if (held) drawPressedHit(p, held);
+  }
 
-    // The address follows the current tile (the stub and the loading screen leave it). The wanted address is resolved
-    // first, so the browser's own encoding of it does not count as a change.
-    if (this.useHistory && !start) {
-      const a = this.active;
-      const path = a === 'pmc' ? this.pmc.dir : a === 'Note' ? this.note.address : a === 'Image' ? this.image?.address
-        : a === 'App' ? this.app?.address : this.players[a === 'Player' ? 'audio' : 'video']?.address;
-      const want = path === undefined ? null : new URL(linkOf(path), location.href);
-      if (want && want.pathname + want.search !== location.pathname + location.search) {
-        history.replaceState(history.state, '', want.pathname + want.search);
-      }
-    }
+  applyOverlays() {
+    this.app?.place(this.appBounds);
+    this.placeVideo(this.videoBounds);
   }
 
   // The body of the stub (a well with the code and its line) or, while a link loads, an empty well.
@@ -436,265 +482,220 @@ export class Pocket {
     if (this.stub) return `${this.stub.code} ${ERRORS[this.stub.code].name}`;
     if (this.loading) return T.tile.File;
     const a = this.active;
-    if (a === 'Note') return T.tile.Note + ' · ' + this.note.path.split('/').pop();
-    if (a === 'Image' && this.image) return T.tile.Image + ' · ' + this.image.entry.name;
-    if (a === 'App' && this.app) return T.tile.App + ' · ' + this.app.name;
     if (a === 'pmc') return P.ppmc;
-    return T.tile[a] || a;
+    return this.#activeAddress()?.split('/').pop() || T.tile[a] || a;
   }
 
-  // The title bar: the tile's title on a plate over the dither, the theme button and clock on the right.
+  // The title bar: the tile's title over the backdrop, with the theme button on the right.
   titleBar(p, r) {
-    const win55 = theme === 'win-55';
-    const font = uiFont();
     titleBackdrop(p, r);
-    const now = new Date();
-    const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-    const tw = textWidth(font, time) + 8;
-    const w = this.toggleTheme ? textWidth(RV, T.theme.default) + 12 : 0;
-    titleLabel(p, r, this.title(), 8, r.w - tw - 22 - w);
+    let title = r;
     if (this.toggleTheme) {
-      button(p, this.hits, { x: r.x + r.w - tw - w - 2, y: r.y, w, h: r.h }, T.theme[theme], { click: this.toggleTheme });
+      const label = T.theme[theme];
+      const [leading, control] = splitRight(r, textWidth(uiFont(), label) + 2 * FIELD_TEXT_INSET);
+      title = leading;
+      button(p, this.hits, control, label, { id: 'theme', click: this.toggleTheme });
     }
-    const clock = { x: r.x + r.w - tw, y: r.y, w: tw, h: r.h };
-    if (win55) box(p, clock, false, C.win);
-    else p.fill(clock.x, clock.y, clock.w, clock.h, C.win);
-    p.text(font, clock.x + 4, r.y + Math.floor((r.h - font.rows) / 2), time, C.text);
+    const inset = TITLE_LABEL_PAD + CONTROL_GAP;
+    titleLabel(p, title, this.title(), inset, title.w - inset - TITLE_LABEL_PAD);
   }
 
   // The tab strip and the ppmc cell at the right. ppmc opens pmc; while
   // pmc is the current tile the cell is sunken and takes no tap.
   tabStrip(p, hits, r) {
-    const win55 = theme === 'win-55';
     const cell = { x: r.x + r.w - 44, y: r.y, w: 44, h: r.h };
-    // The sunken look of each tappable thing, found by its hit rectangle: a pressed tab or the ppmc cell is drawn
-    // sunken by its own shape, not by its (larger) hit rectangle.
+    const cellHit = { x: cell.x - 2, y: cell.y - 4, w: cell.w + 4, h: cell.h + 6 };
+    // Each pressed tab is redrawn in its visible shape within its larger hit area.
     this.shapes = [];
     let x = r.x + 2;
     // Too many tabs for the strip: all get the same narrower width and a cut name, so every tile keeps a tab.
     const names = this.tiles.map((id) => (id === 'pmc' ? P.ppmc : T.tile[id] || id));
     const fit = Math.floor((cell.x - 6 - x) / names.length) - 4;
-    const full = names.reduce((s, n) => s + textWidth(RV, n) + 22, 0) <= cell.x - 6 - x;
+    const font = uiFont();
+    const widths = names.map((label) => tabWidth(font, label));
+    const full = widths.reduce((s, w) => s + w + 4, 0) <= cell.x - 6 - x;
     for (const [i, id] of this.tiles.entries()) {
-      const w = full ? textWidth(RV, names[i]) + 18 : fit;
+      const w = full ? widths[i] : fit;
       const active = id === this.active;
       const tab = { x, y: r.y, w, h: r.h };
-      tileTab(p, tab, names[i], active);
-      const hit = { x, y: r.y - 2, w: w + 6, h: r.h + 4 };
-      hits.add(hit, { click: () => {
-        if (id !== this.active) this.progress.add('switch');
-        this.activate(id);
-        this.msg = '';
-      } });
+      const rows = tileTab(p, tab, names[i], active);
+      const nextX = x + w + 4;
+      const last = i + 1 === names.length;
+      const right = last ? Math.min(nextX + 2, cellHit.x) : nextX + (rows ? rows[0] - x : 0);
+      const hit = { x, y: r.y - 2, w: right - x, h: r.h + 4 };
+      // A seam follows the next tab's painted leading edge. Extend the first and last rows into the touch padding.
+      const contains = rows && ((px, py) => {
+        const row = Math.max(0, Math.min(rows.length - 1, Math.floor(py - tab.y)));
+        const offset = rows[row] - tab.x;
+        return (i === 0 || px >= rows[row]) && (last || px < nextX + offset);
+      });
+      hits.add(hit, {
+        click: () => {
+          if (id !== this.active) this.progress.add('switch');
+          this.activate(id);
+          this.msg = '';
+        },
+        accessible: { id: 'tab:' + id, label: names[i], group: POCKET_TABS, selected: active },
+      }, contains);
       this.shapes.push({ r: hit, sunk: (q) => tileTab(q, tab, names[i], active, true) });
-      x += w + 4;
+      x = nextX;
     }
     const here = this.active === 'pmc';
-    if (win55) button(p, hits, cell, P.ppmc, { on: here });
-    else {
-      box(p, cell, !here, here ? C.inset : C.btn, 1);
-      p.fill(cell.x + 3, cell.y + 2, textWidth(RV, P.ppmc) + 6, 10, C.dark);
-      p.text(RV, cell.x + 6, cell.y + 3, P.ppmc, here ? C.dim : this.progress.has('open') ? C.bright : C.sel);
-    }
-    if (!here) {
-      const hit = { x: cell.x - 2, y: cell.y - 4, w: cell.w + 4, h: cell.h + 6 };
-      hits.add(hit, { click: () => {
+    catalogLauncher(p, hits, cell, cellHit, P.ppmc, {
+      active: here,
+      opened: this.progress.has('open'),
+      click: here ? undefined : () => {
         // From the stub: it goes, pmc opens at the root as the only tile.
         if (this.stub) { this.stub = null; this.changeDir(START_DIR); }
         this.open('pmc');
         this.progress.add('open');
         this.msg = P.pmcHint;
-      } });
-      this.shapes.push({ r: hit, sunk: (q) => {
-        if (win55) button(q, hits, cell, P.ppmc, { on: true });
-        else q.bevel(cell, 2, false);
-      } });
-    }
+      },
+      accessible: this.tiles.includes('pmc') ? undefined : { id: 'open-pmc', label: 'Open ' + P.ppmc },
+    });
   }
 
   // The key bars, SLOTS a row, null for an empty slot. The key is a symbol: a phone has no keyboard.
   // No volume and no seek cells: the phone has volume buttons, and the position slider seeks under the finger.
   // The players put their transport keys above Mute, Full (video) and Back.
   keysOf(id) {
-    const c = (key, label, click) => ({ key, label, codes: [], click: () => { click(); this.requestDraw(); } });
+    const c = (key, label, click, { id = label, pressed, clickOnRelease } = {}) => ({
+      key, label, id, pressed, clickOnRelease, codes: [], click: () => { click(); this.requestDraw(); },
+    });
+    const full = () => c('F', 'Full', () => this.fullscreen(true), { pressed: this.full });
     const BACK = c('<', 'Back', () => this.back());
     if (id === 'pmc') {
       const cur = () => this.rows()[this.pmc.cursor];
       return [c('>', 'Open', () => cur() && this.openRow(cur())), c('^', 'Up', () => this.moveCursor(-1)),
-        c('v', 'Down', () => this.moveCursor(1)), BACK];
+      c('v', 'Down', () => this.moveCursor(1)), BACK];
     }
     if ((id === 'Player' || id === 'Video') && this.players[id === 'Player' ? 'audio' : 'video']) {
       const pl = this.players[id === 'Player' ? 'audio' : 'video'];
-      const mute = c('M', pl.element.muted ? 'Unmute' : 'Mute', () => pl.toggleMute());
-      const full = id === 'Video' ? c('F', 'Full', () => this.fullscreen(true)) : null;
+      const { muted, playing } = pl.snapshot();
+      const mute = c('M', PLAYER_KEYS.mute.label, () => pl.toggleMute(), { id: 'mute', pressed: muted });
       return [
-        c('|<', 'Prev', () => pl.load(pl.index - 1, pl.playing)),
-        c(pl.playing ? '|' : '>', pl.playing ? 'Pause' : 'Play', () => pl.toggle()),
+        c('|<', 'Prev', () => pl.step(-1)),
+        c(playing ? '|' : '>', (playing ? PLAYER_KEYS.pause : PLAYER_KEYS.play).label,
+          playing ? () => pl.pause() : () => pl.play(), { id: 'play', clickOnRelease: true }),
         c('[]', 'Stop', () => pl.stop()),
-        c('>|', 'Next', () => pl.load(pl.index + 1, pl.playing)),
-        mute, full, null, BACK,
+        c('>|', 'Next', () => pl.step(1)),
+        mute, id === 'Video' ? full() : null, null, BACK,
       ];
     }
     if (id === 'Image' && this.image) {
-      return [c('<', 'Prev', () => this.image.load(this.image.index - 1)), c('>', 'Next', () => this.image.load(this.image.index + 1)), null, BACK];
+      return [c('<-', 'Prev', () => this.image.step(-1)), c('->', 'Next', () => this.image.step(1)), null, BACK];
     }
     if (id === 'App' && this.app) {
       // Full only while the app loads or runs: a failed app has nothing to show.
-      const full = this.app.status !== 'error' ? c('F', 'Full', () => this.fullscreen(true)) : null;
-      return [c('0', 'Restart', () => this.app.restart()), full, null, BACK];
+      return [c('0', 'Restart', () => this.app.restart()), this.app.status !== 'error' ? full() : null, null, BACK];
     }
     // A note scrolls under the finger: Back alone.
     return [null, null, null, BACK];
   }
 
-  // The note: the desktop's Markdown layout in a sunken well, with the pocket tutorial in place of {{actions}}.
-  drawNote(p, hits, r) {
-    const well = wellFrame(p, r, C.inset);
-    const n = this.note;
-    const view = { x: well.x + 6, y: well.y + 6, w: well.w - 12, h: well.h - 12 };
-    if (n.error) {
-      const font = uiFont();
-      p.text(font, view.x, view.y, fitText(font, T.loadError + n.path, view.w), C.red);
-      return;
-    }
-    if (!n.blocks) { loadBar(p, view.x, view.y, n.download); return; }
-    const lay = layout(n.blocks, view.w, (a) => this.progressOf(a), POCKET_ACTIONS);
-    n.top = Math.max(0, Math.min(n.top, lay.height - view.h));
-    hits.add(view, { scroll: (dy) => { n.top -= dy; } });
-    p.clip(view);
-    for (const op of lay.ops) n.drawOp(p, op, view, n.top);
-    p.unclip();
-    for (const h of lay.hits) {
-      const y = view.y + h.y - n.top;
-      if (y < view.y || y + h.h > view.y + view.h) continue;
-      hits.add({ x: view.x + h.x, y, w: h.w, h: h.h }, { click: () => window.open(h.href, '_blank', 'noopener,noreferrer') });
-    }
+  catalogPageSize(r) {
+    const { pocketListRow, pocketListHeader } = uiFont().lines;
+    return Math.max(1, Math.floor((r.h - 2 * (BAR + CATALOG_WELL_BORDER) - pocketListHeader.height) / pocketListRow.height));
   }
 
   // pmc: the path, the list well with its columns, the status line with the folder's load bar.
   drawPmc(p, hits, r) {
     const pm = this.pmc;
-    const win55 = theme === 'win-55';
     const font = uiFont();
-    const rowH = font.lineHeight ?? ROW;
-    const headH = font.lineHeight ?? 12;
-    const rowTop = font.lineTop ?? 4;
-    const field = { x: r.x, y: r.y, w: r.w, h: 14 };
-    box(p, field, false, C.inset, win55 ? 2 : 1);
-    p.text(font, field.x + 4, field.y + (win55 ? 1 : 3),
+    const { height: rowH, top: rowTop } = font.lines.pocketListRow;
+    const { height: headH, top: headTop, fillHeight } = font.lines.pocketListHeader;
+    const field = { ...r, h: CONTROL_H };
+    box(p, field, false, C.inset, style.fieldBorder);
+    p.text(font, field.x + 4, centeredY(field, font.rows),
       fitText(font, '/' + (pm.dir ? pm.dir + '/' : ''), field.w - 8), C.sel);
 
-    const well = wellFrame(p, { x: r.x, y: r.y + 16, w: r.w, h: r.h - 32 }, C.inset);
-    const sizeX = well.x + well.w - 6 * 7 - 4;
-    p.fill(well.x, well.y, well.w, font.lineHeight ?? 11, C.win);
-    const hy = well.y + (font.lineTop ?? 2);
+    const well = wellFrame(p, { ...r, y: r.y + BAR, h: r.h - 2 * BAR }, C.inset, CATALOG_WELL_BORDER);
+    const fileSizeW = 6 * 7;
+    const sizeRight = well.x + well.w - 4;
+    const sizeW = Math.max(fileSizeW, ...Object.values(DIRECTORY_SIZE_LABELS).map((label) => textWidth(font, label)));
+    const sizeX = sizeRight - sizeW;
+    p.fill(well.x, well.y, well.w, fillHeight, C.win);
+    const hy = well.y + headTop;
     p.text(font, well.x + 4, hy, 'Name', C.bright);
     p.text(font, sizeX, hy, 'Size', C.bright);
     const all = this.rows();
-    const view = pm.view = Math.max(1, Math.floor((well.h - headH) / rowH));
-    pm.top = Math.max(0, Math.min(pm.top, all.length - view));
-    for (let i = 0; i < view && pm.top + i < all.length; i++) {
-      const n = pm.top + i, e = all[n], kd = KIND[kindOf(e)];
+    const view = this.catalogPageSize(r);
+    const top = catalogTop(pm.top, all.length, view);
+    for (let i = 0; i < view && top + i < all.length; i++) {
+      const n = top + i, e = all[n], kind = kindOf(e);
       const row = { x: well.x, y: well.y + headH + i * rowH, w: well.w, h: rowH };
       const cur = n === pm.cursor;
-      const ink = cur ? (win55 ? C.hi : C.dark) : null;
+      const ink = cur ? style.catalog.selectionInk : null;
       const y = row.y + rowTop;
+      const fileSize = formatSize(e.size);
+      const size = DIRECTORY_SIZE_LABELS[kind] ?? (style.catalog.trimColumn ? fitText(font, fileSize, fileSizeW) : fileSize);
+      const rowSizeX = Math.min(sizeX, sizeRight - textWidth(font, size));
       if (cur) p.fill(row.x, row.y, row.w, row.h, C.sel);
-      p.text(font, row.x + 4, y, kd.code, ink || C[kd.color]);
-      p.text(font, row.x + 20, y, fitText(font, e.name + (e.dir && !isApp(e.name) ? '/' : ''), sizeX - row.x - 24), ink || C.text);
-      const size = e.up ? 'UP--DIR' : e.dir ? 'SUB-DIR' : formatSize(e.size);
-      p.text(font, sizeX, y, win55 ? fitText(font, size, 6 * 7) : size, ink || (e.dir || e.up ? C.dim : C.text));
+      p.text(font, row.x + 4, y, KIND[kind].code, catalogMarkerInk(kind, ink, cur));
+      p.text(font, row.x + 20, y, fitText(font, e.name + (e.dir && !e.up && !isApp(e.name) ? '/' : ''), rowSizeX - row.x - 24), ink || C.text);
+      p.text(font, rowSizeX, y, size, ink || (e.dir || e.up ? C.dim : C.text));
       // A tap on a row puts the cursor there; a tap on the cursor opens it.
-      hits.add(row, { click: () => {
-        if (cur) this.openRow(e);
-        else { pm.cursor = n; this.msg = P.again(e.name); }
-      } });
+      const label = e.up ? 'Parent folder' : e.dir && !isApp(e.name) ? e.name + '/' : e.name;
+      hits.add(row, {
+        click: () => {
+          if (cur) this.openRow(e);
+          else { pm.cursor = n; this.msg = P.again(e.name); }
+        },
+        accessible: { id: 'row:' + pm.dir + '/' + e.name, label, current: cur },
+      });
     }
     // Under the rows drawn: under `..` while a folder loads or fails.
-    const listY = well.y + headH + (all.length - pm.top) * rowH;
+    const listY = well.y + headH + (all.length - top) * rowH;
     if (pm.error) p.text(font, well.x + 4, listY + rowTop, T.folderError, C.red);
     else if (!pm.entries) p.text(font, well.x + 4, listY + rowTop, T.loading, C.dim);
     // A drag comes in steps of a few pixels: they add up until they make a whole row.
-    hits.add(well, { scroll: (dy) => {
-      pm.drag = (pm.drag || 0) + dy;
-      const n = Math.trunc(pm.drag / rowH);
-      pm.top -= n;
-      pm.drag -= n * rowH;
-    } });
+    hits.add(well, {
+      scroll: (dy) => {
+        pm.drag = (pm.drag || 0) + dy;
+        const n = Math.trunc(pm.drag / rowH);
+        if (!n) return;
+        const count = this.rows().length;
+        const current = catalogTop(pm.top, count, view);
+        const next = catalogTop(current - n, count, view);
+        if (next !== current) pm.top = next;
+        pm.drag -= n * rowH;
+      }
+    });
 
-    const status = { x: r.x, y: r.y + r.h - 14, w: r.w, h: 14 };
-    box(p, status, false, C.inset, win55 ? 2 : 1);
+    const statusRow = { ...r, y: r.y + r.h - CONTROL_H, h: CONTROL_H };
+    const [status, progress] = splitRight(statusRow, style.load.width);
     const e = all[pm.cursor];
     const files = (pm.entries || []).filter((x) => !x.dir).length;
-    const info = e ? e.name + (e.dir || e.up ? '' : ' · ' + formatSize(e.size)) : '';
-    p.text(font, status.x + 4, status.y + (win55 ? 1 : 3), fitText(font, [info, files + ' files'].filter(Boolean).join(' · '), status.w - 8 - 39), C.text);
-    const state = pm.error ? 'errr' : pm.entries ? 'done' : 'load';
-    loadBar(p, status.x + status.w - 38, status.y + 1, { state, share: state === 'done' ? 1 : 0 });
+    const info = e ? e.name + (e.dir || e.up ? '' : ' | ' + formatSize(e.size)) : '';
+    if (status.w > 0) {
+      box(p, status, false, C.inset, style.fieldBorder);
+      statusContents(p, status, [info, files + ' files'].filter(Boolean).join(' | '));
+    }
+    if (progress.w === style.load.width) loadBar(p, progress.x, progress.y, pm, progress.h);
   }
 
   // The phone's now-playing well and Position slider sit above the playlist or fitted video frame.
   drawMedia(p, hits, r, pl) {
-    const win55 = theme === 'win-55';
-    const font = uiFont();
-    const lineH = font.lineHeight ?? 12;
-    // Reserve 46 px for the Position slider and its margins, then the playlist header, two rows, frame and separator.
-    const playlistH = (font.lineHeight ?? 13) + 2 * lineH + 5;
-    const maxHeight = win55 && pl.kind === 'audio' ? r.h - 46 - playlistH : Infinity;
-    const h = nowWell(p, pl, r, { phone: true, maxHeight });
-    const below = pl.seekBar(p, hits, { x: r.x + 2, y: r.y + h + 6, w: r.w - 4 }, true);
-    const y = below + 6;
+    const audio = pl.kind === 'audio' ? pl.audioLayout(r.h, true) : null;
+    const h = pl.nowPlaying(p, r, { phone: true, maxHeight: audio?.maxHeight });
+    const below = pl.seekBar(p, hits, { x: r.x + 2, y: r.y + h + TRANSPORT_GAP, w: r.w - 4 }, true);
+    const y = below + TRANSPORT_GAP;
     const rest = { x: r.x, y, w: r.w, h: Math.max(0, r.y + r.h - y) };
-    if (pl.kind === 'audio') { pl.playlist(p, hits, rest); return; }
-    const frame = wellFrame(p, rest, C.crust, win55 ? 2 : 0);
-    this.placeVideo(frame.h > 0 ? frame : null);
-  }
-
-  // The picture: fitted into the navy area and never enlarged, as image.js draws it; its name is in the title.
-  // ponytail: the lines of ImageView.draw without its key bar and foot panel.
-  drawImage(p, r) {
-    const im = this.image;
-    r = wellFrame(p, r, C.cb, theme === 'win-55' ? 2 : 0);
-    const path = im.path(im.index);
-    const d = im.downloads.peek(path);
-    const img = im.img;
-    if (d.state === 'done' && im.shown === path && img.complete && img.naturalWidth) {
-      const s = Math.min(1, r.w / img.naturalWidth, r.h / img.naturalHeight);
-      const w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
-      p.image(img, r.x + Math.floor((r.w - w) / 2), r.y + Math.floor((r.h - h) / 2), w, h);
-    } else if (d.state === 'errr' || (im.shown === path && img.complete)) {
-      const font = uiFont();
-      p.text(font, r.x + 6, r.y + 6, fitText(font, T.loadError + im.entry.name, r.w - 12), C.red);
-    } else {
-      loadBar(p, r.x + 6, r.y + 6, d);
-    }
-  }
-
-  // The app: a navy well with a status line, the app's frame over the rest (app.js places it).
-  drawApp(p, r) {
-    const app = this.app;
-    const win55 = theme === 'win-55';
-    const inner = wellFrame(p, r, C.cb, win55 ? 2 : 1);
-    const font = uiFont();
-    const y = inner.y + (win55 ? 1 : 3);
-    if (app.status === 'error') {
-      p.text(font, inner.x + 6, y, fitText(font, app.error || T.appNoIndex, inner.w - 12), C.red);
-      app.hide();
-      return;
-    }
-    if (app.status === 'loading') p.text(font, inner.x + 6, y, T.appLoading, C.ct);
-    app.place(app.status === 'loading' ? { x: inner.x, y: inner.y + 14, w: inner.w, h: inner.h - 14 } : inner);
+    if (audio) { pl.playlist(p, hits, rest, audio.rows); return; }
+    const frame = wellFrame(p, rest, C.crust, style.media.wellBorder);
+    return frame.h > 0 ? frame : null;
   }
 
   // ---- input: a tap clicks, a drag scrolls, a press (the Position slider) follows the finger ----
 
   pointerDown(x, y) {
     const click = this.hits.find(x, y, 'click');
-    this.down = { x, y, last: y, moved: false, drag: null, scroll: this.hits.find(x, y, 'scroll'), pressed: click && click.r };
+    this.down = { x, y, last: y, moved: false, drag: null, scroll: this.hits.find(x, y, 'scroll'), pressed: click };
     this.requestDraw();
     const pr = this.hits.find(x, y, 'press');
     if (pr) {
       const r = pr.on.press(x, y);
-      this.down.drag = typeof r === 'function' ? r : (r && r.move) || (() => {});
+      this.down.drag = typeof r === 'function' ? r : (r && r.move) || (() => { });
       this.requestDraw();
     }
   }
@@ -703,6 +704,11 @@ export class Pocket {
     const d = this.down;
     if (!d) return;
     if (d.drag) { d.drag(x, y); this.requestDraw(); return; }
+    if (d.pressed?.on.clickOnRelease) {
+      d.point = { x, y };
+      this.requestDraw();
+      return;
+    }
     if (!d.moved && (Math.abs(y - d.y) > DRAG || Math.abs(x - d.x) > DRAG)) { d.moved = true; this.requestDraw(); }
     if (d.moved && d.scroll) { d.scroll.on.scroll(y - d.last); d.last = y; this.requestDraw(); }
   }
@@ -710,19 +716,33 @@ export class Pocket {
   pointerUp(x, y) {
     const d = this.down;
     this.down = null;
-    if (!d || d.moved || d.drag) return;
-    const h = this.hits.find(x, y, 'click');
-    if (h) { h.on.click(x, y); this.requestDraw(); }
+    if (!d) return;
+    const { pressed } = d;
+    const h = !d.moved && !d.drag && this.releaseHit(x, y, pressed);
+    if (h) (pressed?.on.clickOnRelease ? pressed : h).on.click(x, y);
+    if (h || pressed) this.requestDraw();
+  }
+
+  releaseHit(x, y, pressed) {
+    const hit = this.hits.find(x, y, 'click');
+    if (pressed?.on.clickOnRelease || hit?.on.clickOnRelease) {
+      return hit?.on.clickOnRelease && hit.accessible?.id === pressed?.accessible?.id ? hit : null;
+    }
+    return hit;
   }
 
   // The browser took the touch (a system gesture, a second finger): nothing is clicked.
-  cancel() { this.down = null; }
+  cancel() {
+    const pressed = this.down?.pressed;
+    this.down = null;
+    if (pressed) this.requestDraw();
+  }
 
   // A mouse wheel, for a desktop that is shown the pocket version (the design system): it scrolls like a drag.
   wheel(x, y, dy) {
     const h = this.hits.find(x, y, 'scroll');
     if (!h) return false;
-    const rowH = this.active === 'pmc' ? (uiFont().lineHeight ?? ROW) : ROW;
+    const rowH = this.active === 'pmc' ? uiFont().lines.pocketListRow.height : ROW;
     h.on.scroll(-Math.sign(dy) * rowH * 3);
     return true;
   }

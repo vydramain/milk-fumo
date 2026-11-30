@@ -1,8 +1,10 @@
 // Audio tags from the first bytes of a file: ID3v2 (2.2, 2.3, 2.4) in mp3, Vorbis comments in Ogg (Vorbis and Opus).
 // readTags returns null while more bytes are needed, {} when there are no tags, else { title, artist, album, year }.
 
-const ID3_FIELDS = { TIT2: 'title', TT2: 'title', TPE1: 'artist', TP1: 'artist', TALB: 'album', TAL: 'album',
-  TDRC: 'year', TYER: 'year', TYE: 'year' };
+const ID3_FIELDS = {
+  TIT2: 'title', TT2: 'title', TPE1: 'artist', TP1: 'artist', TALB: 'album', TAL: 'album',
+  TDRC: 'year', TYER: 'year', TYE: 'year'
+};
 const OGG_FIELDS = { title: 'title', artist: 'artist', album: 'album', date: 'year' };
 
 const ascii = (b, o, n) => String.fromCharCode(...b.subarray(o, o + n));

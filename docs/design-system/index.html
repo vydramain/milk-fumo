@@ -69,7 +69,7 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <div class="scroll"><div class="stage" data-demo="palette"></div></div>
 
 <h3>Type</h3>
-<p>Default text is drawn from bitmap tables; Win-55 uses Canvas 2D. <code>rv_font</code> is the interface and note text; PxPlus IBM VGA is used in navy wells. Bold widens each run by one font pixel, italic shifts its upper half one pixel right. At 1.5×, a bitmap font pixel spans one or two device pixels. See <code>font.js</code>, <code>font_data.js</code> and <code>Paint.text</code>.</p>
+<p>Default text is drawn from bitmap tables; Win-55 uses Canvas 2D. <code>rv_font</code> is the interface and note text; PxPlus IBM VGA is used in navy wells. Bold widens each run by one font pixel, italic shifts its upper half one pixel right. At 1.5x, a bitmap font pixel spans one or two device pixels. See <code>font.js</code>, <code>font_data.js</code> and <code>Paint.text</code>.</p>
 <div class="scroll"><div class="stage" data-demo="type-rv"></div></div>
 <div class="scroll"><div class="stage" data-demo="type-vga"></div></div>
 
@@ -112,15 +112,16 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <div class="scroll"><div class="stage" data-demo="scrollbars"></div></div>
 
 <h3>Load bar</h3>
-<p>A 37 x 11 sunken well with a dithered brass fill of <code>floor(share × 35)</code> px. The word is bright over the empty part and dark over the fill. <code>done</code> is full, <code>errr</code> empty.</p>
+<p>Win-55 uses six segments for <code>load</code> and <code>done</code>, with one letter in each of the four middle segments. <code>errr</code> uses a single recessed field.</p>
+<p>A 37 x 11 sunken well with a dithered brass fill of <code>floor(share * 35)</code> px. The word is bright over the empty part and dark over the fill. <code>done</code> is full, <code>errr</code> empty.</p>
 <div class="scroll"><div class="stage" data-demo="loadbars"></div></div>
 
 <h3>Key bar</h3>
-<p>Cells of equal width, the key in a dark box and its name. A cell sinks while one of its keys is held, but only with its own modifiers: a Shift cell with Shift, any other without. Click the stage and hold keys to see the bars sink. The player and video bars never cut a name: they wrap into as many rows as it takes (<code>keyRows</code>), and the captions give the row count at the minimum widths and at 440 and 700 px. The other bars stay one row, and a name that does not fit is cut to two letters. The cells here are a copy of the ones the tiles build; each tile's own bar is on its stage under Tiles.</p>
+<p>Cells of equal width, the key in a dark box and its name. A cell sinks while one of its keys is held, but only with its own modifiers: a Shift cell with Shift, any other without. Click the stage and hold keys to see the bars sink. The player and video bars never cut a name: they wrap into as many rows as <code>playerCommandRows</code> in <code>media.js</code> needs for the available width. The captions give the row count at the minimum widths and at 440 and 700 px. The other bars stay one row, and a name that does not fit is cut to two letters. The cells here are a copy of the ones the tiles build; each tile's own bar is on its stage under Tiles.</p>
 <div class="scroll"><div class="stage" data-demo="keybars"></div></div>
 
 <h3>Foot panel</h3>
-<p>The file's line, the load bar, and the keyboard field: <code>Keyboard: app</code> in brass while an app has the keys.</p>
+<p>The foot panel shows file details and a separate <code>Keyboard:</code> field. When present, the load indicator spans the row height. Desktop pmc has three framed fields in its status row for the status text, load indicator and date.</p>
 <div class="scroll"><div class="stage" data-demo="footbars"></div></div>
 
 <h3>Screens</h3>
@@ -147,19 +148,16 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <h2 id="workspace">Workspace</h2>
 <p><code>workspace.js</code> on a layout tree from <code>layout.js</code>. These stages are real workspaces: click to focus, drag a title bar or a border, press X or M.</p>
 
-<h3>Tiles, title bars and tabs</h3>
-<p>A raised frame, the brass ring around the focused tile, the dithered title bar with X on the left and M on the right, the title cut to the bar. Tabs are slanted folder tabs at the bottom; the front one is brass.</p>
+<h3>Tiles and title bars</h3>
+<p>Each tile has a raised frame and a dithered title bar with X on the left and M on the right. A brass ring surrounds the focused tile. Long titles are clipped to fit the bar.</p>
 <div class="scroll"><div class="stage" data-demo="tiles"></div></div>
 
 <h3>Maximized</h3>
 <div class="scroll"><div class="stage" data-demo="maximized"></div></div>
 
 <h3>Drop preview</h3>
-<p>While a title bar is dragged, the place it would land is dithered brass: half of a tile near its edge, the whole tile in its middle or on its tabs.</p>
-<div class="row">
-  <div class="scroll"><div class="stage" data-demo="drop-edge"></div></div>
-  <div class="scroll"><div class="stage" data-demo="drop-stack"></div></div>
-</div>
+<p>Drag a title bar near the edge of another tile to preview the new position. Dithered brass marks the half of the target tile next to that edge.</p>
+<div class="scroll"><div class="stage" data-demo="drop-edge"></div></div>
 
 <h3>Message line and environment bar</h3>
 <p>Always at the bottom. Every cell is a button. A cell sinks while Shift and its key are held, with Ctrl only for Move. Resize and Move stay sunk while their mode is on. The four bars: a message; Shift+R held; Ctrl+Shift+Left held; the resize mode.</p>
@@ -202,11 +200,11 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 </div>
 
 <h3>Player</h3>
-<p><code>media.js</code>, <code>tags.js</code>. The header from ID3v2 or Vorbis tags (the third track has none), the folder's name, the position, the volume, the playlist with a load bar per row, and the key bar: <code>P Prev</code>, <code>Space Play</code> (one cell, <code>Pause</code> while playing), <code>S Stop</code>, <code>N Next</code>, <code>M Mute</code>, <code>&lt;- -&gt; Seek</code>, <code>^ v Volume</code>, wrapped into rows when the tile is narrow. <code>missing.mp3</code> ends in <code>errr</code> once you select it.</p>
+<p><code>media.js</code>, <code>tags.js</code>. The header from ID3v2 or Vorbis tags (the third track has none), the folder's name, the position, the volume, the playlist with a load bar per row, and the key bar: <code>P Prev</code>, <code>Space Play</code> (one cell, <code>Pause</code> while playing), <code>S Stop</code>, <code>N Next</code>, <code>M Mute</code>, <code>&lt;- -&gt; Seek</code>, <code>^ v Volume</code>, wrapped into rows when the tile is narrow. In the live site, Play/Pause activates on release and updates its label with playback; the design-system stage is a component scene whose pointer router activates cells on press. Mute stays labeled <code>Mute</code> and appears pressed while muted. <code>missing.mp3</code> ends in <code>errr</code> once you select it.</p>
 <div class="scroll"><div class="stage" data-demo="player"></div></div>
 
 <h3>Video</h3>
-<p>The player's top and the frame, which always fits the tile and fills down to the key bar; the same cells as the player, with <code>L Loop</code> before Seek and <code>Shift+F Full</code> last. The file's load bar ends the format line. Then the fullscreen: only the frame, and a panel with the position and the key bar that shows on a pointer move or a key and hides 3 s later with the cursor. Shift+F or a double click returns to the tile; here the stage stands in for the screen.</p>
+<p>The player's top and the frame, which always fits the tile and fills down to the key bar; the same cells as the player, with <code>L Loop</code> before Seek and <code>Shift+F Full</code> last. Play/Pause updates its label with playback. In the first video stage, it activates on press. In the live site and the fullscreen stage, it activates on release. Mute stays labeled <code>Mute</code> and appears pressed while muted. The file's load bar ends the format line. Then the fullscreen: only the frame, and a panel with the position and the key bar that shows on a pointer move or a key and hides 3 s later with the cursor. Shift+F or a double click returns to the tile; here the stage stands in for the screen.</p>
 <div class="scroll"><div class="stage" data-demo="video"></div></div>
 <div class="scroll"><div class="stage" data-demo="video-full"></div></div>
 
@@ -240,7 +238,7 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
   <tr><td>Position</td><td>each <code>timeupdate</code> of a playing track</td><td><code>Player.transport</code></td><td><a href="#tiles">Player</a></td></tr>
   <tr><td>Video frames</td><td>every animation frame while a video plays</td><td><code>Player.animated</code></td><td><a href="#tiles">Video</a></td></tr>
   <tr><td>Fullscreen panel and cursor</td><td>shown on a pointer move or a player key, hidden 3 s later; kept while the pointer is over it</td><td><code>Workspace.showPanel</code></td><td><a href="#tiles">Video</a></td></tr>
-  <tr><td>Tutorial marks</td><td>✓ beside an action once it is done, › beside the next one</td><td><code>Workspace.progressOf</code>, <code>markdown.js</code></td><td><a href="#environment">Environment</a></td></tr>
+  <tr><td>Tutorial marks</td><td>A check mark beside a completed action and an arrow beside the next one</td><td><code>Workspace.progressOf</code>, <code>markdown.js</code></td><td><a href="#environment">Environment</a></td></tr>
 </table>
 <p class="cap">A load bar on a loop: 2 s from empty to full, then 1 s of <code>done</code>. It is drawn with the state the downloads give it.</p>
 <div class="scroll"><div class="stage" data-demo="loadbar-motion"></div></div>

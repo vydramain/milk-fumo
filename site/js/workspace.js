@@ -1,40 +1,43 @@
 // The workspace: the tiles, their focus, the resize and move modes, dragging, the message line and the environment
 // bar. Keys, pointers and the bar's cells all lead to the same commands here.
-import { FRAME, PANE_MIN, DRAG_START, ENV_H, MSG_H, TABS_LEFT, VIEWPORT_MIN } from './metrics.js';
+import {
+  CONTROL_GAP, CONTROL_H, CONTROL_ROW, DESKTOP_BARS_H, DRAG_START, FIELD_TEXT_INSET,
+  FRAME, PAD, PANE_MIN, TILE_BORDER, TITLE_ICON, TITLE_LABEL_PAD, VIEWPORT_MIN,
+} from './metrics.js';
 import * as L from './layout.js';
-import { C, theme } from './theme.js';
-import { RV, uiFont, textWidth, fitText } from './font.js';
-import { Hits, box, button, NO_KEYS, keyRows, errorScreen, titleBackdrop, titleLabel, tileTab } from './widgets.js';
-import { ENV_CELLS, T, TUTORIAL_ACTIONS, ERRORS, LINK_LINES } from './texts.js';
-import { view } from './view.js';
+import { C, style, theme } from './theme.js';
+import { RV, uiFont, fitText } from './font.js';
+import { Hits, box, commandBar, drawPressedHit, NO_KEYS, errorScreen, titleBackdrop, titleLabel } from './widgets.js';
+import { ENV_CELLS, PLAYER_KEYS, T, TUTORIAL_ACTIONS, ERRORS, LINK_LINES } from './texts.js';
+import { rasterRect, replaceAddress, view } from './view.js';
 import { HOME_NOTE } from './config.js';
-import { setOf, list, kindOf, linkOf, resolveLink } from './catalog.js';
+import { setOf, list, kindOf, resolveLink } from './catalog.js';
 import { PmcPane } from './pmc.js';
 import { NoteBody } from './note.js';
-import { Player } from './media.js';
+import { Player, playerCommandRows } from './media.js';
 import { ImageView } from './image.js';
 import { AppPane } from './app.js';
 
 // The UI scales Shift+S cycles through.
 export const SCALES = [1, 1.5, 2];
-const MARGIN = 4;
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-const KEYS_MENU = { Enter: 'open-pmc', KeyW: 'stack', KeyR: 'resize', KeyF: 'maximize', KeyQ: 'close', KeyS: 'scale', F2: 'theme' };
+const KEYS_MENU = { Enter: 'open-pmc', KeyR: 'resize', KeyF: 'maximize', KeyQ: 'close', KeyS: 'scale', F2: 'theme' };
 const TILE_MIN = PANE_MIN.generic;
-const PANEL_H = 58;        // the fullscreen panel: 6, the position (30), 4, the key bar (14), 4; 16 more per extra key row
+const PANEL_INSET = 6;
+const PANEL_H = PANEL_INSET + 30 + PAD + CONTROL_H + PAD; // position, gap, first command row and bottom padding
 const PANEL_MS = 3000;     // the panel and the cursor hide after 3 s without movement or a player key
-// The tab and title of the tile that shows each kind of file: at most one tile of each.
-const TYPE_OF = { audio: 'Player', video: 'Video', image: 'Image', note: 'Note' };  // tab ids; the names are T.tile
+// The tile type for each kind of file: at most one tile of each.
+const TYPE_OF = { audio: 'Player', video: 'Video', image: 'Image', note: 'Note' };  // the names are T.tile
 
 // A file that is still loading, or a list that could not be read.
 export class LoadingBody {
   constructor(ws) { this.ws = ws; this.minimum = TILE_MIN; }
   draw(p, r) {
-    if (theme === 'win-55') box(p, r, false, C.inset, 2);
+    if (style.message.bodyBorder) box(p, r, false, C.inset, style.message.bodyBorder);
     p.text(uiFont(), r.x + 4, r.y + 4, T.loading, C.cov);
   }
   key() { return false; }
-  dispose() {}
+  dispose() { }
 }
 
 // `address`: the content path the address shows while this tile is focused (none: the address stays as it is).
@@ -42,20 +45,23 @@ export class MessageBody {
   constructor(text, address) { this.text = text; this.address = address; this.minimum = TILE_MIN; }
   draw(p, r) { p.fill(r.x, r.y, r.w, r.h, C.cb); p.text(RV, r.x + 6, r.y + 6, this.text, C.ct); }
   key() { return false; }
-  dispose() {}
+  dispose() { }
 }
 
-// A tile: a body in the layout, with its label, and its tab name.
+// A tile: a body in the layout, with its label and type.
 let nextId = 1;
-function makeTile(body, label, tab) {
-  return { id: 'p' + nextId++, body, label, tab };
+function makeTile(body, label, type) {
+  return { id: 'p' + nextId++, body, label, type };
 }
 
 export class Workspace {
   // `link`: the content path of a link, which opens exactly one tile. `stub`: { code, line }, the error screen in place
   // of every tile. `history`: the focused tile's file is written into the address (the site; not the design system).
   constructor(requestDraw, { link = null, stub = null, history = false, toggleTheme = null } = {}) {
-    this.requestDraw = requestDraw;
+    this.requestDraw = () => {
+      this.syncBrowser();
+      requestDraw();
+    };
     this.toggleTheme = toggleTheme;
     this.link = link;
     this.stub = stub;
@@ -68,20 +74,21 @@ export class Workspace {
     this.msg = '';
     this.mode = null;          // 'resize' | 'move' | null
     this.drag = null;          // { move(x, y), up(x, y) } while a press is held
-    this.pressed = null;       // the rectangle of the click that is held: drawn sunken until the pointer is up
-    this.dropAt = null;        // where a dragged tile would land
+    this.pressed = null;       // the held click rectangle and its control ID, if any
     this.held = new Set();     // KeyboardEvent.code of the keys that are down: key-bar cells are drawn sunken
     this.drawHeld = NO_KEYS;   // the held keys of the tile being drawn: only the focused tile gets `held`
     this.progress = new Set();
     this.hits = new Hits();
     this.tiles = [];           // { id, r }: the whole rectangle of every tile drawn in the last frame
-    this.area = { x: MARGIN, y: MARGIN, w: 0, h: 0 };
-    this.frame = 0;
+    this.area = { x: PAD, y: PAD, w: 0, h: 0 };
+    this.appBounds = new Map();
     this.fullVideo = null;     // the video Player shown alone in the browser's fullscreen
+    this.panelFocused = false; // a keyboard user keeps the fullscreen commands visible
     this.panelUntil = 0;       // Date.now() before which the fullscreen panel shows
     this.point = null;         // the pointer's last position, for the panel
     this.screen = { w: 0, h: 0 };
     this.setup();
+    this.syncBrowser();
   }
 
   // Start: the readme note on the left and pmc on the right, focused, 1:1. A link starts with its one tile, an error
@@ -114,17 +121,14 @@ export class Workspace {
     return t ? t.label : '';
   }
 
-  // The one tile of a type, by its tab name; an app's tile is found by the app's name too.
-  tileOfType(tab, name) {
-    for (const t of this.panes.values()) if (t.tab === tab && (tab !== 'App' || t.body.name === name)) return t;
+  // Find a tile by type. Apps also match by name.
+  tileOfType(type, name) {
+    for (const t of this.panes.values()) if (t.type === type && (type !== 'App' || t.body.name === name)) return t;
     return null;
   }
 
   setFocus(id) {
-    const leaf = L.leafOf(this.L.root, id);
-    if (!leaf) return;
-    leaf.active = leaf.tabs.indexOf(id);
-    this.focus = id;
+    if (L.leafOf(this.L.root, id)) this.focus = id;
   }
 
   // Focuses a tile that is opened again: a maximized other tile would hide it, so the layout is restored first.
@@ -138,6 +142,14 @@ export class Workspace {
     this.setFocus(id);
   }
 
+  // Commands and asynchronous component updates publish the focused tile before requesting a frame.
+  syncBrowser() {
+    if (!this.history || this.stub) return;
+    const title = this.titleOf(this.focus);
+    if (document.title !== title) document.title = title;
+    replaceAddress(this.panes.get(this.focus)?.body?.address);
+  }
+
   // The state of a tutorial action: done, next (the first one not done), or none.
   progressOf(action) {
     if (this.progress.has(action.done)) return 'done';
@@ -146,8 +158,8 @@ export class Workspace {
   }
 
   // The layout placed for the current area, computed now; used by commands between draws.
-  placed() {
-    return L.place(this.L.root, this.area, (id) => this.minOf(id));
+  placed(area = this.area) {
+    return L.place(this.L.root, area, (id) => this.minOf(id));
   }
 
   leafRectOf(id) {
@@ -155,10 +167,10 @@ export class Workspace {
     return this.placed().leaves.find((l) => l.node === leaf);
   }
 
-  // The tab name of a leaf's pane, for messages.
+  // The title of the first pane in a subtree, for messages.
   firstTitle(node) {
     const leaves = L.leavesOf(node);
-    return leaves.length ? this.titleOf(leaves[0].tabs[leaves[0].active]) : '';
+    return this.titleOf(leaves[0]?.id);
   }
 
   // ---- commands ----------------------------------------------------------------------------
@@ -168,14 +180,14 @@ export class Workspace {
     const from = this.leafRectOf(this.focus);
     const next = L.neighborIn(this.placed().leaves, from, dir);
     if (!next) { this.msg = T.noTileThere; return; }
-    this.focusByUser(next.node.tabs[next.node.active]);
+    this.focusByUser(next.node.id);
   }
 
   focusNext() {
     const leaves = L.leavesOf(this.L.root);
-    const at = leaves.findIndex((l) => l.tabs.includes(this.focus));
+    const at = leaves.findIndex((l) => l.id === this.focus);
     const next = leaves[(at + 1) % leaves.length];
-    this.focusByUser(next.tabs[next.active]);
+    this.focusByUser(next.id);
   }
 
   // pmc in a new tile; it starts in `dir` with the cursor on `name` when they are given.
@@ -209,7 +221,7 @@ export class Workspace {
         return;
       }
       const type = TYPE_OF[r.kind];
-      Object.assign(tile, { label: T.tile[type], tab: type });
+      Object.assign(tile, { label: T.tile[type], type });
       this.showFile(tile, type, r.kind, r.dir, r.entry, true);
     });
   }
@@ -241,10 +253,10 @@ export class Workspace {
     this.progress.add('open');
   }
 
-  fillTile(tile, body, tab) {
+  fillTile(tile, body, type) {
     if (tile.body && tile.body.dispose) tile.body.dispose();
     tile.body = body;
-    tile.tab = tab;
+    tile.type = type;
     if (body instanceof PmcPane) body.id = tile.id;
     this.requestDraw();
   }
@@ -264,16 +276,6 @@ export class Workspace {
     if (this.panes.size < 2) { this.msg = T.onlyOneTile; return; }
     this.mode = 'move';
     this.msg = T.moveHint;
-  }
-
-  // Shift+W: the focused tile is stacked into the tile on its right, or on its left when there is none.
-  stackFocus() {
-    if (this.L.max) { this.msg = T.maximized; return; }
-    const from = this.leafRectOf(this.focus);
-    const leaves = this.placed().leaves;
-    const target = L.neighborIn(leaves, from, 'right') || L.neighborIn(leaves, from, 'left');
-    if (!target) { this.msg = T.noTileThere; return; }
-    if (L.movePane(this.L, this.focus, target.node, 'stack')) this.progress.add('stack');
   }
 
   startResize() {
@@ -329,15 +331,15 @@ export class Workspace {
   }
 
   panelRect() {
-    const rows = this.fullVideo ? keyRows(this.fullVideo.cells(), this.screen.w - 8) : 1;
-    const h = PANEL_H + 16 * (rows - 1);
+    const rows = this.fullVideo ? playerCommandRows(this.fullVideo.cells().length, this.screen.w - 2 * PANEL_INSET) : 1;
+    const h = PANEL_H + CONTROL_ROW * (rows - 1);
     return { x: 0, y: this.screen.h - h, w: this.screen.w, h };
   }
 
-  // The panel shows for 3 s after a move or a player key, and stays while the pointer is over it.
+  // The panel stays visible while it has keyboard focus or the pointer is over it.
   panelShown(now = Date.now()) {
     const r = this.panelRect(), q = this.point;
-    return now < this.panelUntil || (!!q && q.x >= r.x && q.y >= r.y && q.x < r.x + r.w && q.y < r.y + r.h);
+    return this.panelFocused || now < this.panelUntil || (!!q && q.x >= r.x && q.y >= r.y && q.x < r.x + r.w && q.y < r.y + r.h);
   }
 
   // The cursor hides with the panel, only in fullscreen.
@@ -368,22 +370,14 @@ export class Workspace {
   closeFocus() {
     if (this.panes.size === 1) { this.msg = T.onlyOneTile; return; }
     const id = this.focus;
-    const leaf = L.leafOf(this.L.root, id);
-    let next = null;
-    if (leaf.tabs.length > 1) {
-      const at = leaf.tabs.indexOf(id);
-      next = leaf.tabs[at > 0 ? at - 1 : 1];
-    } else {
-      const from = this.leafRectOf(id);
-      const leaves = this.placed().leaves;
-      const n = ['right', 'left', 'down', 'up'].map((d) => L.neighborIn(leaves, from, d)).find(Boolean);
-      next = n ? n.node.tabs[n.node.active] : null;
-    }
+    const from = this.leafRectOf(id);
+    const leaves = this.placed().leaves;
+    const next = ['right', 'left', 'down', 'up'].map((dir) => L.neighborIn(leaves, from, dir)).find(Boolean);
     const tile = this.panes.get(id);
     L.removePane(this.L, id);
     this.panes.delete(id);
     if (tile.body.dispose) tile.body.dispose();
-    this.focus = next || this.firstId();
+    this.focus = next?.node.id ?? this.firstId();
     this.setFocus(this.focus);
     this.progress.add('close');
   }
@@ -475,13 +469,8 @@ export class Workspace {
 
   // Focuses the tile of an app, when its frame is clicked (the click goes into the frame, not the canvas).
   focusApp(frame) {
-    const tile = [...this.panes.values()].find((t) => t.body instanceof AppPane && t.body.frame === frame);
+    const tile = [...this.panes.values()].find((t) => t.body instanceof AppPane && t.body.ownsFrame(frame));
     if (tile) this.focusByUser(tile.id);
-  }
-
-  // The window is resized: the area of the layout follows.
-  resize(w, h) {
-    this.area = { x: MARGIN, y: MARGIN, w: w - 2 * MARGIN, h: h - 2 * MARGIN - MSG_H - ENV_H - 2 * MARGIN };
   }
 
   // Shift+S: the UI scale goes 1x, 1.5x, 2x and back. A scale the window cannot hold is skipped, with its size in the
@@ -493,7 +482,7 @@ export class Workspace {
       next = SCALES[(SCALES.indexOf(next) + 1) % SCALES.length];
       if (this.fitsScale(next)) break;
       const m = this.minimum();
-      skipped = `${T.scaleNeeds(next)} ${Math.ceil(m.w * next / view.dpr)}×${Math.ceil(m.h * next / view.dpr)}`;
+      skipped = `${T.scaleNeeds(next)} ${Math.ceil(m.w * next / view.dpr)}x${Math.ceil(m.h * next / view.dpr)}`;
     } while (next !== 1);
     view.ui = next;
     this.msg = skipped || `${T.scaleNow} ${next}x`;
@@ -514,8 +503,8 @@ export class Workspace {
   minimum() {
     const m = (this.L.root && L.minSize(this.L.root, (id) => this.minOf(id))) || { w: 0, h: 0 };
     return {
-      w: Math.max(VIEWPORT_MIN.w, m.w + 2 * MARGIN),
-      h: Math.max(VIEWPORT_MIN.h, m.h + 3 * MARGIN + MSG_H + ENV_H + 2 * MARGIN),
+      w: Math.max(VIEWPORT_MIN.w, m.w + 2 * PAD),
+      h: Math.max(VIEWPORT_MIN.h, m.h + 2 * PAD + DESKTOP_BARS_H),
     };
   }
 
@@ -532,7 +521,7 @@ export class Workspace {
     }
     // While a title bar is held, the only key is Escape, which cancels the drag; other keys wait for the drop.
     if (this.drag) {
-      if (k === 'Escape') { this.drag = null; this.dropAt = null; this.msg = ''; }
+      if (k === 'Escape') { this.drag = null; this.msg = ''; }
       return true;
     }
     if (this.fullVideo) return this.fullKey(e);
@@ -588,7 +577,6 @@ export class Workspace {
   command(name) {
     const actions = {
       'open-pmc': () => this.openPmcHere(),
-      'stack': () => this.stackFocus(),
       'resize': () => this.startResize(),
       'maximize': () => this.fullscreenOrMaximize(),
       'close': () => this.closeFocus(),
@@ -605,15 +593,25 @@ export class Workspace {
 
   // A press inside a tile focuses it first, whatever widget of the tile takes the press; a border or the bars focus
   // nothing. Then the press goes to the topmost widget under the point: its press handler starts a drag, or its
-  // click runs at once. A press anywhere also ends a resize or move mode.
-  pointerDown(x, y) {
-    if (this.mode) this.mode = null;
-    this.msg = '';
-    const tile = this.tiles.find(({ r }) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
+  // click runs at once unless it is marked for release. A press anywhere also ends a resize or move mode.
+  prepareActivation(x, y, keepMessage = false) {
+    this.mode = null;
+    if (!keepMessage) this.msg = '';
+    const tile = this.tiles.find(({ r }) => L.inside(r, x, y));
     if (tile) this.focusByUser(tile.id);
-    const top = this.hits.at(x, y);
+  }
+
+  pointerDown(x, y, canvasOrigin) {
+    const top = this.hits.at(x, y, ({ r, on }) =>
+      on.rasterBounds ? insideRasterBounds(r, x, y, canvasOrigin) : L.inside(r, x, y));
+    // The message row changes the tile bounds, so keep it while waiting for release.
+    this.prepareActivation(x, y, top?.on.clickOnRelease);
     if (top && top.on.press) this.drag = normalizeDrag(top.on.press(x, y));
-    else if (top && top.on.click) { this.pressed = top.r; top.on.click(x, y); }
+    else if (top && top.on.click) {
+      const release = top.on.clickOnRelease ? top.on.click : null;
+      this.pressed = { ...top.r, controlId: top.accessible?.id, release };
+      if (!release) top.on.click(x, y);
+    }
     this.requestDraw();
   }
 
@@ -625,11 +623,16 @@ export class Workspace {
     this.requestDraw();
   }
 
-  pointerUp(x, y) {
+  pointerUp(x, y, canceled = false) {
     if (this.drag && this.drag.up) this.drag.up(x, y);
+    const pressed = this.pressed;
     this.drag = null;
-    this.dropAt = null;
     this.pressed = null;
+    if (pressed?.release) {
+      this.msg = '';
+      const hit = canceled ? null : this.hits.at(x, y);
+      if (hit?.on.clickOnRelease && hit.accessible?.id === pressed.controlId) pressed.release(x, y);
+    }
     this.requestDraw();
   }
 
@@ -640,21 +643,24 @@ export class Workspace {
     return true;
   }
 
-  // A title bar or a tab: a click focuses, a drag past DRAG_START moves the tile to where it is dropped.
+  // A title bar: a click focuses, a drag past DRAG_START moves the tile to where it is dropped.
   tileDrag(id, x0, y0) {
     let moved = false;
+    const dropAt = (leaves, point) => {
+      if (!moved || this.L.max) return null;
+      return L.dropTarget(leaves.filter(({ node }) => node.id !== id), point.x, point.y);
+    };
     return {
+      dropAt,
       move: (x, y) => {
         if (!moved && Math.hypot(x - x0, y - y0) > DRAG_START) { moved = true; this.msg = T.dragHint; }
-        if (moved) this.dropAt = L.dropTarget(this.lastLeaves || [], x, y);
       },
-      up: () => {
+      up: (x, y) => {
         if (!moved) { this.focusByUser(id); return; }
-        const drop = this.dropAt;
-        this.dropAt = null;
+        const drop = dropAt(this.placed(this.desktopLayout().tiles).leaves, { x, y });
         this.msg = '';
-        if (drop && L.leavesOf(this.L.root).includes(drop.leaf) && L.movePane(this.L, id, drop.leaf, drop.side)) {
-          this.progress.add(drop.side === 'stack' ? 'stack' : 'move');
+        if (drop && L.movePane(this.L, id, drop.leaf, drop.side)) {
+          this.progress.add('move');
           this.setFocus(id);
         }
       },
@@ -662,17 +668,34 @@ export class Workspace {
   }
 
   // A border: dragged, it moves the split's ratio; it stops at the minimum of either side.
-  borderDrag(info) {
-    const horizontal = info.node.axis === 'h';
-    const origin = horizontal ? info.rect.x : info.rect.y;
+  borderDrag(info, y0) {
+    const { node } = info;
+    const horizontal = node.axis === 'h';
+    const axis = horizontal ? 'x' : 'y';
+    const dynamic = !horizontal;
+    const offset = dynamic ? y0 - info.rect.y - info.size : 0;
+    const splitFor = (showMessage) => dynamic
+      ? this.placed(this.desktopLayout(showMessage).tiles).splits.find((split) => split.node === node)
+      : info;
+    const resize = (pos, reportMinimum) => {
+      let split = splitFor(false);
+      if (!split) return;
+      const want = pos - split.rect[axis] - offset;
+      const belowMinimum = want < split.minA;
+      // Test against the space without a message, then clamp to the space the next frame will draw.
+      if (reportMinimum && (belowMinimum || want > split.avail - split.minB)) {
+        this.minimumMessage(belowMinimum, node, split, horizontal);
+        split = splitFor(true);
+      } else {
+        this.msg = '';
+      }
+      const size = Math.min(Math.max(pos - split.rect[axis] - offset, split.minA), split.avail - split.minB);
+      node.ratio = size / split.avail;
+    };
+    if (dynamic && this.area.h !== this.desktopLayout(false).tiles.h) resize(y0, false);
     return {
       move: (x, y) => {
-        const pos = (horizontal ? x : y) - origin;
-        const want = pos;
-        const size = Math.min(Math.max(want, info.minA), info.avail - info.minB);
-        if (size !== want) this.minimumMessage(want < info.minA, info.node, info, horizontal);
-        else this.msg = '';
-        info.node.ratio = size / info.avail;
+        resize(horizontal ? x : y, true);
         this.progress.add('resize');
         this.requestDraw();
       },
@@ -681,41 +704,37 @@ export class Workspace {
 
   // ---- drawing -----------------------------------------------------------------------------
 
+  desktopLayout(showMessage = Boolean(this.msg)) {
+    const { w, h } = this.screen;
+    return L.desktopRects(w, h, showMessage);
+  }
+
   render(p, W, H) {
     this.hits = new Hits();
     this.tiles = [];
-    this.frame++;
+    if (this.stub || this.fullVideo) this.appBounds.clear();
     this.screen = { w: W, h: H };
     if (this.stub) {
       errorScreen(p, this.hits, this.screen, this.stub, this.held, () => location.assign('/'));
+    } else if (this.fullVideo && this.tileOf(this.fullVideo)) {
+      this.renderFullVideo(p);
     } else {
-      if (this.fullVideo && this.tileOf(this.fullVideo)) this.renderFullVideo(p);
-      else this.renderTiles(p, W, H);
-      if (!this.fullVideo) this.drawBars(p, W, H);
+      const rects = this.desktopLayout();
+      this.renderTiles(p, rects.tiles);
+      if (!this.fullVideo) this.drawBars(p, rects);
     }
     // Repaint the held control with its pressed appearance.
-    const held = this.pressed && this.hits.list.find((h) => h.on.click && sameRect(h.r, this.pressed));
-    if (held?.on.drawPressed) {
-      p.clip(held.r);
-      held.on.drawPressed(p);
-      p.unclip();
-    } else if (held) p.bevel(held.r, 2, false);
-    // An app whose tile was not drawn this frame is hidden: its iframe lies over the canvas.
-    for (const app of this.apps()) if (app.drawnAt !== this.frame) app.hide();
-    // The stub leaves the browser tab's title and the address as they are.
-    if (this.stub) return;
-    // The browser tab shows the focused tile's title; it follows focus changes and closing.
-    const t = this.titleOf(this.focus);
-    if (document.title !== t) document.title = t;
-    // The address shows the focused tile's file (pmc: its active panel's folder); a body without an address leaves it
-    // as it is. The wanted address is resolved first, so the browser's own encoding of it does not count as a change.
-    const address = this.history ? this.panes.get(this.focus)?.body.address : undefined;
-    if (address !== undefined) {
-      const want = new URL(linkOf(address), location.href);
-      if (want.pathname + want.search !== location.pathname + location.search) {
-        history.replaceState(history.state, '', want.pathname + want.search);
-      }
+    if (this.pressed) {
+      const { controlId } = this.pressed;
+      const held = this.hits.list.find(({ r, on, accessible }) => on.click &&
+        (controlId === undefined ? sameRect(r, this.pressed) : accessible?.id === controlId));
+      if (held) drawPressedHit(p, held);
     }
+  }
+
+  // An app whose tile has no rectangle in the current frame is hidden.
+  applyOverlays(visible = true) {
+    for (const app of this.apps()) app.place(visible ? this.appBounds.get(app) : null);
   }
 
   // Only the video frame, fitted, on black; while the panel shows, the position and the key bar over its bottom.
@@ -724,148 +743,155 @@ export class Workspace {
     const frame = p.bounds();
     p.fill(frame.x, frame.y, frame.w, frame.h, C.crust);
     v.drawFrame(p, frame);
-    if (!this.panelShown()) return;
+    if (!this.panelShown()) {
+      this.hits.add(frame, {
+        accessible: {
+          id: 'key:Shift+F', label: PLAYER_KEYS.full.accessibleLabel, pressed: true, activate: () => v.fullscreen(),
+        }
+      });
+      return;
+    }
     const r = this.panelRect();
     p.fill(r.x, r.y, r.w, r.h, C.win);
     p.bevel(r, 1, true);
-    const end = v.seekBar(p, this.hits, { x: r.x + 6, y: r.y + 6, w: r.w - 12 });
+    const rail = { x: r.x + PANEL_INSET, w: r.w - 2 * PANEL_INSET };
+    const end = v.seekBar(p, this.hits, { ...rail, y: r.y + PANEL_INSET });
     this.drawHeld = this.held;
-    v.keys(p, this.hits, { x: r.x + 4, y: end + 4, w: r.w - 8, h: r.y + r.h - 4 - (end + 4) });
+    const commandsY = end + PAD;
+    v.keys(p, this.hits, { ...rail, y: commandsY, h: r.y + r.h - PAD - commandsY });
   }
 
-  renderTiles(p, W, H) {
+  renderTiles(p, area) {
+    this.appBounds.clear();
     const bounds = p.bounds();
     p.fill(bounds.x, bounds.y, bounds.w, bounds.h, C.dark);
-    this.resize(W, H);
-    const placed = L.place(this.L.root, this.area, (id) => this.minOf(id));
-    this.lastLeaves = placed.leaves;
+    this.area = area;
+    const placed = this.placed();
     this.layoutSplits = placed.splits;
     const maxed = this.L.max && this.panes.has(this.L.max) ? this.L.max : null;
-    const leaves = maxed ? placed.leaves.filter((l) => l.node.tabs.includes(maxed)).map((l) => ({ ...l, rect: this.area })) : placed.leaves;
+    const leaves = maxed ? placed.leaves.filter((l) => l.node.id === maxed).map((l) => ({ ...l, rect: this.area })) : placed.leaves;
     for (const l of leaves) this.drawLeaf(p, l.node, l.rect);
     if (!maxed) {
       for (const s of placed.splitters) {
         const info = placed.splits.find((i) => i.node === s.node);
-        this.hits.add(s.rect, { press: () => this.borderDrag(info) });
+        this.hits.add(s.rect, { press: (_, y) => this.borderDrag(info, y) });
       }
     }
-    if (this.dropAt && this.drag) {
-      const r = L.dropPreview(this.dropAt);
+    const drop = this.drag?.dropAt?.(leaves, this.point);
+    if (drop) {
+      const r = L.dropPreview(drop);
       p.dither({ x: r.x, y: r.y, w: r.w, h: r.h }, C.win, C.sel);
     }
   }
 
-  // A tile is drawn in order: its frame, the click that focuses it, the title bar, the tabs, and its body.
+  // A tile is drawn in order: its frame, the click that focuses it, the title bar, then its body.
   // A hit added later lies on top, so the focusing click comes before everything inside the tile.
   drawLeaf(p, node, rect) {
-    const id = node.tabs[node.active];
+    const id = node.id;
     const tile = this.panes.get(id);
     this.tiles.push({ id, r: rect });
-    box(p, rect, true, C.win, 2);
+    box(p, rect, true, C.win, TILE_BORDER);
     if (id === this.focus) this.focusRing(p, rect);
     this.hits.add(rect, { click: () => this.focusByUser(id) });
-    // The title bar and the tab strip are inside the tile, and their hits stay inside it too.
     this.hits.clip(rect);
     const titleR = L.titleRect(rect);
     titleBackdrop(p, titleR);
+    this.hits.scope = id;
     this.titleBar(p, id, titleR);
-    this.tabStrip(p, node, rect);
     this.hits.unclip();
     const content = L.contentRect(rect);
     p.clip(content);
     this.hits.clip(content);
     this.drawHeld = id === this.focus ? this.held : NO_KEYS;
-    tile.body.draw(p, content, this.hits, id === this.focus);
+    const overlay = tile.body.draw(p, content, this.hits, id === this.focus);
+    if (tile.body instanceof AppPane && overlay) this.appBounds.set(tile.body, overlay);
     this.hits.unclip();
     p.unclip();
+    this.hits.scope = '';
   }
 
-  // The brass frame around the focused tile, in the gap around it.
+  // The focus ring fits in the gap around the tile.
   focusRing(p, r) {
-    p.fill(r.x - 2, r.y - 2, r.w + 4, 2, C.sel);
-    p.fill(r.x - 2, r.y + r.h, r.w + 4, 2, C.sel);
-    p.fill(r.x - 2, r.y, 2, r.h, C.sel);
-    p.fill(r.x + r.w, r.y, 2, r.h, C.sel);
+    p.fill(r.x - 2, r.y - 2, r.w + 4, 2, style.focus);
+    p.fill(r.x - 2, r.y + r.h, r.w + 4, 2, style.focus);
+    p.fill(r.x - 2, r.y, 2, r.h, style.focus);
+    p.fill(r.x + r.w, r.y, 2, r.h, style.focus);
   }
 
   // The title bar: the drag area first, then the buttons on top of it: X and M.
   titleBar(p, id, titleR) {
     this.hits.add(titleR, { press: (x, y) => this.tileDrag(id, x, y) });
-    titleLabel(p, titleR, this.titleOf(id), 20, titleR.w - 32);
-    const close = { x: titleR.x, y: titleR.y + 1, w: 12, h: 12 };
-    const max = { x: titleR.x + titleR.w - 12, y: titleR.y + 1, w: 12, h: 12 };
+    const scale = p.dpr;
+    const [left, top, width, height] = rasterRect(titleR.x, titleR.y, titleR.w, titleR.h, scale);
+    const size = Math.round(TITLE_ICON * scale);
+    const inset = Math.floor((height - size) / 2);
+    const close = { x: (left + inset) / scale, y: (top + inset) / scale, w: size / scale, h: size / scale };
+    const max = { ...close, x: (left + width - inset - size) / scale };
+    const labelInset = (inset + size) / scale + CONTROL_GAP + TITLE_LABEL_PAD;
+    titleLabel(p, titleR, this.titleOf(id), labelInset, titleR.w - 2 * labelInset);
     this.iconBox(p, close, 'X', false);
-    this.iconBox(p, max, 'M', this.L.max === id);
-    this.hits.add(close, { click: () => { this.focusByUser(id); this.closeFocus(); this.requestDraw(); } });
-    this.hits.add(max, { click: () => { this.focusByUser(id); this.fullscreenOrMaximize(); this.requestDraw(); } });
+    const tile = this.panes.get(id);
+    const app = tile.body instanceof AppPane;
+    const video = tile.body instanceof Player && tile.body.kind === 'video';
+    const pressed = app ? tile.body.fullscreenActive : video ? this.fullVideo === tile.body : this.L.max === id;
+    const maxLabel = app || video ? 'Fullscreen' : 'Maximize';
+    this.iconBox(p, max, 'M', pressed);
+    this.hits.add(close, {
+      rasterBounds: true,
+      click: () => { this.focusByUser(id); this.closeFocus(); this.requestDraw(); },
+      accessible: { id: 'close', label: 'Close ' + tile.label },
+    });
+    this.hits.add(max, {
+      rasterBounds: true,
+      click: () => { this.focusByUser(id); this.fullscreenOrMaximize(); this.requestDraw(); },
+      accessible: {
+        id: 'maximize', label: maxLabel + ' ' + tile.label, pressed,
+      },
+    });
   }
 
   iconBox(p, r, label, pressed) {
-    const win55 = theme === 'win-55';
-    box(p, r, !pressed, pressed && !win55 ? C.inset : C.win, win55 ? 2 : 1);
-    p.text(RV, r.x + 3, r.y + 3, label, pressed ? C.sel : C.bright);
-  }
-
-  // The tab strip is always drawn, even for one tab.
-  tabStrip(p, node, rect) {
-    const strip = L.tabsRect(rect);
-    const win55 = theme === 'win-55';
-    let x = strip.x + TABS_LEFT;
-    const labels = node.tabs.map((id) => this.tabLabel(id));
-    const widths = labels.map((label) => textWidth(RV, label) + 18);
-    const available = strip.w - TABS_LEFT;
-    const packed = win55 && widths.reduce((sum, w) => sum + w + 4, 0) > available;
-    node.tabs.forEach((id, i) => {
-      const label = labels[i];
-      const w = packed ? Math.floor(available / labels.length) - 4 : widths[i];
-      const active = i === node.active;
-      tileTab(p, { x, y: strip.y, w, h: strip.h }, label, active);
-      this.hits.add({ x, y: strip.y, w: win55 ? w + 4 : w + 6, h: strip.h }, { press: (px, py) => {
-        this.focusByUser(id);
-        return this.tileDrag(id, px, py);
-      } });
-      x += w + 4;
-    });
-  }
-
-  tabLabel(id) {
-    const t = this.panes.get(id);
-    return t ? T.tile[t.tab] || t.tab || '' : '';
+    box(p, r, !pressed, pressed ? style.button.pressedFill ?? C.win : C.win, style.controlBorder);
+    // X and M each have 5 by 7 pixels of ink in the RV bitmap.
+    const x = r.x + (r.w - 5) / 2;
+    const y = r.y + (r.h - 7) / 2;
+    p.text(RV, x, y, label, pressed ? C.sel : C.bright);
   }
 
   // The message line and the environment bar at the bottom of the window.
-  drawBars(p, W, H) {
-    const envY = H - MARGIN - ENV_H;
-    const msgY = envY - MARGIN - MSG_H;
-    const msg = { x: MARGIN, y: msgY, w: W - 2 * MARGIN, h: MSG_H };
-    if (this.toggleTheme) {
-      const label = T.themeWithShortcut(T.theme[theme]);
-      const w = textWidth(RV, T.themeWithShortcut(T.theme.default)) + 12;
-      msg.w -= w + 2;
-      button(p, this.hits, { x: W - MARGIN - w, y: msgY, w, h: MSG_H }, label, { click: () => this.command('theme') });
+  drawBars(p, { message, commands }) {
+    if (message) {
+      const font = uiFont();
+      box(p, message, false, C.inset, style.fieldBorder);
+      const label = fitText(font, this.msg, message.w - 2 * FIELD_TEXT_INSET);
+      p.text(font, message.x + FIELD_TEXT_INSET, L.centeredY(message, font.rows), label, C.bright);
     }
-    const win55 = theme === 'win-55';
-    const font = uiFont();
-    box(p, msg, false, C.inset, win55 ? 2 : 1);
-    if (this.msg) p.text(font, msg.x + 6, msg.y + Math.floor((msg.h - font.rows) / 2), fitText(font, this.msg, msg.w - 12), C.bright);
-    const cells = ENV_CELLS;
-    const has = (...codes) => codes.some((c) => this.held.has(c));
-    const gap = 2;
-    const w = Math.floor((W - 2 * MARGIN - gap * (cells.length - 1)) / cells.length);
-    cells.forEach((c, i) => {
-      const r = { x: MARGIN + i * (w + gap), y: envY, w, h: ENV_H };
-      const down = has('ShiftLeft', 'ShiftRight') && has(...c.codes) && has('ControlLeft', 'ControlRight') === !!c.ctrl;
-      const on = down || (c.command === 'resize' && this.mode === 'resize') || (c.command === 'move' && this.mode === 'move');
-      box(p, r, !on, on && !win55 ? C.inset : C.win, win55 ? 2 : 1);
-      // The key and the label are cut to the cell, so a narrow window (or UI scale 2x) never runs one into the next.
-      const key = fitText(font, c.key, w - 8);
-      const kw = textWidth(font, key);
-      const y = r.y + Math.floor((r.h - font.rows) / 2);
-      p.text(font, r.x + 4, y, key, C.sel);
-      p.text(font, r.x + 6 + kw, y, fitText(font, c.label, Math.max(0, w - kw - 12)), C.text);
-      this.hits.add(r, { click: () => this.command(c.command) });
+    const has = (...codes) => codes.some((code) => this.held.has(code));
+    const cells = ENV_CELLS.filter((cell) => cell.command !== 'theme' || this.toggleTheme).map((cell) => {
+      const { command, key, codes, ctrl } = cell;
+      const isTheme = command === 'theme';
+      const label = isTheme ? T.theme[theme] : cell.label;
+      const pressed = command === 'resize' || command === 'move' ? this.mode === command : undefined;
+      return {
+        key, label,
+        down: Boolean(pressed || (has('ShiftLeft', 'ShiftRight') && has(...codes) && has('ControlLeft', 'ControlRight') === !!ctrl)),
+        click: () => this.command(command),
+        accessible: { id: isTheme ? 'theme' : 'command:' + command, label, pressed },
+      };
     });
+    commandBar(p, this.hits, commands, cells);
   }
+}
+
+function insideRasterBounds(r, x, y, { left = 0, top = 0 } = {}) {
+  const { ui, dpr } = view;
+  const [pixelX, pixelY, width, height] = rasterRect(r.x, r.y, r.w, r.h, ui);
+  const toLayout = dpr / ui;
+  // Chromium can deliver client coordinates at float32 precision. Compare the painted
+  // edges and the pointer at that precision in the same viewport coordinate space.
+  const clientX = Math.fround(left + x / toLayout), clientY = Math.fround(top + y / toLayout);
+  return clientX >= Math.fround(left + pixelX / dpr) && clientX < Math.fround(left + (pixelX + width) / dpr)
+    && clientY >= Math.fround(top + pixelY / dpr) && clientY < Math.fround(top + (pixelY + height) / dpr);
 }
 
 function sameRect(a, b) {

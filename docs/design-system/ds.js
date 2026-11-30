@@ -1,17 +1,17 @@
 // The design system: every drawing component of the site on its own canvas, drawn by the site's own modules.
 // Nothing here draws a component itself. This file only gives each component a canvas, the pointer and the keys,
 // a network it can slow down, and fixtures in place of the published content.
-import { C, theme, setTheme } from '../../site/js/theme.js';
+import { C, style, theme, setTheme, catalogMarkerInk } from '../../site/js/theme.js';
 import * as M from '../../site/js/metrics.js';
 import { Paint } from '../../site/js/paint.js';
-import { RV, VGA, win55FontReady } from '../../site/js/font.js';
+import { RV, VGA, uiFont, win55FontReady } from '../../site/js/font.js';
 import { RV_FONT, VGA_9X16 } from '../../site/js/font_data.js';
-import { Hits, box, panelFrame, wellFrame, scrollbar, loadBar, keyBar, keyRows, footBar, messageScreen, errorScreen, NO_KEYS } from '../../site/js/widgets.js';
+import { Hits, box, panelFrame, wellFrame, scrollbar, loadBar, keyBar, footBar, messageScreen, errorScreen, NO_KEYS } from '../../site/js/widgets.js';
 import * as L from '../../site/js/layout.js';
 import { Workspace, LoadingBody, MessageBody } from '../../site/js/workspace.js';
 import { PmcPane } from '../../site/js/pmc.js';
 import { NoteBody } from '../../site/js/note.js';
-import { Player } from '../../site/js/media.js';
+import { Player, playerCommandRows } from '../../site/js/media.js';
 import { ImageView } from '../../site/js/image.js';
 import { AppPane } from '../../site/js/app.js';
 import { KIND, list, setOf, urlOf, linkPath, linkOf } from '../../site/js/catalog.js';
@@ -64,13 +64,13 @@ class Stage {
     c.height = Math.round(this.h * s);
     c.style.width = c.width / d + 'px';
     c.style.height = c.height / d + 'px';
-    // The app frames are placed by view.ui; the workspace sets the browser tab's title, which is the page's here.
-    const ui = view.ui, title = document.title;
+    // The app frames are placed by view.ui.
+    const ui = view.ui;
     view.ui = s;
     view.dpr = d;
     this.scene.render(new Paint(c.getContext('2d'), s), this.w, this.h, this);
+    this.scene.applyOverlays?.();
     view.ui = ui;
-    document.title = title;
     adopt(this, this.scene.apps?.() || []);
     c.style.cursor = this.scene.cursorHidden?.() ? 'none' : '';
     if (this.scene.animated?.()) this.draw();
@@ -158,7 +158,7 @@ function drawing(draw, animated) {
 // tiles is the workspace's, so here it does nothing (the Environment stage has the whole workspace).
 function workspaceFor(st, extra = {}) {
   return {
-    requestDraw: () => st.draw(), drawHeld: NO_KEYS, frame: 0, fullVideo: null, progressOf: () => 'none',
+    requestDraw: () => st.draw(), drawHeld: NO_KEYS, fullVideo: null, progressOf: () => 'none',
     closeApp() {}, openFile() {}, openApp() {}, ...extra,
   };
 }
@@ -171,6 +171,7 @@ function tileBody(make, { focused = true, margin = 4, ws: extra } = {}) {
     const ws = workspaceFor(st, extra);
     const r = new Router();
     let body = new LoadingBody(ws);
+    let overlay;
     Promise.resolve().then(() => make(ws)).then(
       (b) => { body = b; adopt(st, b instanceof AppPane ? [b] : []); st.draw(); },
       (err) => { console.error(`stage "${st.el.dataset.demo}":`, err); body = new MessageBody(T.folderError); st.draw(); },
@@ -180,15 +181,15 @@ function tileBody(make, { focused = true, margin = 4, ws: extra } = {}) {
         p.fill(0, 0, W, H, C.win);
         const rect = { x: margin, y: margin, w: W - 2 * margin, h: H - 2 * margin };
         r.hits = new Hits();
-        ws.frame++;
         ws.drawHeld = st.focused ? st.held : NO_KEYS;
         p.clip(rect);
         r.hits.clip(rect);
-        body.draw(p, rect, r.hits, focused);
+        overlay = body.draw(p, rect, r.hits, focused);
         r.hits.unclip();
         p.unclip();
         sink(p, r.hits, r.pressed);
       },
+      applyOverlays() { if (body instanceof AppPane) body.place(overlay); },
       key: (e) => body.key?.(e),
       down: (x, y) => r.down(x, y), move: (x, y) => r.move(x, y), up: (x, y) => r.up(x, y),
       wheel: (x, y, dy) => r.wheel(x, y, dy),
@@ -199,12 +200,21 @@ function tileBody(make, { focused = true, margin = 4, ws: extra } = {}) {
 }
 
 // A workspace without the start screen: a stage builds its own layout.
-class DemoWorkspace extends Workspace { setup() {} }
+class DemoWorkspace extends Workspace {
+  setup() {}
+
+  desktopLayout(showMessage) {
+    if (!this.tilesOnly) return super.desktopLayout(showMessage);
+    const { w, h } = this.screen;
+    const inset = 2 * M.PAD;
+    return { tiles: { x: M.PAD, y: M.PAD, w: w - inset, h: h - inset } };
+  }
+}
 
 let tiles = 0;
-function addTile(ws, body, label, tab = label) {
+function addTile(ws, body, label, type = label) {
   const id = 'd' + ++tiles;
-  ws.panes.set(id, { id, body, label, tab });
+  ws.panes.set(id, { id, body, label, type });
   return id;
 }
 
@@ -214,14 +224,12 @@ class Blank {
   draw(p, r) { p.fill(r.x, r.y, r.w, r.h, C.inset); p.text(RV, r.x + 6, r.y + 6, this.text, C.dim); }
 }
 
-// The message line and the environment bar take this much under the tiles (two margins of 4 px, then the bars).
-const BARS = 2 * 4 + M.MSG_H + M.ENV_H;
-
 // A real workspace on a stage. `build(ws)` makes its layout; `real` keeps the site's start screen. `tilesOnly` draws the
 // tiles without the bars, `bars` the bars alone; `fixed` makes the stage a picture that takes no pointer.
-function workspace(build, { real = false, tilesOnly = false, bars = false, fixed = false, before } = {}) {
+function workspace(build, { real = false, tilesOnly = false, bars = false, fixed = false } = {}) {
   return (st) => {
     const ws = real ? new Workspace(() => st.draw()) : new DemoWorkspace(() => st.draw());
+    ws.tilesOnly = tilesOnly;
     const openApp = ws.openApp.bind(ws);
     ws.openApp = (...args) => { openApp(...args); adopt(st, ws.apps()); };
     if (build) build(ws, st);
@@ -230,17 +238,17 @@ function workspace(build, { real = false, tilesOnly = false, bars = false, fixed
     return {
       held: fixed ? undefined : ws.held,
       render(p, W, H) {
-        if (before) before(ws, W, H);
         if (fixed) ws.held = new Set([...preset, ...st.held]);
-        if (bars) { p.fill(0, 0, W, H, C.dark); ws.drawBars(p, W, H); return; }
-        if (!tilesOnly) { ws.render(p, W, H); return; }
+        if (!bars && !tilesOnly) { ws.render(p, W, H); return; }
+        ws.screen = { w: W, h: H };
+        const rects = ws.desktopLayout();
+        if (bars) { p.fill(0, 0, W, H, C.dark); ws.drawBars(p, rects); return; }
         ws.hits = new Hits();
         ws.tiles = [];
-        ws.frame++;
-        ws.renderTiles(p, W, H + BARS);
+        ws.renderTiles(p, rects.tiles);
         sink(p, ws.hits, ws.pressed);
-        for (const app of ws.apps()) if (app.drawnAt !== ws.frame) app.hide();
       },
+      applyOverlays: () => ws.applyOverlays(!bars),
       ...(fixed ? {} : {
         down: (x, y) => ws.pointerDown(x, y), move: (x, y) => ws.pointerMove(x, y), up: (x, y) => ws.pointerUp(x, y),
         wheel: (x, y, dy) => ws.wheel(x, y, dy), dbl: (x, y) => ws.doubleClick(x, y), key: (e) => ws.key(e),
@@ -275,32 +283,29 @@ function label(p, x, y, s, color = C.dim) { p.text(RV, x, y, s, color); }
 async function setIn(dir, kind) { return setOf(await list(dir), kind); }
 
 // Opens a folder in a pmc panel and puts the cursor on a name.
-async function cd(pmc, i, dir, name) {
-  const panel = pmc.panels[i];
-  panel.dir = dir;
-  await pmc.reload(i);
-  if (name) panel.cursor = Math.max(0, pmc.items(panel).findIndex((e) => e.name === name));
+function cd(pmc, i, dir, name) {
+  return pmc.reload(i, dir, name);
 }
 
 // The key bars of the tiles, with the keys that sink their cells. This is a copy of the cells the tiles build (the
 // labels come from texts.js, the codes are written here); the tiles' own bars are drawn on their stages under Tiles.
 const PLAYER_CELLS = [
-  { ...PLAYER_KEYS.prev, codes: ['KeyP'] }, { ...PLAYER_KEYS.play, wide: PLAYER_KEYS.pause.label, codes: ['Space'] },
+  { ...PLAYER_KEYS.prev, codes: ['KeyP'] }, { ...PLAYER_KEYS.play, codes: ['Space'] },
   { ...PLAYER_KEYS.stop, codes: ['KeyS'] }, { ...PLAYER_KEYS.next, codes: ['KeyN'] }, { ...PLAYER_KEYS.mute, codes: ['KeyM'] },
   { ...PLAYER_KEYS.seek, codes: ['ArrowRight', 'ArrowLeft'] }, { ...PLAYER_KEYS.volume, codes: ['ArrowUp', 'ArrowDown'] },
 ];
 const BARS_OF = {
-  pmc: PMC_KEYS.map((k, i) => ({ ...k, codes: [['Enter'], ['F3'], ['Tab'], ['Ctrl+PageUp'], []][i] })),
+  pmc: PMC_KEYS.map((k, i) => ({ ...k, codes: [['Enter'], ['F3'], ['Tab'], ['Ctrl+PageUp']][i] })),
   Player: PLAYER_CELLS,
   Video: [...PLAYER_CELLS.slice(0, 5), { ...PLAYER_KEYS.loop, codes: ['KeyL'] }, ...PLAYER_CELLS.slice(5), { ...PLAYER_KEYS.full, codes: ['KeyF'] }],
-  Image: [{ ...IMAGE_KEYS.prev, codes: ['ArrowLeft', 'KeyP'] }, { ...IMAGE_KEYS.next, codes: ['ArrowRight', 'KeyN'] }],
+  Image: [{ ...IMAGE_KEYS.prev, codes: ['ArrowLeft'] }, { ...IMAGE_KEYS.next, codes: ['ArrowRight'] }],
   Note: [
     { ...NOTE_KEYS.scroll, codes: ['ArrowUp', 'ArrowDown'] }, { ...NOTE_KEYS.edge, codes: ['Home', 'End'] },
   ],
   App: [{ ...APP_KEYS.close, codes: ['KeyQ'] }, { ...APP_KEYS.restart, codes: ['Digit0'] }, { ...APP_KEYS.full, codes: ['KeyF'] }],
 };
 
-// The rows of the key-bar stage. The player and video bars are `whole`: their rows come from keyRows at the width, as in
+// The rows of the key-bar stage. The player and video bars are `whole`: their rows come from playerCommandRows, as in
 // the tiles (M9); the others stay one row, a name that does not fit cut to two letters. `keys` fixes the held keys.
 const KEYBAR_W = 700;
 const KEYBARS = [];
@@ -317,7 +322,7 @@ oneRow('held: Shift+0 (a Shift cell sinks only with Shift)', BARS_OF.App, new Se
 function sizeKeyBars() {
   for (const k of KEYBARS) {
     if (!k.whole) continue;
-    k.rows = keyRows(k.cells, k.w);
+    k.rows = playerCommandRows(k.cells.length, k.w);
     k.name = `${k.title}, ${k.w} px, ${k.rows} ${k.rows === 1 ? 'row' : 'rows'}`;
   }
   return 4 + KEYBARS.reduce((h, k) => h + 11 + (k.rows * 16 - 2) + 5, 0);
@@ -343,7 +348,7 @@ const DEMOS = {
   // Foundations
   palette: { w: 664, h: 224, make: drawing((p) => {
     const groups = [
-      ['Editor tokens and vgui2-deck states', ['win', 'inset', 'btn', 'sel', 'hi', 'lo', 'dark', 'text', 'bright', 'dim']],
+      ['Interface colors', ['win', 'inset', 'btn', 'sel', 'hi', 'lo', 'dark', 'text', 'bright', 'dim', 'keycap']],
       ['Catppuccin Mocha, the navy wells', ['cb', 'crust', 'ct', 'cs', 'csurf', 'cov', 'cur', 'green', 'teal', 'peach', 'blue', 'mauve', 'yellow', 'red']],
     ];
     let y = 6;
@@ -361,21 +366,23 @@ const DEMOS = {
     }
   }) },
   'type-rv': { w: 336, h: 30 + Math.ceil(RV_CODES.length / PER_ROW) * 12 + 70, make: drawing((p) => {
-    label(p, 6, 6, `rv_font 5x7 in an 8x8 cell, advance 6 · ${RV_CODES.length} glyphs`, C.bright);
+    label(p, 6, 6, `rv_font 5x7 in an 8x8 cell, advance 6 | ${RV_CODES.length} glyphs`, C.bright);
     RV_CODES.forEach((code, i) => p.text(RV, 6 + (i % PER_ROW) * 10, 22 + Math.floor(i / PER_ROW) * 12, String.fromCodePoint(code), C.text));
     let y = 26 + Math.ceil(RV_CODES.length / PER_ROW) * 12;
     p.text(RV, 6, y, 'Regular', C.text);
     p.text(RV, 60, y, 'Bold', C.bright, 1, true);
     p.text(RV, 100, y, 'Italic', C.text, 1, false, true);
-    p.text(RV, 150, y, 'Rules: a·b│c─d—e', C.text);
+    p.text(RV, 150, y, 'Rules:', C.text);
+    const rules = '\u00b7\u2502\u2500\u2014';
+    [...rules].forEach((glyph, i) => p.text(RV, 198 + i * 12, y, glyph, C.text));
     y += 14;
     p.text(RV, 6, y, 'Heading 2x', C.bright, 2);
     y += 22;
-    p.text(RV, 6, y, 'No glyph: “quotes” → × …  (drawn as their ASCII forms)', C.dim);
+    p.text(RV, 6, y, 'ASCII fallbacks: "quotes", >, x, .', C.dim);
   }) },
   'type-vga': { w: 6 + PER_ROW * 10 + 6, h: 30 + Math.ceil(VGA_CODES.length / PER_ROW) * 18 + 50, make: drawing((p, hits, W, H) => {
     p.fill(0, 0, W, H, C.cb);
-    label(p, 6, 6, `PxPlus IBM VGA 9x16 · ${VGA_CODES.length} glyphs, drawn 9 px apart here`, C.ct);
+    label(p, 6, 6, `PxPlus IBM VGA 9x16 | ${VGA_CODES.length} glyphs, drawn 9 px apart here`, C.ct);
     VGA_CODES.forEach((code, i) => p.text(VGA, 6 + (i % PER_ROW) * 10, 20 + Math.floor(i / PER_ROW) * 18, String.fromCodePoint(code), C.ct));
     const y = 26 + Math.ceil(VGA_CODES.length / PER_ROW) * 18;
     p.text(VGA, 6, y, '00:42', C.green, 2);
@@ -385,9 +392,10 @@ const DEMOS = {
     p.fill(0, 0, W, H, C.inset);
     Object.entries(KIND).forEach(([kind, k], i) => {
       const x = 6 + i * 68;
-      p.text(RV, x, 6, k.code, C[k.color]);
+      const ink = catalogMarkerInk(kind);
+      p.text(RV, x, 6, k.code, ink);
       label(p, x + 16, 6, kind, C.text);
-      label(p, x, 17, 'C.' + k.color);
+      label(p, x, 17, style.catalog.markerInk ? ink : 'C.' + k.color);
     });
   }) },
   // The same bar at the three UI scales; 1.5x drops or doubles font pixels.
@@ -457,14 +465,14 @@ const DEMOS = {
       });
     })(st);
   } },
-  loadbars: { w: 640, h: 36, make: drawing((p) => {
+  loadbars: { w: 640, h: 42, make: drawing((p) => {
     const states = [
       ['load 0', { state: 'load', share: 0 }], ['load 0.35', { state: 'load', share: 0.35 }],
       ['load 0.8', { state: 'load', share: 0.8 }], ['done', { state: 'done', share: 1 }], ['errr', { state: 'errr', share: 0 }],
     ];
     states.forEach(([name, load], i) => {
-      loadBar(p, 6 + i * 70, 8, load);
-      label(p, 6 + i * 70, 24, name);
+      loadBar(p, 6 + i * 96, 8, load);
+      label(p, 6 + i * 96, 30, name);
     });
     label(p, 356, 8, 'null draws nothing', C.text);
   }) },
@@ -485,12 +493,14 @@ const DEMOS = {
     }
   }) },
   footbars: { w: 600, h: 70, make: drawing((p, hits, W) => {
-    footBar(p, { x: 6, y: 6, w: W - 12, h: 14 }, 'testcard-1280.png · PNG · 93K · 3 of 3', { state: 'load', share: 0.4 }, false);
-    footBar(p, { x: 6, y: 26, w: W - 12, h: 14 }, 'index.html', { state: 'done', share: 1 }, true);
-    footBar(p, { x: 6, y: 46, w: W - 12, h: 14 }, 'without a download, the keys with the tile', null, false);
+    const h = Math.max(M.CONTROL_H, style.load.height);
+    const row = (index) => ({ x: 6, y: 6 + index * (h + 2), w: W - 12, h });
+    footBar(p, row(0), 'testcard-1280.png | PNG | 93K | 3 of 3', { state: 'load', share: 0.4 }, false);
+    footBar(p, row(1), 'index.html', { state: 'done', share: 1 }, true);
+    footBar(p, row(2), 'without a download, the keys with the tile', null, false);
   }) },
   'screen-small': { w: 400, h: 110, make: drawing((p, hits, W, H) => {
-    messageScreen(p, { w: W, h: H }, T.tooSmallTitle, [`${T.tooSmallNeeds} ${M.SCREEN_MIN.w}×${M.SCREEN_MIN.h}`, `${T.tooSmallNow} 800×600`, T.tooSmallHint]);
+    messageScreen(p, { w: W, h: H }, T.tooSmallTitle, [`${T.tooSmallNeeds} ${M.SCREEN_MIN.w}x${M.SCREEN_MIN.h}`, `${T.tooSmallNow} 800x600`, T.tooSmallHint]);
   }) },
 
   // The error screen, a stage per code and per link line: Enter sinks the cell while the stage is focused, a click only redraws.
@@ -505,13 +515,14 @@ const DEMOS = {
   // The workspace
   tiles: { w: 720, h: 150, make: workspace((ws) => {
     const a = addTile(ws, new Blank('focused'), 'Note');
-    const b1 = addTile(ws, new Blank('a tab behind'), 'Image');
-    const b2 = addTile(ws, new Blank('the front tab'), 'Player');
-    const b3 = addTile(ws, new Blank('a tab behind'), 'Video');
-    const c = addTile(ws, new Blank('the title is cut to the bar'), 'a-very-long-application-name.exe', 'App');
-    ws.L = L.newLayout(L.split('h', L.leaf([a]), L.split('h', L.leaf([b1, b2, b3]), L.leaf([c]))));
-    ws.L.root.ratio = 0.3;
-    ws.setFocus(b2);
+    const b = addTile(ws, new Blank(''), 'Image');
+    const c = addTile(ws, new Blank(''), 'Player');
+    const d = addTile(ws, new Blank(''), 'Video');
+    const e = addTile(ws, new Blank('the title is cut to the bar'), 'a-very-long-application-name.exe', 'App');
+    const left = L.split('h', L.leaf([b]), L.leaf([c]));
+    const right = L.split('h', L.leaf([d]), L.leaf([e]));
+    ws.L = L.newLayout(L.split('h', L.leaf([a]), L.split('h', left, right)));
+    ws.L.root.ratio = 0.2;
     ws.setFocus(a);
   }, { tilesOnly: true }) },
   maximized: { w: 360, h: 110, make: workspace((ws) => {
@@ -522,7 +533,6 @@ const DEMOS = {
     ws.L.max = a;
   }, { tilesOnly: true, fixed: true }) },
   'drop-edge': { w: 360, h: 120, make: dropAt(0.95, 0.5) },
-  'drop-stack': { w: 360, h: 120, make: dropAt(0.75, 0.97) },
   'bars-message': { w: 960, h: 42, make: workspace((ws) => { ws.msg = T.minWidth('pmc', 540); }, { bars: true, fixed: true }) },
   'bars-shift': { w: 960, h: 42, make: workspace((ws) => { ws.held = new Set(['ShiftLeft', 'KeyR']); }, { bars: true, fixed: true }) },
   'bars-move': { w: 960, h: 42, make: workspace((ws) => { ws.held = new Set(['ShiftLeft', 'ControlLeft', 'ArrowLeft']); ws.msg = T.moveHint; }, { bars: true, fixed: true }) },
@@ -630,16 +640,12 @@ function dropAt(fx, fy) {
     const b = addTile(ws, new Blank(''), 'pmc');
     ws.L = L.newLayout(L.split('h', L.leaf([a]), L.leaf([b])));
     ws.setFocus(a);
-    ws.drag = {};
-    ws.msg = T.dragHint;
-  }, {
-    tilesOnly: true, fixed: true,
-    before: (ws, W, H) => {
-      const leaves = L.place(ws.L.root, { x: 4, y: 4, w: W - 8, h: H - 8 }, (id) => ws.minOf(id)).leaves;
+    ws.drag = { dropAt: (leaves) => {
       const r = leaves[1].rect;
-      ws.dropAt = L.dropTarget(leaves, r.x + r.w * fx, r.y + r.h * fy);
-    },
-  });
+      return L.dropTarget(leaves, r.x + r.w * fx, r.y + r.h * fy);
+    } };
+    ws.msg = T.dragHint;
+  }, { tilesOnly: true, fixed: true });
 }
 
 // ---- the page ------------------------------------------------------------------------------------------------------
@@ -671,11 +677,7 @@ for (const el of document.querySelectorAll('[data-demo]')) {
 }
 
 win55FontReady.then((loaded) => {
-  if (loaded && theme === 'win-55') {
-    const keybars = stages.find((st) => st.el.dataset.demo === 'keybars');
-    if (keybars) keybars.h = sizeKeyBars();
-    redrawAll();
-  }
+  if (loaded && uiFont().family) redrawAll();
 });
 
 // Restart retains the stage scale, fixture network and selected theme.
