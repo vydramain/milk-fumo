@@ -40,7 +40,7 @@ Three things run from this repository: the design system, the dev build and the 
 
 | What | Needs |
 |---|---|
-| Local app at `http://127.0.0.1:8080/` | Docker with the Compose plugin |
+| Local app at `http://127.0.0.1:10010/` | Docker with the Compose plugin |
 | Desktop and Pocket design stands on port 8000 | Python 3 or another static HTTP server |
 | Production app | Docker with the Compose plugin |
 
@@ -50,7 +50,7 @@ Three things run from this repository: the design system, the dev build and the 
 docker compose --env-file .env.dev up
 ```
 
-Open <http://localhost:8080>. [`.env.dev`](.env.dev) publishes port 8080 on `127.0.0.1` and mounts the example content in [`example/`](example/). All files in the example are test files.
+Open <http://localhost:10010>. [`.env.dev`](.env.dev) publishes port 10010 on `127.0.0.1` and mounts the example content in [`example/`](example/). All files in the example are test files.
 
 **Content.** A variable set in the shell takes precedence over the env file, so other content is served with, for example:
 
