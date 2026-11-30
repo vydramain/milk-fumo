@@ -26,12 +26,13 @@ The modifier key is **Shift**. Keys are matched by physical position (`KeyboardE
 | UI scale 1x, 1.5x or 2x | the **Scale** cell of the bottom bar | `Shift+S` |
 | Switch theme | the **Theme** button immediately left of **Scale** in the bottom bar | `Shift+F2` |
 
-In Pocket, tap the **Theme** button next to the clock in the title bar.
-The button switches between **Default** and **Win-55**. The first visit uses the **Default** theme. The browser remembers your choice in `localStorage`.
+The Desktop theme button is labeled **vgui2** in the default theme and **win-55** in Win-55. Tap the Pocket title-bar button labeled **vgui2** or **win-55** to switch themes; Pocket has no clock in its title bar.
+
+In Pocket, the title bar shows the current file name (or `ppmc` for the catalog) and the theme button at the right. The first visit uses the **vgui2** theme. The browser remembers your choice in `localStorage`.
 
 Why Shift, and what it costs: see [DESIGN.md](DESIGN.md#controls).
 
-On Desktop, each tile has its own place in the split layout. Drag a title bar to an edge of another tile to move it there; dropping in the center does nothing. Pocket keeps its bottom tabs for switching between open tiles.
+On Desktop, each tile has its own place in the split layout. Drag a title bar to an edge of another tile to move it there; dropping in the center does nothing. Pocket keeps its bottom tabs for switching between open tiles. Rotating the phone rearranges the current Pocket layout without reloading the page; open tiles, app state, the selected media file and playback position are retained.
 
 ## Running
 

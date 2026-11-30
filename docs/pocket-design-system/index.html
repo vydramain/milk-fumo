@@ -39,7 +39,7 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <body>
 <h1>MILK-FUMO pocket design system</h1>
 <p>See the <a href="../audit/README.md">visual and interaction audit</a> for coverage, measurements, screenshots and environment limits.</p>
-<p>One tile fills the Pocket screen. Open tiles appear as tabs at the bottom, and Back closes the current tile. Each stage runs <a href="../../site/js/pocket.js"><code>pocket.js</code></a> against the fixtures and simulated network of the <a href="../design-system/">desktop design system</a>. Add <code>?theme=win-55</code> to see Win-55.</p>
+<p>One tile fills the Pocket screen. Open tiles appear as tabs at the bottom, and Back closes the current tile. Each fixed-size stage runs <a href="../../site/js/pocket.js"><code>pocket.js</code></a> against the fixtures and simulated network of the <a href="../design-system/">desktop design system</a>. The stage canvases show portrait and landscape layouts side by side; they do not rotate as a phone does. Add <code>?theme=win-55</code> to draw the stages in Win-55. This changes the stage theme only; a stage has no live theme button or rotation/session-retention behavior to exercise.</p>
 <p class="cap" style="max-width:80ch">Open from a static server in the repository root: <code>python3 -m http.server 8000</code>, then <code>localhost:8000/docs/pocket-design-system/</code>. Screens are shown at about 2 CSS pixels per layout pixel. The network is fast; <code>?net=slow</code>, <code>stalled</code> or <code>offline</code> selects other simulated conditions. After updating site code, reload with a fresh browser profile or clear cached modules to avoid stale JavaScript modules.</p>
 <nav><a href="#foundations">Foundations</a><a href="#screens">Screens</a><a href="#devices">Devices</a><a href="#links">Links and errors</a><a href="#navigation">Navigation</a></nav>
 
@@ -64,7 +64,7 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <table id="devices-table"><tr><th>Phone</th><th>CSS size</th><th>Device pixels</th><th>k</th><th>Layout</th><th>Layout turned</th></tr></table>
 
 <h2 id="screens">Screens</h2>
-<p>Each tile in its states, on an iPhone 15 layout, cut in height. The top is the title bar (the tile and the clock), the bottom is the key bar, the message line and the tab strip with ppmc.</p>
+<p>Each tile in its states, on an iPhone 15 layout, cut in height. In the live Pocket interface, the title bar shows the current file name (or <code>ppmc</code> for the catalog) and the theme button at the right; there is no clock. These fixed-size scenes illustrate tile layouts and omit the live theme button. The bottom has the key bar, message line and tab strip with ppmc.</p>
 <h3>note</h3>
 <div class="row" id="s-note"></div>
 <h3>ppmc</h3>
@@ -81,7 +81,7 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <div class="row" id="s-app"></div>
 
 <h2 id="devices">Devices</h2>
-<p>The start screen at each phone's full layout, upright and turned. A wider layout gives the text more room; the key bar and the tabs keep their sizes. Turned, the title bar and the message line run across the width and the tile's keys stand in a column on the right.</p>
+<p>The start screen at each phone's full layout, upright and turned. A wider layout gives the text more room; the key bar and the tabs keep their sizes. Turned, the title bar and the message line run across the width and the tile's keys stand in a column on the right. On a phone, the theme button sits at the right of the title bar. Rotation redraws the live layout in place and retains the open tile sessions.</p>
 <div class="scroll"><div class="row" id="s-devices"></div></div>
 <div class="scroll"><div class="row" id="s-devices-turned"></div></div>
 
@@ -95,6 +95,7 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <div class="row" id="s-link-net"></div>
 
 <h2 id="navigation">Navigation</h2>
+<p>These are the live Pocket controls and behaviors. The fixed-size scenes above illustrate selected states; they do not simulate device rotation or expose the live theme button.</p>
 <table>
 <tr><th>To do</th><th>Touch</th><th>Rule</th></tr>
 <tr><td>Open ppmc</td><td>the <b>ppmc</b> cell, bottom right</td><td>Always there, as the Open cell of the site's environment bar. Brass until it is used once; sunken and not tappable while ppmc is the current tile. On the error screen it is the only cell, and it opens ppmc at the root.</td></tr>
@@ -107,7 +108,10 @@ th { color: var(--bright); font-weight: normal; background: var(--win); }
 <tr><td>Seek</td><td>press and drag the Position slider</td><td>The desktop's slider (media.js seekBar). No Seek cell.</td></tr>
 <tr><td>Full, video and game</td><td><b>F Full</b> in the key row (a game's only while the app has not failed)</td><td>One mode for both: the video or the game covers the whole screen. The browser's fullscreen is asked for where it exists (Android); an iPhone refuses it for a page, and the frame still fills the screen. Back, the system back gesture or leaving the browser's fullscreen returns. A tap leaves a video's Full; a game takes its own taps. The game is not restarted by going in or out.</td></tr>
 <tr><td>Volume</td><td>the phone's buttons</td><td>No Volume cells. Mute stays.</td></tr>
-<tr><td>Turn the phone</td><td>rotate it</td><td>The landscape layout: the title bar and the message line run across the width, the tile's keys stand in a column 64 px wide on the right, Back its bottom cell. The scale k stays.</td></tr>
+<tr><td>Theme</td><td>the <b>vgui2</b> or <b>win-55</b> button at the right of the title bar</td><td>Changes theme in place; the open tiles and current media session remain.</td></tr>
+<tr><td>Play / Pause</td><td>press and release the transport cell</td><td>Shows <b>Play</b> while paused and <b>Pause</b> while playing. Activation happens on release.</td></tr>
+<tr><td>Mute</td><td>tap <b>Mute</b></td><td>The label stays <b>Mute</b>; the cell appears pressed while muted.</td></tr>
+<tr><td>Turn the phone</td><td>rotate it</td><td>The landscape layout: the title bar and the message line run across the width, the tile's keys stand in a column 64 px wide on the right, Back its bottom cell. The scale k stays. Rotation retains the current tile, media file and playback position, and running app session.</td></tr>
 <tr><td>Share</td><td>copy the address</td><td>The address shows the current tile's file (<code>/?open=music/01 brass-hum.mp3</code>). A link opens one tile; a bad one draws the error screen.</td></tr>
 </table>
 <p>Why no <code>X</code> in the title bar: phone apps have no close button on a screen; iOS puts Back at the top left and a sheet's close at the top right, Android has the system back. Back at the bottom right is where the thumb is, and the system gesture covers the platform habit.</p>
@@ -208,7 +212,7 @@ stage('s-note', 'Start: readme.md with the touch tutorial; an arrow marks the ne
 stage('s-note', 'Progress: done actions are dim with a green tick.', (pk) => { ['open', 'enter', 'play'].forEach((d) => pk.progress.add(d)); pk.msg = ''; });
 stage('s-note', 'Another note, opened from ppmc in the same note tile; ppmc is a tab.', (pk) => pk.go('notes/short.md'));
 
-stage('s-pmc', 'The root: folders first, two-letter kind codes, SUB-DIR for folders. Open, Up, Down, Back; ppmc is sunken: it is here.', async (pk) => { await pk.go(''); pk.msg = P.pmcHint; });
+stage('s-pmc', 'Root folder: folders show SUB-DIR in the size column. Inside <code>apps/</code>, the parent entry shows UP--DIR and each <code>.exe</code> entry shows APP-DIR. The load indicator occupies its own full-height cell at the right of the status text. Open, Up, Down, Back; ppmc is sunken: it is here.', async (pk) => { await pk.go(''); pk.msg = P.pmcHint; });
 stage('s-pmc', 'The cursor on a folder after the first tap.', async (pk) => {
   await pk.go('');
   const row = pk.rows()[4];
@@ -219,11 +223,11 @@ stage('s-pmc', 'Back in <code>/</code>: ppmc went up from <code>/music/</code>, 
 stage('s-pmc', 'A folder that cannot be listed: the error stands in the row under <code>..</code>.', async (pk) => { await pk.go('locked/'); pk.msg = ''; });
 stage('s-pmc', 'A file with no viewer: the message line says so.', (pk) => pk.go('notes/plain.txt'));
 
-stage('s-player', 'Portrait: Position is followed by the playlist. Prev, Play/Pause, Stop and Next sit above Mute and Back.', (pk) => pk.go('music/01 brass-hum.mp3', { autoplay: false }));
+stage('s-player', 'Portrait: Position is followed by the playlist. Prev, Play, Stop and Next sit above Mute and Back. The transport label changes to Pause while playing. In this Pocket scene, the cell activates when you release it.', (pk) => pk.go('music/01 brass-hum.mp3', { autoplay: false }));
 stage('s-player', 'The last track, an untagged file.', (pk) => pk.go('music/03 untagged.mp3', { autoplay: false }));
 stage('s-player-turned', 'Landscape: playback keys and Mute sit in the right column, with Back at the bottom.', (pk) => pk.go('music/01 brass-hum.mp3', { autoplay: false }), PHONE_T.w, PHONE_T.h);
 
-stage('s-video', 'Portrait: the fitted frame starts below Position. Playback keys sit above Mute, Full and Back.', (pk) => pk.go('video/testcard.webm', { autoplay: false }));
+stage('s-video', 'Portrait: the fitted frame starts below Position. Playback keys sit above Mute, Full and Back. Play changes to Pause while playing. In this Pocket scene, the cell activates when you release it.', (pk) => pk.go('video/testcard.webm', { autoplay: false }));
 stage('s-video-turned', 'Landscape: playback keys, Mute and Full sit in the right column, with Back at the bottom.', (pk) => pk.go('video/testcard.webm', { autoplay: false }), PHONE_T.w, PHONE_T.h);
 stage('s-video', 'Full: the frame fills the screen; a tap or Back leaves it.', async (pk) => { await pk.go('video/testcard.webm', { autoplay: false }); pk.fullscreen(true); });
 
